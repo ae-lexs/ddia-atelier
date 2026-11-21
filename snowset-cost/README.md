@@ -116,3 +116,6 @@ Paths inside the container are relative to `/work`, which is this folder. For ex
 
 - **2026-11-21**: Recorded the measured single-machine baseline (CPUs, RAM, DuckDB threads, memory limit, spill directory). Git-ignored DuckDB's `.tmp/` spill folder. Documented how the data is kept out of the image and git.
 - **2026-11-21**: Initial scaffold. Docker-only workspace with uv, DuckDB 1.5.6 (Python + CLI) and JupyterLab. Started the main Snowset Parquet download.
+
+## Findings
+- [Session 1: query skew, workload types, warehouse sizing](docs/findings-session-1.md)
