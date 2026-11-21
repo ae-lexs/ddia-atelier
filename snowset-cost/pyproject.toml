@@ -1,0 +1,14 @@
+[project]
+name = "snowset-cost"
+version = "0.1.0"
+description = "Testing the COST argument and 'Big Data Is Dead' on Snowflake's Snowset dataset."
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb==1.5.6",        # keep in lockstep with DUCKDB_VERSION in the Dockerfile
+    "pandas==2.2.3",
+    "matplotlib==3.9.2",
+    "jupyterlab==4.3.0",
+]
+
+[tool.uv]
+package = false   # a workspace of notebooks and SQL, not an installable package
