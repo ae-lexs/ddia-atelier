@@ -37,7 +37,22 @@ The Python package and the CLI are pinned to the same DuckDB version. When you u
 
 Python dependencies are managed with [uv](https://docs.astral.sh/uv/). Never use `pip install` inside the container; use `make add` / `make remove`, which update `pyproject.toml` and `uv.lock` and rebuild the image.
 
-**Resource note:** Docker Desktop on this machine gives containers 10 CPUs and about 7.75 GiB of RAM. DuckDB streams Parquet and can spill to disk, so the dataset does not need to fit in memory, but this limit is the single-node hardware the COST comparison runs on. Record it alongside any runtime you measure.
+### The single machine (COST baseline)
+
+The "single machine" is the Docker Desktop VM, not the Mac. Docker Desktop caps the CPUs and RAM that containers can use, and DuckDB sizes itself to that cap. These are the measured values every Phase 1 runtime is relative to:
+
+| Resource | Value | How it was measured |
+|---|---|---|
+| CPUs | 10 | `docker info` → `NCPU`; `nproc` in the container |
+| RAM (VM) | 8,126,672 kB (≈7.75 GiB) | `/proc/meminfo` in the container |
+| DuckDB `threads` | 10 | `current_setting('threads')` (default = all cores) |
+| DuckDB `memory_limit` | 6.1 GiB | `current_setting('memory_limit')` (default = 80% of RAM) |
+| DuckDB spill directory | `.tmp` → `/work/.tmp` → `snowset-cost/.tmp/` on the host | `current_setting('temp_directory')` |
+| Spill size cap | 90% of available disk | `current_setting('max_temp_directory_size')` |
+
+Measured 2026-11-21 with DuckDB 1.5.6. Re-measure if you change Docker Desktop's resource settings, and record the values next to any runtime.
+
+When a query needs more than `memory_limit`, DuckDB spills to the temp directory instead of failing. Here the spill lands on the host through the bind mount, which is slower than disk inside the VM, so a query that spills has to say so when its runtime is reported. `.tmp/` is git-ignored.
 
 ## Data
 
@@ -45,6 +60,8 @@ Python dependencies are managed with [uv](https://docs.astral.sh/uv/). Never use
 |---|---|---|
 | `snowset-main.parquet.tar.gz` | 8,202,394,513 bytes (8.2 GB) | main dataset: one row per query |
 | `ts-explosion.parquet.tar.gz` | 3,002,710,180 bytes (3.0 GB) | not downloaded; one row per (timestamp, active query) |
+
+The data stays out of the image and out of git. `.dockerignore` excludes `data/` and the `Dockerfile` copies only `pyproject.toml` and `uv.lock`. The container sees the dataset through the bind mount (`.:/work`), and `.gitignore` excludes `data/`.
 
 The download links are listed in the dataset repo's [`download.md`](https://github.com/resource-disaggregation/snowset/blob/master/download.md), and the column descriptions in [`schema.md`](https://github.com/resource-disaggregation/snowset/blob/master/schema.md). Everything under `data/` is git-ignored.
 
@@ -97,4 +114,5 @@ Paths inside the container are relative to `/work`, which is this folder. For ex
 
 ## Changelog
 
+- **2026-11-21**: Recorded the measured single-machine baseline (CPUs, RAM, DuckDB threads, memory limit, spill directory). Git-ignored DuckDB's `.tmp/` spill folder. Documented how the data is kept out of the image and git.
 - **2026-11-21**: Initial scaffold. Docker-only workspace with uv, DuckDB 1.5.6 (Python + CLI) and JupyterLab. Started the main Snowset Parquet download.
