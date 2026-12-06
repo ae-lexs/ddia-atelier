@@ -1,0 +1,122 @@
+{
+  "uid": "metastable-lab",
+  "title": "metastable-lab",
+  "description": "Golden signals, offered load vs goodput, retry amplification and wasted work. Quantiles come from native histograms, never from averages.",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "tags": ["ddia", "metastable"],
+  "annotations": {
+    "list": [
+      { "name": "Phases", "enable": true, "iconColor": "blue", "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "target": { "type": "tags", "tags": ["phase"], "matchAny": true, "limit": 200 } },
+      { "name": "Faults", "enable": true, "iconColor": "red", "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "target": { "type": "tags", "tags": ["fault"], "matchAny": true, "limit": 200 } }
+    ]
+  },
+  "panels": [
+    { "type": "row", "title": "Configuration", "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    {
+      "type": "table", "title": "Server configuration (lab_config_info)",
+      "gridPos": { "x": 0, "y": 1, "w": 12, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "expr": "max by (db_pool_size, cache_ttl_seconds, deadline_propagation, load_shedding, max_inflight) (last_over_time(lab_config_info[$__range]))", "format": "table", "instant": true } ],
+      "transformations": [ { "id": "organize", "options": { "excludeByName": { "Time": true, "Value": true } } } ]
+    },
+    {
+      "type": "table", "title": "Client configuration (k6 run labels)",
+      "gridPos": { "x": 12, "y": 1, "w": 12, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "expr": "max by (run_id, profile, client_retries, client_timeout_ms, retry_budget, backoff_jitter) (last_over_time(k6_original_requests_total[$__range]))", "format": "table", "instant": true } ],
+      "transformations": [ { "id": "organize", "options": { "excludeByName": { "Time": true, "Value": true } } } ]
+    },
+
+    { "type": "row", "title": "Golden signals", "gridPos": { "x": 0, "y": 5, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    {
+      "type": "timeseries", "title": "Latency p50 / p99 (server and client)",
+      "description": "Server: request_duration_seconds (excludes time queued before the handler). Client: k6 http_req_duration, capped by the client timeout.",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "spanNulls": false } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "server p50", "expr": "histogram_quantile(0.50, sum(rate(request_duration_seconds[$__rate_interval])))" },
+        { "refId": "B", "legendFormat": "server p99", "expr": "histogram_quantile(0.99, sum(rate(request_duration_seconds[$__rate_interval])))" },
+        { "refId": "C", "legendFormat": "client p50", "expr": "histogram_quantile(0.50, sum(rate(k6_http_req_duration_seconds[$__rate_interval])))" },
+        { "refId": "D", "legendFormat": "client p99", "expr": "histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds[$__rate_interval])))" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "Traffic: server requests/s by attempt",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 30 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "legendFormat": "attempt={{attempt}}", "expr": "sum by (attempt) (rate(requests_total[$__rate_interval]))" } ]
+    },
+    {
+      "type": "timeseries", "title": "Errors: server non-OK and client timeouts per second",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "server {{outcome}}", "expr": "sum by (outcome) (rate(requests_total{outcome!=\"ok\"}[$__rate_interval]))" },
+        { "refId": "B", "legendFormat": "client timeouts", "expr": "sum(rate(k6_client_timeouts_total[$__rate_interval]))" },
+        { "refId": "C", "legendFormat": "client 5xx", "expr": "sum(rate(k6_server_errors_total[$__rate_interval]))" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "Saturation: in-flight requests and DB pool wait",
+      "description": "The pool wait is the hidden queue: requests waiting for one of DB_POOL_SIZE connections.",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": [ { "matcher": { "id": "byRegexp", "options": "pool wait.*" }, "properties": [ { "id": "unit", "value": "s" }, { "id": "custom.axisPlacement", "value": "right" } ] } ]
+      },
+      "targets": [
+        { "refId": "A", "legendFormat": "in-flight", "expr": "sum(inflight_requests)" },
+        { "refId": "B", "legendFormat": "pool wait p50", "expr": "histogram_quantile(0.50, sum(rate(db_pool_wait_seconds[$__rate_interval])))" },
+        { "refId": "C", "legendFormat": "pool wait p99", "expr": "histogram_quantile(0.99, sum(rate(db_pool_wait_seconds[$__rate_interval])))" }
+      ]
+    },
+
+    { "type": "row", "title": "Metastability", "gridPos": { "x": 0, "y": 22, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    {
+      "type": "timeseries", "title": "Offered load vs goodput",
+      "description": "Offered: logical requests started by k6 (originals only). Goodput: logical requests answered 2xx before their X-Deadline.",
+      "gridPos": { "x": 0, "y": 23, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "offered", "expr": "sum(rate(k6_original_requests_total[$__rate_interval]))" },
+        { "refId": "B", "legendFormat": "goodput", "expr": "sum(rate(k6_goodput_total[$__rate_interval]))" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "Amplification factor (attempts / original requests)",
+      "gridPos": { "x": 12, "y": 23, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "x", "min": 1, "decimals": 2 }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "client (k6)", "expr": "sum(rate(k6_attempts_total[$__rate_interval])) / sum(rate(k6_original_requests_total[$__rate_interval]))" },
+        { "refId": "B", "legendFormat": "server", "expr": "sum(rate(requests_total[$__rate_interval])) / sum(rate(requests_total{attempt=\"1\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "Wasted work: late completions per second",
+      "description": "Requests the server finished after their X-Deadline: the client had already given up.",
+      "gridPos": { "x": 0, "y": 31, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 30 } }, "overrides": [] },
+      "targets": [ { "refId": "A", "legendFormat": "attempt={{attempt}}", "expr": "sum by (attempt) (rate(late_completions_total[$__rate_interval]))" } ]
+    },
+    {
+      "type": "timeseries", "title": "Cache hit ratio",
+      "gridPos": { "x": 12, "y": 31, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
+      "targets": [ { "refId": "A", "legendFormat": "hit ratio", "expr": "sum(rate(cache_hits_total[$__rate_interval])) / (sum(rate(cache_hits_total[$__rate_interval])) + sum(rate(cache_misses_total[$__rate_interval])))" } ]
+    }
+  ]
+}

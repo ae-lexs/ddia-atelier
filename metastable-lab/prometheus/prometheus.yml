@@ -1,0 +1,14 @@
+# Prometheus scrapes nothing: metrics are pushed to it.
+#   - the service, via the OTel Collector, to the OTLP receiver (/api/v1/otlp)
+#   - k6, via remote write (/api/v1/write)
+global:
+  evaluation_interval: 5s
+
+otlp:
+  # Keep service.name as the job label; promote nothing else.
+  promote_resource_attributes: []
+
+storage:
+  tsdb:
+    # Accept samples that arrive slightly late from the batching Collector.
+    out_of_order_time_window: 30s

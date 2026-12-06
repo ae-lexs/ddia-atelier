@@ -1,0 +1,138 @@
+# metastable-lab: the system under test plus its measurement apparatus.
+# Ports are bound to 127.0.0.1 only.
+#
+# CPU limits keep the load generator from starving the service (they share
+# one Docker VM) and make capacity numbers repeatable. Change them and you
+# change the capacity: record the values next to any result.
+
+x-flags: &server-flags
+  # Mitigation flags (reserved; Session 1 only parses and reports them).
+  DEADLINE_PROPAGATION: ${DEADLINE_PROPAGATION:-false}
+  LOAD_SHEDDING: ${LOAD_SHEDDING:-false}
+  MAX_INFLIGHT: ${MAX_INFLIGHT:-0}
+
+services:
+  service:
+    build: ./service
+    environment:
+      <<: *server-flags
+      DATABASE_URL: postgres://lab:lab@toxiproxy:5433/lab?sslmode=disable
+      REDIS_ADDR: redis:6379
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-60}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    ports:
+      - "127.0.0.1:8080:8080"
+    cpus: 2
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      toxiproxy: { condition: service_started }
+      otel-collector: { condition: service_started }
+    restart: on-failure
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: lab
+    volumes:
+      - ./seed:/seed:ro
+      - pgdata:/var/lib/postgresql/data
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lab", "-d", "lab"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # pure cache: no persistence
+    cpus: 1
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
+    volumes:
+      - ./toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    cpus: 1
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.140.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    depends_on: [prometheus]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver          # the Collector pushes here
+      - --web.enable-remote-write-receiver  # k6 pushes here
+      - --enable-feature=native-histograms  # exponential histograms → native histograms
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin   # local lab only: bound to 127.0.0.1
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/metastable-lab.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+
+  # ---- one-off tools (started by make, not by `make up`) ----------------------
+
+  k6:
+    image: grafana/k6:1.4.0
+    profiles: ["tools"]
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM: "true"
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 2s
+      K6_PROMETHEUS_RW_STALE_MARKERS: "true"
+      BASE_URL: http://service:8080
+      # Client flags: passed through from the shell; empty means the script default.
+      CLIENT_TIMEOUT_MS: ${CLIENT_TIMEOUT_MS:-}
+      RETRY_BUDGET: ${RETRY_BUDGET:-}
+      BACKOFF_JITTER: ${BACKOFF_JITTER:-}
+      ZIPF_S: ${ZIPF_S:-}
+      SWEEP_RATES: ${SWEEP_RATES:-}
+      STEP_SECONDS: ${STEP_SECONDS:-}
+    volumes:
+      - ./k6:/scripts:ro
+      - ./results:/results
+    cpus: 3
+
+  report:
+    image: golang:1.26-alpine
+    profiles: ["tools"]
+    working_dir: /src
+    entrypoint: ["go", "run", "."]
+    volumes:
+      - ./report:/src:ro
+      - ./results:/results:ro
+      - gocache:/root/.cache/go-build
+    environment:
+      GOFLAGS: -buildvcs=false
+
+  curl:
+    image: curlimages/curl:8.17.0
+    profiles: ["tools"]
+
+volumes:
+  pgdata:
+  promdata:
+  gocache:

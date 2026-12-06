@@ -1,0 +1,24 @@
+# Service --OTLP/gRPC--> Collector --OTLP/HTTP--> Prometheus (native OTLP receiver).
+# Exponential histograms arrive in Prometheus as native histograms.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch:
+    timeout: 1s
+
+exporters:
+  otlphttp/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/prometheus]

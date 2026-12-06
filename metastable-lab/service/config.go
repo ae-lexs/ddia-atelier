@@ -1,0 +1,87 @@
+package main
+
+import (
+	"log/slog"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config is read once from environment variables at startup.
+// Every experiment phase and every mitigation is selected here, so two runs
+// differ only in the flags they were started with.
+type Config struct {
+	// Plumbing.
+	ListenAddr  string
+	DatabaseURL string // points at Toxiproxy, not at Postgres directly
+	RedisAddr   string
+	DBPoolSize  int32
+	CacheTTL    time.Duration
+
+	// Mitigation flags. Reserved in Session 1: parsed and reported, never acted on.
+	DeadlinePropagation bool // drop requests already past X-Deadline
+	LoadShedding        bool // reject early with 503 instead of queuing
+	MaxInflight         int  // the in-flight bound LoadShedding would enforce
+}
+
+func loadConfig() Config {
+	return Config{
+		ListenAddr:  env("LISTEN_ADDR", ":8080"),
+		DatabaseURL: env("DATABASE_URL", "postgres://lab:lab@toxiproxy:5433/lab?sslmode=disable"),
+		RedisAddr:   env("REDIS_ADDR", "redis:6379"),
+		DBPoolSize:  int32(envInt("DB_POOL_SIZE", 10)),
+		CacheTTL:    time.Duration(envInt("CACHE_TTL_SECONDS", 60)) * time.Second,
+
+		DeadlinePropagation: envBool("DEADLINE_PROPAGATION", false),
+		LoadShedding:        envBool("LOAD_SHEDDING", false),
+		MaxInflight:         envInt("MAX_INFLIGHT", 0),
+	}
+}
+
+// Attrs is the configuration as string pairs: logged at startup and exported
+// as the labels of the lab_config_info metric.
+func (c Config) Attrs() [][2]string {
+	return [][2]string{
+		{"db_pool_size", strconv.Itoa(int(c.DBPoolSize))},
+		{"cache_ttl_seconds", strconv.Itoa(int(c.CacheTTL.Seconds()))},
+		{"deadline_propagation", strconv.FormatBool(c.DeadlinePropagation)},
+		{"load_shedding", strconv.FormatBool(c.LoadShedding)},
+		{"max_inflight", strconv.Itoa(c.MaxInflight)},
+	}
+}
+
+func (c Config) Log() {
+	args := []any{"listen_addr", c.ListenAddr, "redis_addr", c.RedisAddr}
+	for _, kv := range c.Attrs() {
+		args = append(args, kv[0], kv[1])
+	}
+	slog.Info("active configuration", args...)
+}
+
+func env(key, def string) string {
+	if v, ok := os.LookupEnv(key); ok && v != "" {
+		return v
+	}
+	return def
+}
+
+func envInt(key string, def int) int {
+	v, err := strconv.Atoi(env(key, strconv.Itoa(def)))
+	if err != nil {
+		slog.Error("invalid integer flag, using default", "key", key, "default", def)
+		return def
+	}
+	return v
+}
+
+func envBool(key string, def bool) bool {
+	switch strings.ToLower(env(key, strconv.FormatBool(def))) {
+	case "1", "true", "on", "yes":
+		return true
+	case "0", "false", "off", "no":
+		return false
+	}
+	slog.Error("invalid boolean flag, using default", "key", key, "default", def)
+	return def
+}
