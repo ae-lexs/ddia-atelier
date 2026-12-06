@@ -1,0 +1,30 @@
+{
+  "run_id": "sweep-session1-extended",
+  "profile": "sweep",
+  "started_at_ms": 1796519803744,
+  "step_seconds": 60,
+  "rates": [
+    3000,
+    4000,
+    6000,
+    8000
+  ],
+  "config": {
+    "profile": "sweep",
+    "baseUrl": "http://service:8080",
+    "clientRetries": 1,
+    "clientTimeoutMs": 250,
+    "retryBudget": "off",
+    "backoffJitter": false,
+    "items": 100000,
+    "zipfS": 1.1,
+    "sweepRates": [
+      3000,
+      4000,
+      6000,
+      8000
+    ],
+    "stepSeconds": 60,
+    "runId": "sweep-session1-extended"
+  }
+}

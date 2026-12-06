@@ -1,0 +1,48 @@
+{
+  "run_id": "sweep-session1",
+  "profile": "sweep",
+  "started_at_ms": 1796518998354,
+  "step_seconds": 60,
+  "rates": [
+    50,
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    800,
+    1000,
+    1250,
+    1500,
+    1750,
+    2000
+  ],
+  "config": {
+    "profile": "sweep",
+    "baseUrl": "http://service:8080",
+    "clientRetries": 1,
+    "clientTimeoutMs": 250,
+    "retryBudget": "off",
+    "backoffJitter": false,
+    "items": 100000,
+    "zipfS": 1.1,
+    "sweepRates": [
+      50,
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      800,
+      1000,
+      1250,
+      1500,
+      1750,
+      2000
+    ],
+    "stepSeconds": 60,
+    "runId": "sweep-session1"
+  }
+}
