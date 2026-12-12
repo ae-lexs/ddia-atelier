@@ -15,9 +15,13 @@ type Config struct {
 	// Plumbing.
 	ListenAddr  string
 	DatabaseURL string // points at Toxiproxy, not at Postgres directly
-	RedisAddr   string
+	CacheAddr   string
 	DBPoolSize  int32
 	CacheTTL    time.Duration
+
+	// Detected at startup from the cache server's INFO, not configured.
+	CacheEngine  string
+	CacheVersion string
 
 	// Mitigation flags. Reserved in Session 1: parsed and reported, never acted on.
 	DeadlinePropagation bool // drop requests already past X-Deadline
@@ -29,9 +33,9 @@ func loadConfig() Config {
 	return Config{
 		ListenAddr:  env("LISTEN_ADDR", ":8080"),
 		DatabaseURL: env("DATABASE_URL", "postgres://lab:lab@toxiproxy:5433/lab?sslmode=disable"),
-		RedisAddr:   env("REDIS_ADDR", "redis:6379"),
+		CacheAddr:   env("CACHE_ADDR", "valkey:6379"),
 		DBPoolSize:  int32(envInt("DB_POOL_SIZE", 10)),
-		CacheTTL:    time.Duration(envInt("CACHE_TTL_SECONDS", 60)) * time.Second,
+		CacheTTL:    time.Duration(envInt("CACHE_TTL_SECONDS", 3600)) * time.Second,
 
 		DeadlinePropagation: envBool("DEADLINE_PROPAGATION", false),
 		LoadShedding:        envBool("LOAD_SHEDDING", false),
@@ -45,6 +49,8 @@ func (c Config) Attrs() [][2]string {
 	return [][2]string{
 		{"db_pool_size", strconv.Itoa(int(c.DBPoolSize))},
 		{"cache_ttl_seconds", strconv.Itoa(int(c.CacheTTL.Seconds()))},
+		{"cache_engine", c.CacheEngine},
+		{"cache_version", c.CacheVersion},
 		{"deadline_propagation", strconv.FormatBool(c.DeadlinePropagation)},
 		{"load_shedding", strconv.FormatBool(c.LoadShedding)},
 		{"max_inflight", strconv.Itoa(c.MaxInflight)},
@@ -52,7 +58,7 @@ func (c Config) Attrs() [][2]string {
 }
 
 func (c Config) Log() {
-	args := []any{"listen_addr", c.ListenAddr, "redis_addr", c.RedisAddr}
+	args := []any{"listen_addr", c.ListenAddr, "cache_addr", c.CacheAddr}
 	for _, kv := range c.Attrs() {
 		args = append(args, kv[0], kv[1])
 	}

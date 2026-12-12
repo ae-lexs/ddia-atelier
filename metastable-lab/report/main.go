@@ -72,6 +72,10 @@ func main() {
 		{"db_pool_wait_p99_ms", `histogram_quantile(0.99, sum(rate(db_pool_wait_seconds` + r + `)))`, 1000},
 		{"max_inflight", `max_over_time(sum(inflight_requests)[` + strconv.Itoa(window) + `s:1s])`, 1},
 		{"dropped_iterations", `sum(increase(k6_dropped_iterations_total{` + run + `}` + r + `)) or vector(0)`, 1},
+		// Time outside the handler: what the client saw minus what the handler saw
+		// (network, accept queue, scheduling, k6 itself).
+		{"outside_handler_p50_ms", `histogram_quantile(0.50, sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `))) - histogram_quantile(0.50, sum(rate(request_duration_seconds` + r + `)))`, 1000},
+		{"outside_handler_p99_ms", `histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `))) - histogram_quantile(0.99, sum(rate(request_duration_seconds` + r + `)))`, 1000},
 	}
 
 	out := csv.NewWriter(os.Stdout)
@@ -79,6 +83,7 @@ func main() {
 	for _, c := range columns {
 		header = append(header, c.name)
 	}
+	header = append(header, "server_not_found", "client_not_found")
 	out.Write(header)
 
 	for i, rate := range meta.Rates {
@@ -96,9 +101,25 @@ func main() {
 			}
 			row = append(row, format(v*c.scale))
 		}
+		// 404s over the whole step, not just the window.
+		row = append(row,
+			format(counterDelta(*prom, serverNotFound, stepStart, end)),
+			format(counterDelta(*prom, clientNotFound(run), stepStart, end)))
 		out.Write(row)
 	}
 	out.Flush()
+
+	// The key generator only produces seeded ids, so any 404 means the run is
+	// not the run we think it is. Fail loudly after writing the CSV.
+	runStart := time.UnixMilli(meta.StartedAtMs)
+	runEnd := runStart.Add(time.Duration(len(meta.Rates)*meta.StepSeconds) * time.Second)
+	srv := counterDelta(*prom, serverNotFound, runStart, runEnd)
+	cli := counterDelta(*prom, clientNotFound(run), runStart, runEnd)
+	if srv > 0 || cli > 0 {
+		log.Printf("FAIL: not_found during the run: server %.0f, client %.0f", srv, cli)
+		os.Exit(3)
+	}
+	log.Printf("check: no not_found during the run")
 }
 
 // instant runs one PromQL instant query and returns its single value (NaN if empty).
@@ -137,4 +158,23 @@ func format(v float64) string {
 		return ""
 	}
 	return strconv.FormatFloat(v, 'f', 2, 64)
+}
+
+const serverNotFound = `sum(requests_total{outcome="not_found"})`
+
+func clientNotFound(run string) string { return `sum(k6_not_found_total{` + run + `})` }
+
+// counterDelta is a counter's value at end minus its value at start, where a
+// series that does not exist yet counts as 0. increase() would miss the first
+// sample of a series created inside the window, which is exactly the case of
+// a first 404.
+func counterDelta(base, query string, start, end time.Time) float64 {
+	q := query + " or vector(0)"
+	a, err1 := instant(base, q, start)
+	b, err2 := instant(base, q, end)
+	if err1 != nil || err2 != nil {
+		log.Printf("counterDelta %s: %v %v", query, err1, err2)
+		return math.NaN()
+	}
+	return b - a
 }

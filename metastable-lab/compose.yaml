@@ -17,16 +17,16 @@ services:
     environment:
       <<: *server-flags
       DATABASE_URL: postgres://lab:lab@toxiproxy:5433/lab?sslmode=disable
-      REDIS_ADDR: redis:6379
+      CACHE_ADDR: valkey:6379
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
-      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-60}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-3600}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     ports:
       - "127.0.0.1:8080:8080"
     cpus: 2
     depends_on:
       postgres: { condition: service_healthy }
-      redis: { condition: service_started }
+      valkey: { condition: service_started }
       toxiproxy: { condition: service_started }
       otel-collector: { condition: service_started }
     restart: on-failure
@@ -46,9 +46,9 @@ services:
       interval: 2s
       retries: 30
 
-  redis:
-    image: redis:7.4-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"]   # pure cache: no persistence
+  valkey:
+    image: valkey/valkey:9.2.1-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]   # pure cache: no persistence
     cpus: 1
 
   toxiproxy:
@@ -79,6 +79,20 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
 
+  # Per-container CPU usage and CFS throttling for the Saturation panel.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    privileged: true
+    devices: ["/dev/kmsg"]
+    command: ["--docker_only=true", "--housekeeping_interval=1s", "--store_container_labels=false", "--whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # Docker Desktop exposes the socket only when mounted by path
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro   # cAdvisor reads Docker containers through containerd
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+
   grafana:
     image: grafana/grafana:12.3.0
     environment:
@@ -106,6 +120,7 @@ services:
       BASE_URL: http://service:8080
       # Client flags: passed through from the shell; empty means the script default.
       CLIENT_TIMEOUT_MS: ${CLIENT_TIMEOUT_MS:-}
+      DEADLINE_SCOPE: ${DEADLINE_SCOPE:-}
       RETRY_BUDGET: ${RETRY_BUDGET:-}
       BACKOFF_JITTER: ${BACKOFF_JITTER:-}
       ZIPF_S: ${ZIPF_S:-}

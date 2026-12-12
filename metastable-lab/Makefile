@@ -3,6 +3,7 @@
 GRAFANA_API := http://grafana:3000/api/annotations
 LATENCY_MS ?= 100
 JITTER_MS ?= 0
+WARM ?= 1
 RUN_ID ?= sweep-$(shell date -u +%Y%m%dT%H%M%SZ)
 # Freeze it: ?= alone would re-run date on every reference.
 RUN_ID := $(RUN_ID)
@@ -20,7 +21,7 @@ define annotate
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help up down seed sweep sweep-report inject-latency clear-faults flush-cache annotate logs config ps
+.PHONY: help up down seed warm sweep sweep-report inject-latency clear-faults flush-cache annotate logs config ps
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
@@ -33,12 +34,18 @@ up: ## Start the stack (Grafana http://127.0.0.1:3000, Prometheus :9090, service
 down: ## Stop the stack and delete its volumes (data, metrics)
 	$(COMPOSE) --profile tools down -v
 
-seed: ## Load ~100k items into Postgres and empty the cache
+seed: ## Load ~100k items into Postgres and empty the cache (then make warm)
 	$(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U lab -d lab -f /seed/seed.sql
-	$(COMPOSE) exec -T redis redis-cli FLUSHALL
+	$(COMPOSE) exec -T valkey valkey-cli FLUSHALL
 
-sweep: ## Capacity sweep, retries off (50 → 2000 req/s, 60 s steps); writes results/<run>/sweep.csv
+warm: ## Request keys until the cache hit ratio is stable (prints it per round)
+	@RUN_ID=$(RUN_ID) ./scripts/warm.sh
+
+sweep: ## Warm (skip: WARM=0), then capacity sweep, retries off, 50 → 2000 req/s; writes results/<run>/sweep.csv
 	@mkdir -p results/$(RUN_ID)
+ifneq ($(WARM),0)
+	$(MAKE) --no-print-directory warm RUN_ID=$(RUN_ID)
+endif
 	$(call annotate,sweep start $(RUN_ID),$(TAGS_SWEEP))
 	$(COMPOSE) run --rm -T -e PROFILE=sweep -e CLIENT_RETRIES=1 -e RUN_ID=$(RUN_ID) k6 run --quiet -o experimental-prometheus-rw /scripts/load.js
 	$(call annotate,sweep end $(RUN_ID),$(TAGS_SWEEP))
@@ -46,8 +53,8 @@ sweep: ## Capacity sweep, retries off (50 → 2000 req/s, 60 s steps); writes re
 	$(MAKE) --no-print-directory sweep-report RUN_ID=$(RUN_ID)
 
 sweep-report: ## Rebuild the CSV for a past run: make sweep-report RUN_ID=<run>
-	$(COMPOSE) run --rm -T report -run $(RUN_ID) > results/$(RUN_ID)/sweep.csv
-	@column -s, -t < results/$(RUN_ID)/sweep.csv
+	@$(COMPOSE) run --rm -T report -run $(RUN_ID) > results/$(RUN_ID)/sweep.csv; rc=$$?; \
+	  column -s, -t < results/$(RUN_ID)/sweep.csv; exit $$rc
 
 inject-latency: ## Add latency between service and Postgres: make inject-latency LATENCY_MS=100 JITTER_MS=0
 	$(TOXI) toxic add -n latency -t latency -a latency=$(LATENCY_MS) -a jitter=$(JITTER_MS) postgres
@@ -58,8 +65,8 @@ clear-faults: ## Remove every toxic from the Postgres proxy
 	  $(TOXI) toxic remove -n $$t postgres; done
 	$(call annotate,clear-faults,["fault"])
 
-flush-cache: ## Empty Redis (cold cache)
-	$(COMPOSE) exec -T redis redis-cli FLUSHALL
+flush-cache: ## Empty Valkey: a deliberate trigger only, never a setup step
+	$(COMPOSE) exec -T valkey valkey-cli FLUSHALL
 	$(call annotate,flush-cache,["fault"])
 
 annotate: ## Mark a phase change: make annotate TEXT="baseline start"

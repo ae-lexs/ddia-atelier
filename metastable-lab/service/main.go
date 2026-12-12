@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -37,10 +38,15 @@ type server struct {
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	cfg := loadConfig()
-	cfg.Log()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// The cache client speaks RESP, which Redis and Valkey share. Detect which
+	// server answered so lab_config_info says what produced a run.
+	cache := redis.NewClient(&redis.Options{Addr: cfg.CacheAddr})
+	cfg.CacheEngine, cfg.CacheVersion = detectCache(ctx, cache)
+	cfg.Log()
 
 	m, shutdownMetrics, err := setupMetrics(ctx, cfg)
 	if err != nil {
@@ -60,7 +66,7 @@ func main() {
 	}
 	defer db.Close()
 
-	s := &server{cfg: cfg, db: db, cache: redis.NewClient(&redis.Options{Addr: cfg.RedisAddr}), m: m}
+	s := &server{cfg: cfg, db: db, cache: cache, m: m}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /item/{id}", s.getItem)
@@ -101,7 +107,9 @@ func (s *server) getItem(w http.ResponseWriter, r *http.Request) {
 	elapsed := time.Since(start).Seconds()
 	s.m.Requests.Add(ctx, 1, metric.WithAttributes(attribute.String("attempt", attempt), attribute.String("outcome", outcome)))
 	s.m.RequestDuration.Record(ctx, elapsed, metric.WithAttributes(attribute.String("outcome", outcome)))
-	if deadline, ok := parseDeadline(r.Header.Get("X-Deadline")); ok && time.Now().After(deadline) {
+	// Wasted work is judged against this attempt's own deadline: the moment
+	// the client abandoned it. X-Deadline (logical) is read by later mitigations.
+	if deadline, ok := parseDeadline(r.Header.Get("X-Attempt-Deadline")); ok && time.Now().After(deadline) {
 		s.m.LateCompletions.Add(ctx, 1, metric.WithAttributes(attribute.String("attempt", attempt)))
 	}
 }
@@ -158,7 +166,7 @@ func outcomeOf(status int) string {
 	}
 }
 
-// parseDeadline reads X-Deadline: absolute Unix time in milliseconds.
+// parseDeadline reads X-Deadline and X-Attempt-Deadline: absolute Unix time in milliseconds.
 func parseDeadline(h string) (time.Time, bool) {
 	ms, err := strconv.ParseInt(h, 10, 64)
 	if err != nil {
@@ -170,4 +178,24 @@ func parseDeadline(h string) (time.Time, bool) {
 func fatal(msg string, err error) {
 	slog.Error(msg, "err", err)
 	os.Exit(1)
+}
+
+// detectCache reads the server's INFO: Valkey reports server_name:valkey and
+// valkey_version; Redis reports only redis_version.
+func detectCache(ctx context.Context, c *redis.Client) (engine, version string) {
+	info, err := c.Info(ctx, "server").Result()
+	if err != nil {
+		slog.Error("cache INFO failed", "err", err)
+		return "unknown", "unknown"
+	}
+	fields := map[string]string{}
+	for _, line := range strings.Split(info, "\r\n") {
+		if k, v, ok := strings.Cut(line, ":"); ok {
+			fields[k] = v
+		}
+	}
+	if v, ok := fields["valkey_version"]; ok {
+		return "valkey", v
+	}
+	return "redis", fields["redis_version"]
 }
