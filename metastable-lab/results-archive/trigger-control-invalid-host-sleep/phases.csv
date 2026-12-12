@@ -1,0 +1,6 @@
+phase,name,target_rps,window_start_utc,window_end_utc,offered_rps,attempts_rps,amplification,goodput_rps,goodput_ratio,cache_hit_ratio,db_pool_wait_p99_ms,avg_inflight,max_inflight,late_completions_per_s,client_timeouts_per_s,dropped_iterations
+A,baseline,280,2026-12-12T14:10:20Z,2026-12-12T14:11:20Z,280.57,280.57,1.00,280.63,1.00,0.80,14.66,2.93,7.00,0.00,0.00,0.00
+B,vulnerable,400,2026-12-12T14:13:20Z,2026-12-12T14:14:20Z,400.80,400.80,1.00,400.83,1.00,0.79,31.07,3.90,9.00,0.00,0.00,0.00
+C,trigger,400,2026-12-12T14:18:20Z,2026-12-12T14:19:20Z,400.82,400.82,1.00,400.87,1.00,0.79,36.45,3.97,8.00,0.00,0.00,0.00
+D,cut,280,2026-12-12T14:21:20Z,2026-12-12T14:22:20Z,280.58,280.58,1.00,280.65,1.00,0.80,12.99,2.57,6.00,0.00,0.00,0.00
+E,deep_cut,150,2026-12-12T14:24:20Z,2026-12-12T14:25:20Z,75.00,75.00,1.00,74.98,1.00,0.78,39.33,1.62,4.00,0.00,0.00,0.00

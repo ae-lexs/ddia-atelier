@@ -1,0 +1,26 @@
+VALID: no phase dropped more than 0.5% of its iterations; k6 ran on schedule; Prometheus has every original request
+
+checks: k6 run 960.7 s for 960 s scheduled; original requests 303005 in Prometheus, 303005 in k6's summary
+
+run trigger-retries, client_retries 3, client_timeout_ms 250, scenarios zero 2026-12-12T14:51:48.6Z
+FLUSHALL 1 ms after the start of C
+
+dropped iterations per whole phase:
+  A baseline   dropped      0 of   33601 scheduled (0.000%)
+  B vulnerable dropped      0 of   72001 scheduled (0.000%)
+  C trigger    dropped      0 of  120001 scheduled (0.000%)
+  D cut        dropped      0 of   50401 scheduled (0.000%)
+  E deep_cut   dropped      0 of   27001 scheduled (0.000%)
+
+phase table (last 60 s of each phase), also in phases.csv:
+phase  name        target_rps  window_start_utc      window_end_utc        offered_rps  attempts_rps  amplification  goodput_rps  goodput_ratio  cache_hit_ratio  db_pool_wait_p99_ms  avg_inflight  max_inflight  late_completions_per_s  client_timeouts_per_s  dropped_iterations
+A      baseline    280         2026-12-12T14:52:48Z  2026-12-12T14:53:48Z  281.12       281.12        1.00           281.25       1.00           0.80             17.09                2.77          8.00          0.00                    0.00                   0.00
+B      vulnerable  400         2026-12-12T14:55:48Z  2026-12-12T14:56:48Z  401.62       401.62        1.00           401.65       1.00           0.80             35.51                3.97          10.00         0.00                    0.00                   0.00
+C      trigger     400         2026-12-12T15:00:48Z  2026-12-12T15:01:48Z  401.62       562.53        1.40           321.63       0.80           0.57             215186.42            54694.90      58270.00      120.19                  241.73                 0.00
+D      cut         280         2026-12-12T15:03:48Z  2026-12-12T15:04:48Z  280.92       392.90        1.40           225.23       0.80           0.57             361056.73            65451.73      66822.00      119.98                  168.27                 0.00
+E      deep_cut    150         2026-12-12T15:06:48Z  2026-12-12T15:07:48Z  150.48       216.98        1.44           117.52       0.78           0.54             429793.54            63304.50      63949.00      119.83                  99.88                  0.00
+
+goodput ÷ offered back to ≥ 0.99 (15 s rows, timeseries.csv):
+  C trigger    no: goodput ÷ offered never ≥ 0.99 in a 15 s row
+  D cut        no: goodput ÷ offered never ≥ 0.99 in a 15 s row
+  E deep_cut   no: goodput ÷ offered never ≥ 0.99 in a 15 s row

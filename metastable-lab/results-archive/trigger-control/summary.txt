@@ -1,0 +1,26 @@
+VALID: no phase dropped more than 0.5% of its iterations; k6 ran on schedule; Prometheus has every original request
+
+checks: k6 run 960.1 s for 960 s scheduled; original requests 303004 in Prometheus, 303004 in k6's summary
+
+run trigger-control, client_retries 1, client_timeout_ms 250, scenarios zero 2026-12-12T14:33:45.64Z
+FLUSHALL 2 ms after the start of C
+
+dropped iterations per whole phase:
+  A baseline   dropped      0 of   33601 scheduled (0.000%)
+  B vulnerable dropped      0 of   72001 scheduled (0.000%)
+  C trigger    dropped      0 of  120000 scheduled (0.000%)
+  D cut        dropped      0 of   50401 scheduled (0.000%)
+  E deep_cut   dropped      0 of   27001 scheduled (0.000%)
+
+phase table (last 60 s of each phase), also in phases.csv:
+phase  name        target_rps  window_start_utc      window_end_utc        offered_rps  attempts_rps  amplification  goodput_rps  goodput_ratio  cache_hit_ratio  db_pool_wait_p99_ms  avg_inflight  max_inflight  late_completions_per_s  client_timeouts_per_s  dropped_iterations
+A      baseline    280         2026-12-12T14:34:45Z  2026-12-12T14:35:45Z  280.65       280.65        1.00           280.70       1.00           0.79             15.58                2.38          7.00          0.00                    0.00                   0.00
+B      vulnerable  400         2026-12-12T14:37:45Z  2026-12-12T14:38:45Z  400.92       400.92        1.00           400.98       1.00           0.80             37.33                4.07          10.00         0.00                    0.00                   0.00
+C      trigger     400         2026-12-12T14:42:45Z  2026-12-12T14:43:45Z  400.57       400.57        1.00           400.58       1.00           0.80             29.14                3.90          8.00          0.00                    0.00                   0.00
+D      cut         280         2026-12-12T14:45:45Z  2026-12-12T14:46:45Z  280.65       280.65        1.00           280.68       1.00           0.79             11.32                2.40          5.00          0.00                    0.00                   0.00
+E      deep_cut    150         2026-12-12T14:48:45Z  2026-12-12T14:49:45Z  150.23       150.23        1.00           150.25       1.00           0.80             43.78                1.48          6.00          0.00                    0.00                   0.00
+
+goodput ÷ offered back to ≥ 0.99 (15 s rows, timeseries.csv):
+  C trigger    yes: first 15 s row ≥ 0.99 ends 90 s after the phase started; rows below 0.99 after it: 0
+  D cut        yes: first 15 s row ≥ 0.99 ends 15 s after the phase started; rows below 0.99 after it: 0
+  E deep_cut   yes: first 15 s row ≥ 0.99 ends 15 s after the phase started; rows below 0.99 after it: 0
