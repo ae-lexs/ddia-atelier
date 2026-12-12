@@ -5,7 +5,8 @@
 #     k6 scenarios' zero, not from when this script gets round to it;
 #   - the cache flush at the start of C (FLUSHALL, annotation tag "fault",
 #     timed by Valkey's own clock).
-# Nothing else changes during the run.
+# Nothing else changes during the run. After E it waits for the drain (no
+# request in flight) and records the host's sleeps (scripts/host-sleeps.sh).
 #
 # Runs on the host but only calls `docker compose` / `docker`.
 set -eu
@@ -66,3 +67,12 @@ docker wait "$NAME" >/dev/null 2>&1 || true
 annotate_at "$((zero + offset * 1000))" "phases end $RUN_ID" '["phase"]'
 docker logs "$NAME" 2>&1 | grep -E 'active client configuration|finished|level=error' || true
 docker rm "$NAME" >/dev/null 2>&1 || true
+
+# The drain after E is part of the run: wait (still under make's caffeinate)
+# until nothing is in flight, so the report can time it from the end of E.
+DRAIN_MAX_SECONDS=${DRAIN_MAX_SECONDS_AFTER_RUN:-3600} ./scripts/drain.sh || true
+sleep 3   # the last OTLP batch
+# Host sleeps from the scenarios' zero to now: the report flags any overlap
+# with the run (invalid) or with the drain (drain time includes frozen time).
+./scripts/host-sleeps.sh $((zero / 1000)) "$(date +%s)" > "results/$RUN_ID/host_sleeps"
+echo "phases: host sleeps during run and drain: $(grep -c . "results/$RUN_ID/host_sleeps" || true) (results/$RUN_ID/host_sleeps)"

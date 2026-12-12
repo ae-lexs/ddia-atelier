@@ -1,4 +1,5 @@
 VALID: no phase dropped more than 0.5% of its iterations; k6 ran on schedule; Prometheus has every original request
+DRAIN OVERLAPPED HOST SLEEP: 156 s (3 s from 7 s after the end of E; 153 s from 55 s after the end of E); the drain time includes that frozen time
 
 checks: k6 run 960.7 s for 960 s scheduled; original requests 303005 in Prometheus, 303005 in k6's summary
 
@@ -24,3 +25,7 @@ goodput ÷ offered back to ≥ 0.99 (15 s rows, timeseries.csv):
   C trigger    no: goodput ÷ offered never ≥ 0.99 in a 15 s row
   D cut        no: goodput ÷ offered never ≥ 0.99 in a 15 s row
   E deep_cut   no: goodput ÷ offered never ≥ 0.99 in a 15 s row
+
+drain: 62682.00 in flight at the end of E
+drain: first 0 in flight 694 s after the end of E (2026-12-12T15:19:22Z), drain.csv
+drain: late completions 62745, attempt=retry 41847 (66.7%)

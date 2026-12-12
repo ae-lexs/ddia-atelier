@@ -17,16 +17,7 @@
     ]
   },
   "templating": {
-    "list": [
-      {
-        "name": "client_timeout_ms", "label": "client timeout (ms)", "type": "query",
-        "description": "CLIENT_TIMEOUT_MS of the k6 runs in the time range, read from their run labels. Gates the Time outside the handler panel.",
-        "datasource": { "type": "prometheus", "uid": "prometheus" },
-        "query": { "query": "label_values(k6_original_requests_total, client_timeout_ms)", "refId": "client_timeout_ms" },
-        "definition": "label_values(k6_original_requests_total, client_timeout_ms)",
-        "refresh": 2, "multi": false, "includeAll": false, "sort": 3
-      }
-    ]
+    "list": []
   },
   "panels": [
     { "type": "row", "title": "Configuration", "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
@@ -92,7 +83,7 @@
     },
     {
       "type": "timeseries", "title": "Saturation: in-flight requests and DB pool wait",
-      "description": "The pool wait is the hidden queue: requests waiting for one of DB_POOL_SIZE connections.",
+      "description": "The pool wait is the hidden queue: requests waiting for one of DB_POOL_SIZE connections. Pool wait quantiles are shown only for windows with new pool-wait observations; with none there is no quantile. They come from OTel exponential histograms (4 buckets per doubling at these ranges): when every wait in a window falls in one bucket the line is flat at that bucket's interpolated point, e.g. 607.8 s for waits in (512, 608.9] s.",
       "gridPos": { "x": 12, "y": 22, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": {
@@ -101,8 +92,8 @@
       },
       "targets": [
         { "refId": "A", "legendFormat": "in-flight", "expr": "sum(inflight_requests)" },
-        { "refId": "B", "legendFormat": "pool wait p50", "expr": "histogram_quantile(0.50, sum(rate(db_pool_wait_seconds[$__rate_interval])))" },
-        { "refId": "C", "legendFormat": "pool wait p99", "expr": "histogram_quantile(0.99, sum(rate(db_pool_wait_seconds[$__rate_interval])))" }
+        { "refId": "B", "legendFormat": "pool wait p50", "expr": "histogram_quantile(0.50, sum(rate(db_pool_wait_seconds[$__rate_interval]))) and on() (histogram_count(sum(rate(db_pool_wait_seconds[$__rate_interval]))) > 0)" },
+        { "refId": "C", "legendFormat": "pool wait p99", "expr": "histogram_quantile(0.99, sum(rate(db_pool_wait_seconds[$__rate_interval]))) and on() (histogram_count(sum(rate(db_pool_wait_seconds[$__rate_interval]))) > 0)" }
       ]
     },
 
@@ -110,13 +101,13 @@
 
     {
       "type": "timeseries", "title": "Time outside the handler (client minus server)",
-      "description": "k6 http_req_duration quantile minus the server's request_duration quantile: network, accept queue, scheduling and k6 itself. A difference of quantiles, not a quantile of differences. Shown only while client p99 is below the client timeout (dashboard variable client_timeout_ms): k6 abandons a request at the timeout, so past the knee the client quantiles are capped near the timeout while the server quantiles are not, and the difference goes negative. That is an artefact of the cap, not time saved outside the handler. Gaps in the lines mark those intervals.",
+      "description": "k6 http_req_duration quantile minus the server's request_duration quantile: network, accept queue, scheduling and k6 itself. A difference of quantiles, not a quantile of differences. Shown only while client p99 is below the client timeout, counted exactly: fewer than 1% of k6 attempts timed out (k6_client_timeouts_total ÷ k6_attempts_total over the same window), since a timed-out attempt is exactly one whose duration reached the timeout. Interpolated histogram buckets put the capped p99 on either side of the timeout, so the gate does not read the quantile. k6 abandons a request at the timeout, so past the knee the client quantiles are capped near the timeout while the server quantiles are not, and the difference goes negative. That is an artefact of the cap, not time saved outside the handler. Gaps in the lines mark those intervals. The line can still go negative while the client is below the cap, when the server completes requests the client gave up on earlier (a backlog draining under new, fast traffic).",
       "gridPos": { "x": 0, "y": 30, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "targets": [
-        { "refId": "A", "legendFormat": "p50 outside", "expr": "(histogram_quantile(0.50, sum(rate(k6_http_req_duration_seconds[$__rate_interval]))) - histogram_quantile(0.50, sum(rate(request_duration_seconds[$__rate_interval])))) and (histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds[$__rate_interval]))) < $client_timeout_ms / 1000)" },
-        { "refId": "B", "legendFormat": "p99 outside", "expr": "(histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds[$__rate_interval]))) - histogram_quantile(0.99, sum(rate(request_duration_seconds[$__rate_interval])))) and (histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds[$__rate_interval]))) < $client_timeout_ms / 1000)" }
+        { "refId": "A", "legendFormat": "p50 outside", "expr": "(histogram_quantile(0.50, sum(rate(k6_http_req_duration_seconds[$__rate_interval]))) - histogram_quantile(0.50, sum(rate(request_duration_seconds[$__rate_interval])))) and on() ((sum(rate(k6_client_timeouts_total[$__rate_interval])) or vector(0)) / sum(rate(k6_attempts_total[$__rate_interval])) < 0.01)" },
+        { "refId": "B", "legendFormat": "p99 outside", "expr": "(histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds[$__rate_interval]))) - histogram_quantile(0.99, sum(rate(request_duration_seconds[$__rate_interval])))) and on() ((sum(rate(k6_client_timeouts_total[$__rate_interval])) or vector(0)) / sum(rate(k6_attempts_total[$__rate_interval])) < 0.01)" }
       ]
     },
     {

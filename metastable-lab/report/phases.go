@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -263,6 +265,13 @@ func phaseReport(prom, dir string, meta runMeta) int {
 	tw.Flush()
 	sum("\ngoodput ÷ offered back to ≥ %.2f (15 s rows, timeseries.csv):\n%s\n", recovered, strings.Join(recovery, "\n"))
 
+	sleeps, checked := readSleeps(dir)
+	if checked && overlap(sleeps, zero, runEnd) > 0 {
+		problems = append(problems, fmt.Sprintf("the host slept %.0f s during the run", overlap(sleeps, zero, runEnd).Seconds()))
+	}
+	drainLines, drainFlag := drainReport(prom, dir, runEnd, sleeps, checked)
+	sum("\n%s\n", strings.Join(drainLines, "\n"))
+
 	srv := counterDelta(prom, serverNotFound, zero, runEnd.Add(grace))
 	cli := counterDelta(prom, clientNotFound(run), zero, runEnd.Add(grace))
 	if srv > 0 || cli > 0 {
@@ -278,6 +287,170 @@ func phaseReport(prom, dir string, meta runMeta) int {
 	} else {
 		fmt.Print("VALID: no phase dropped more than 0.5% of its iterations; k6 ran on schedule; Prometheus has every original request\n")
 	}
+	if drainFlag != "" {
+		fmt.Println(drainFlag)
+	}
 	fmt.Print(out.String())
 	return status
+}
+
+// ---- drain after E -----------------------------------------------------------
+
+type interval struct{ from, to time.Time }
+
+// readSleeps reads results/<run>/host_sleeps (scripts/host-sleeps.sh): one
+// "start end" (Unix seconds) per line. ok is false when the file is missing
+// or says "unchecked".
+func readSleeps(dir string) (sleeps []interval, ok bool) {
+	b, err := os.ReadFile(filepath.Join(dir, "host_sleeps"))
+	if err != nil || strings.Contains(string(b), "unchecked") {
+		return nil, false
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		var a, z int64
+		if _, err := fmt.Sscan(line, &a, &z); err == nil {
+			sleeps = append(sleeps, interval{time.Unix(a, 0), time.Unix(z, 0)})
+		}
+	}
+	return sleeps, true
+}
+
+// overlap is how long the sleeps overlap [from, to].
+func overlap(sleeps []interval, from, to time.Time) time.Duration {
+	var d time.Duration
+	for _, s := range sleeps {
+		a, z := s.from, s.to
+		if a.Before(from) {
+			a = from
+		}
+		if z.After(to) {
+			z = to
+		}
+		if z.After(a) {
+			d += z.Sub(a)
+		}
+	}
+	return d
+}
+
+// drainReport times the drain from the end of E to the first second with no
+// request in flight, writes drain.csv (one row per 60 s and one at the first
+// 0) and returns the summary lines plus a flag line if the drain overlapped
+// host sleep (frozen time is counted in the drain time).
+func drainReport(prom, dir string, eEnd time.Time, sleeps []interval, checked bool) (lines []string, flag string) {
+	pts, err := rangeQuery(prom, "sum(inflight_requests)", eEnd, eEnd.Add(time.Hour), time.Second)
+	if err != nil || len(pts) == 0 {
+		return []string{fmt.Sprintf("drain: no in-flight data after the end of E (%v)", err)}, ""
+	}
+	var drained time.Time
+	for _, p := range pts {
+		if p.v == 0 {
+			drained = p.t
+			break
+		}
+	}
+	late := func(sel string, t time.Time) float64 {
+		q := "sum(late_completions_total" + sel + ") or vector(0)"
+		a, _ := instantMs(prom, q, eEnd)
+		z, _ := instantMs(prom, q, t)
+		return z - a
+	}
+
+	f, err := os.Create(filepath.Join(dir, "drain.csv"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	cw := csv.NewWriter(f)
+	cw.Write([]string{"seconds_after_e_end", "utc", "inflight", "late_completions_since_e_end", "late_completions_retry_since_e_end", "host_sleep_seconds_in_row"})
+	prev := eEnd
+	for i, p := range pts {
+		last := !drained.IsZero() && p.t.Equal(drained)
+		if i%60 != 0 && !last {
+			continue
+		}
+		cw.Write([]string{
+			strconv.Itoa(int(p.t.Sub(eEnd).Seconds())), p.t.UTC().Format(time.RFC3339), format(p.v),
+			format(late("", p.t)), format(late(`{attempt="retry"}`, p.t)),
+			strconv.Itoa(int(overlap(sleeps, prev, p.t).Seconds())),
+		})
+		prev = p.t
+		if last {
+			break
+		}
+	}
+	cw.Flush()
+	f.Close()
+
+	lines = append(lines, fmt.Sprintf("drain: %s in flight at the end of E", format(pts[0].v)))
+	end := pts[len(pts)-1].t
+	if drained.IsZero() {
+		lines = append(lines, fmt.Sprintf("drain: still %s in flight at %s, the last sample", format(pts[len(pts)-1].v), end.UTC().Format(time.RFC3339)))
+	} else {
+		end = drained
+		lines = append(lines, fmt.Sprintf("drain: first 0 in flight %.0f s after the end of E (%s), drain.csv", drained.Sub(eEnd).Seconds(), drained.UTC().Format(time.RFC3339)))
+	}
+	// Late completions of the drain, read 2 s after its end (last OTLP export).
+	total, retry := late("", end.Add(2*time.Second)), late(`{attempt="retry"}`, end.Add(2*time.Second))
+	lines = append(lines, fmt.Sprintf("drain: late completions %.0f, attempt=retry %.0f (%.1f%%)", total, retry, 100*retry/total))
+
+	switch {
+	case !checked:
+		lines = append(lines, "drain: host sleep not checked (no host_sleeps file)")
+	case overlap(sleeps, eEnd, end) > 0:
+		var parts []string
+		for _, s := range sleeps {
+			if d := overlap([]interval{s}, eEnd, end); d > 0 {
+				parts = append(parts, fmt.Sprintf("%.0f s from %.0f s after the end of E", d.Seconds(), s.from.Sub(eEnd).Seconds()))
+			}
+		}
+		flag = fmt.Sprintf("DRAIN OVERLAPPED HOST SLEEP: %.0f s (%s); the drain time includes that frozen time",
+			overlap(sleeps, eEnd, end).Seconds(), strings.Join(parts, "; "))
+	default:
+		lines = append(lines, "drain: no host sleep during the drain")
+	}
+	return lines, flag
+}
+
+type point struct {
+	t time.Time
+	v float64
+}
+
+// rangeQuery runs one PromQL range query and returns its single series.
+func rangeQuery(base, query string, start, end time.Time, step time.Duration) ([]point, error) {
+	q := url.Values{"query": {query},
+		"start": {strconv.FormatFloat(float64(start.UnixMilli())/1000, 'f', 3, 64)},
+		"end":   {strconv.FormatFloat(float64(end.UnixMilli())/1000, 'f', 3, 64)},
+		"step":  {strconv.FormatFloat(step.Seconds(), 'f', -1, 64)}}
+	resp, err := http.Get(base + "/api/v1/query_range?" + q.Encode())
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var pr struct {
+		Status string `json:"status"`
+		Error  string `json:"error"`
+		Data   struct {
+			Result []struct {
+				Values [][2]any `json:"values"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&pr); err != nil {
+		return nil, err
+	}
+	if pr.Status != "success" {
+		return nil, fmt.Errorf("%s", pr.Error)
+	}
+	if len(pr.Data.Result) == 0 {
+		return nil, nil
+	}
+	var pts []point
+	for _, v := range pr.Data.Result[0].Values {
+		ts, _ := v[0].(float64)
+		s, _ := v[1].(string)
+		f, _ := strconv.ParseFloat(s, 64)
+		pts = append(pts, point{time.UnixMilli(int64(ts * 1000)), f})
+	}
+	return pts, nil
 }
