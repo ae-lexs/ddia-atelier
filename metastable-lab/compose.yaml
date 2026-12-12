@@ -125,6 +125,7 @@ services:
       K6_PROMETHEUS_RW_STALE_MARKERS: "true"
       BASE_URL: http://service:8080
       # Client flags: passed through from the shell; empty means the script default.
+      CLIENT_RETRIES: ${CLIENT_RETRIES:-}
       CLIENT_TIMEOUT_MS: ${CLIENT_TIMEOUT_MS:-}
       DEADLINE_SCOPE: ${DEADLINE_SCOPE:-}
       RETRY_BUDGET: ${RETRY_BUDGET:-}
@@ -132,9 +133,17 @@ services:
       ZIPF_S: ${ZIPF_S:-}
       SWEEP_RATES: ${SWEEP_RATES:-}
       STEP_SECONDS: ${STEP_SECONDS:-}
+      PHASE_RATES: ${PHASE_RATES:-}
+      PHASE_SECONDS: ${PHASE_SECONDS:-}
     volumes:
       - ./k6:/scripts:ro
       - ./results:/results
+    # Every client timeout closes its connection and leaves the port in
+    # TIME_WAIT; at a few hundred timeouts/s the default range (28k ports)
+    # runs out and k6 fails with "cannot assign requested address".
+    sysctls:
+      net.ipv4.ip_local_port_range: "1024 65535"
+      net.ipv4.tcp_tw_reuse: "1"
     cpus: 3
 
   report:
@@ -144,7 +153,7 @@ services:
     entrypoint: ["go", "run", "."]
     volumes:
       - ./report:/src:ro
-      - ./results:/results:ro
+      - ./results:/results   # the phase report writes its CSVs next to run.json
       - gocache:/root/.cache/go-build
     environment:
       GOFLAGS: -buildvcs=false

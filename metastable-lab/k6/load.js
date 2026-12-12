@@ -41,6 +41,9 @@ const CFG = {
   // Warm-up shape (PROFILE=warm): one constant rate for WARM_SECONDS.
   warmRate: parseInt(flag('WARM_RATE', '2000'), 10),
   warmSeconds: parseInt(flag('WARM_SECONDS', '30'), 10),
+  // Phase script (PROFILE=phases): one rate and one duration per phase, A..E.
+  phaseRates: flag('PHASE_RATES', '280,400,400,280,150').split(',').map((r) => parseInt(r, 10)),
+  phaseSeconds: flag('PHASE_SECONDS', '120,180,300,180,180').split(',').map((r) => parseInt(r, 10)),
   runId: flag('RUN_ID', `run-${Date.now()}`),
 };
 
@@ -86,7 +89,52 @@ function warmScenarios() {
   };
 }
 
-const PROFILES = { sweep: sweepScenarios, warm: warmScenarios };
+// The phase script: one continuous open-loop run, a constant-arrival-rate
+// scenario per phase, back to back. Every sample of a phase carries the tag
+// phase=<letter>. The cache flush at the start of C is done from outside
+// (scripts/phases.sh); the load itself only changes rate.
+const PHASES = [
+  { id: 'A', name: 'baseline' },
+  { id: 'B', name: 'vulnerable' },
+  { id: 'C', name: 'trigger' },
+  { id: 'D', name: 'cut' },
+  { id: 'E', name: 'deep_cut' },
+];
+
+// Headroom so k6 never runs out of VUs: a logical request can hold a VU for
+// up to retries × timeout, and during the trigger most of them do.
+function phaseVUs(rate) {
+  const busySeconds = (CFG.clientRetries * CFG.clientTimeoutMs) / 1000;
+  return { pre: Math.ceil(rate * busySeconds * 1.2) + 10, max: Math.ceil(rate * busySeconds * 4) + 100 };
+}
+
+function phaseScenarios() {
+  if (CFG.phaseRates.length !== PHASES.length || CFG.phaseSeconds.length !== PHASES.length) {
+    throw new Error(`PHASE_RATES and PHASE_SECONDS need ${PHASES.length} values each`);
+  }
+  const scenarios = {};
+  let start = 0;
+  PHASES.forEach((p, i) => {
+    const vus = phaseVUs(CFG.phaseRates[i]);
+    scenarios[`phase_${p.id}`] = {
+      executor: 'constant-arrival-rate',
+      rate: CFG.phaseRates[i],
+      timeUnit: '1s',
+      duration: `${CFG.phaseSeconds[i]}s`,
+      startTime: `${start}s`,
+      // Requests started in this phase may finish their retries after it ends;
+      // they are not cut off, and keep this phase's tag.
+      gracefulStop: `${Math.ceil((CFG.clientRetries * CFG.clientTimeoutMs) / 1000) + 1}s`,
+      preAllocatedVUs: vus.pre,
+      maxVUs: vus.max,
+      tags: { phase: p.id, phase_name: p.name, target_rps: String(CFG.phaseRates[i]) },
+    };
+    start += CFG.phaseSeconds[i];
+  });
+  return scenarios;
+}
+
+const PROFILES = { sweep: sweepScenarios, warm: warmScenarios, phases: phaseScenarios };
 if (!PROFILES[CFG.profile]) throw new Error(`unknown PROFILE ${CFG.profile}`);
 if (!['logical', 'attempt'].includes(CFG.deadlineScope)) throw new Error(`unknown DEADLINE_SCOPE ${CFG.deadlineScope}`);
 
@@ -138,10 +186,13 @@ export function setup() {
     attempts.add(0, { attempt });
     notFound.add(0, { attempt });
   }
-  console.log(`active client configuration ${JSON.stringify({ ...CFG, sweepRates: CFG.sweepRates.join(',') })}`);
+  console.log(`active client configuration ${JSON.stringify({ ...CFG, sweepRates: CFG.sweepRates.join(','), phaseRates: CFG.phaseRates.join(','), phaseSeconds: CFG.phaseSeconds.join(',') })}`);
   // Every scenario's startTime is relative to the end of setup, so this is
   // the zero of the step windows used by the sweep report.
-  return { startedAtMs: Date.now(), cfg: CFG };
+  const startedAtMs = Date.now();
+  // scripts/phases.sh reads this line to time the annotations and the flush.
+  console.log(`scenarios zero at ${startedAtMs}`);
+  return { startedAtMs, cfg: CFG };
 }
 
 export default function () {
@@ -185,10 +236,10 @@ export default function () {
   }
 }
 
-// Sweep runs write their metadata so `make sweep-report` can find the step
-// windows. Warm-up runs write nothing.
+// Sweep and phase runs write their metadata so the report can find the step
+// or phase windows. Warm-up runs write nothing.
 export function handleSummary(data) {
-  if (CFG.profile !== 'sweep') return { stdout: '' };
+  if (CFG.profile === 'warm') return { stdout: '' };
   const meta = {
     run_id: CFG.runId,
     profile: CFG.profile,
@@ -197,6 +248,9 @@ export function handleSummary(data) {
     run_duration_ms: data.state.testRunDurationMs,
     step_seconds: CFG.stepSeconds,
     rates: CFG.sweepRates,
+    phases: CFG.profile === 'phases'
+      ? PHASES.map((p, i) => ({ ...p, rate: CFG.phaseRates[i], seconds: CFG.phaseSeconds[i] }))
+      : undefined,
     config: CFG,
   };
   return {

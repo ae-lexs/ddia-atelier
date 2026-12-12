@@ -35,12 +35,13 @@ Every phase and every mitigation is selected by environment variables on the sam
 | `BASE_DB_LATENCY_MS` | Toxiproxy | `0` (profile `knee`: 40) | active: applied by `make up` as toxic `base_latency`, downstream only |
 | `DEADLINE_PROPAGATION` | service | `false` | reserved: parsed and reported only |
 | `LOAD_SHEDDING`, `MAX_INFLIGHT` | service | `false`, `0` | reserved: parsed and reported only |
-| `CLIENT_RETRIES` | k6 | `3` (total attempts; `make sweep` forces `1`) | active |
+| `CLIENT_RETRIES` | k6 | `3` (total attempts; `make sweep` forces `1`; `make phases` requires it) | active |
 | `CLIENT_TIMEOUT_MS` | k6 | `250` | active |
 | `DEADLINE_SCOPE` | k6 | `logical` | active: `logical` = one deadline per logical request; `attempt` = one per attempt (Session 1 behaviour) |
 | `RETRY_BUDGET`, `BACKOFF_JITTER` | k6 | `off`, `false` | reserved: parsed and reported only |
 | `ZIPF_S` | k6 | `1.1` | active (key popularity skew) |
 | `SWEEP_RATES`, `STEP_SECONDS` | k6 | `50,100,…,2000`, `60` (profile `knee`: `100,…,800`) | active (sweep shape) |
+| `PHASE_RATES`, `PHASE_SECONDS` | k6 | `280,400,400,280,150`, `120,180,300,180,180` | active: rate (req/s) and duration (s) of phases A–E of `PROFILE=phases` |
 | `STOP_BELOW` | sweep | `0` = run every step (profile `knee`: `0.80`) | active: after the first step whose goodput < `STOP_BELOW` × offered, run one more step, then stop |
 | `WARM` | make | `1` | active: `WARM=0 make sweep` skips the warm-up |
 | `WARM_RATE`, `WARM_SECONDS` | warm-up | `2000` (profile `knee`: 300), `30` | active (warm-up shape) |
@@ -91,6 +92,7 @@ Everything runs in Docker Compose; install nothing on the host.
 make up            # build and start the stack (profile knee), wait until healthy, apply base DB latency
 make seed          # 100,000 items in Postgres, empty cache
 make sweep         # warm the cache, then capacity sweep, retries off; prints the table, writes results/<run>/sweep.csv
+make phases RUN_ID=trigger-control CLIENT_RETRIES=1   # drain, warm, phases A–E, report
 make down          # stop and delete volumes
 ```
 
@@ -102,6 +104,9 @@ make down          # stop and delete volumes
 | `make warm` | Request keys (same generator as the sweep) in 30 s rounds until the last 3 rounds lie within ±0.01 of their mean, then wait until nothing is in flight; prints the ratio per round |
 | `make sweep` | `make warm` (unless `WARM=0`), then step offered load over `SWEEP_RATES`, 60 s per step, `CLIENT_RETRIES=1`, stopping early per `STOP_BELOW`; then `make sweep-report` |
 | `make sweep-report RUN_ID=<run>` | Rebuild `results/<run>/sweep.csv` from Prometheus |
+| `make phases RUN_ID=<run> CLIENT_RETRIES=<n>` | `make drain`, `make warm`, then the phase script (k6 `PROFILE=phases`, see below), then `make phases-report` |
+| `make phases-report RUN_ID=<run>` | Rebuild `results/<run>/phases.csv`, `timeseries.csv` and `summary.txt` from Prometheus |
+| `make drain` | Wait until the service has no request in flight (up to `DRAIN_MAX_SECONDS`, 600) |
 | `make inject-latency LATENCY_MS=100 JITTER_MS=0` | Add trigger latency on the Postgres proxy (toxic `fault_latency`, annotated in Grafana) |
 | `make clear-faults` | Remove every trigger toxic; keeps `base_latency` |
 | `make flush-cache` | Empty Valkey. A deliberate trigger only: sweeps start from `make warm`, never from a flush |
@@ -119,6 +124,18 @@ make down          # stop and delete volumes
 
 `make sweep-report` reads the step windows from `results/<run>/run.json` (written by k6) and queries Prometheus once per step. Each row covers the last 45 s of its 60 s step; the first 15 s are skipped so the transition between steps does not leak into the next row. Server quantiles come from `request_duration_seconds`; client quantiles from `k6_http_req_duration_seconds`, which a client timeout caps. `outside_handler_p50_ms` / `_p99_ms` are client quantile minus server quantile (a difference of quantiles, not a quantile of differences). `client_mean_ms` / `server_mean_ms` are rate(sum) / rate(count) of the same histograms, for capacity arithmetic only. `service_cpu_cores` comes from cAdvisor. `server_not_found` / `client_not_found` cover the whole step; the report exits non-zero if the service or k6 saw any 404 during the run, which fails `make sweep`. A sweep stopped early by `STOP_BELOW` reports only its completed steps (k6 records the actual run duration in `run.json`).
 
+### The phase script and its report
+
+`PROFILE=phases` is one continuous k6 run: a constant-arrival-rate scenario per phase (`phase_A` … `phase_E`), back to back, open loop throughout. Every sample a phase's scenario emits carries the labels `phase` (A–E), `phase_name` and `target_rps`; `k6_dropped_iterations_total` carries only `scenario=phase_<id>`, and the global k6 series (`vus`, `vus_max`) carry no phase. `maxVUs` = rate × `CLIENT_RETRIES` × timeout (s) × 4 + 100. A phase's `gracefulStop` is retries × timeout + 1 s, so requests started in one phase finish their retries (tagged with that phase) instead of being cut off. `scripts/phases.sh` times everything from the scenarios' zero, which k6 logs in `setup()`: a Grafana annotation (tag `phase`) at every phase change and at the end, and `FLUSHALL` at the start of C, timed on Valkey's own clock (annotation tag `fault`; the delay after the start of C is printed and saved in `results/<run>/flush_ms`). Nothing else changes during the run. On macOS, `make phases` holds a no-sleep assertion with the built-in `caffeinate -is` (idle sleep froze the Docker VM for 43 s in the first `trigger-control` attempt); closing the lid still sleeps the machine.
+
+`make phases-report` writes, next to `run.json`:
+
+- `phases.csv`: one row per phase, over its last 60 s: offered, attempts and goodput per second, amplification (attempts ÷ offered), goodput ÷ offered, cache hit ratio, DB pool wait p99, in-flight average and maximum, late completions per second, client timeouts per second, dropped iterations.
+- `timeseries.csv`: the same columns in 15 s rows from the start of C to the end of E. Rows never straddle a phase change.
+- `summary.txt` (also printed): first, `VALID` or `INVALID RUN`. A run is invalid if any phase dropped more than 0.5% of its scheduled iterations, if k6 ran more than 5 s longer than scheduled (the host or VM stalled), or if Prometheus holds a different count of original requests than k6's own summary (more than 0.5% apart). Then dropped iterations per whole phase, the phase table, and for C, D and E the first 15 s row whose goodput ÷ offered is ≥ 0.99, in seconds after the phase started (the row's end), with the number of later rows below 0.99.
+
+k6 counters are read per phase (label `phase`) as the value at a window's end minus the value at its start. k6 pushes every 2 s, so a read at t is taken at t + 1 s (the count at a phase's start is 0 by definition). k6 pushes a counter only when it changes, so the read is `last_over_time` back to the phase's start, which also skips the stale markers k6 writes on exit. Because 15 s is not a multiple of the 2 s push interval, a 15 s row holds 7 or 8 pushes' worth of counts: per-second k6 rates in `timeseries.csv` alternate around the true rate (e.g. 373 and 427 at 400 req/s); ratios (amplification, goodput ÷ offered) are not affected, and the 60 s rows of `phases.csv` hold whole pushes. Server metrics have no phase label and are read over the same time windows.
+
 ### CPU budget
 
 All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine used for Session 1). `compose.yaml` limits the service to 2 CPUs, Postgres to 2, k6 to 3, Valkey and Toxiproxy to 1 each, so the load generator cannot starve the service and capacity numbers repeat. A changed limit is a changed system: record it next to any result.
@@ -131,9 +148,9 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 ├── Makefile
 ├── service/              # Go service: main.go (handler), config.go (flags), metrics.go (OTel)
 ├── k6/load.js            # the only load script; PROFILE selects the load shape
-├── report/               # Go: sweep run → CSV, via the Prometheus HTTP API
+├── report/               # Go: sweep or phase run → CSVs, via the Prometheus HTTP API (main.go, phases.go)
 ├── profiles/             # knee.mk, baseline-v1.mk: the system's shape per profile
-├── scripts/              # warm.sh (make warm), sweep.sh (make sweep, early stop), calibrate-cache.sh
+├── scripts/              # warm.sh, sweep.sh (early stop), phases.sh (annotations, flush), drain.sh, calibrate-cache.sh
 ├── seed/seed.sql
 ├── toxiproxy/toxiproxy.json
 ├── otel-collector/config.yaml
@@ -175,6 +192,7 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 
 ## Changelog
 
+- **2026-12-12**: Session 3. Phase script: k6 `PROFILE=phases` (A baseline 280 req/s 2 min, B vulnerable 400 req/s 3 min, C trigger 400 req/s 5 min with `FLUSHALL` at its start, D cut 280 req/s 3 min, E deep cut 150 req/s 3 min; flags `PHASE_RATES`, `PHASE_SECONDS`), `scripts/phases.sh`, `make phases`, `make phases-report`, `make drain`; report `-mode phases` (`phases.csv`, `timeseries.csv`, `summary.txt` with the dropped-iterations validity check). k6 container: `net.ipv4.ip_local_port_range` 1024–65535 and `net.ipv4.tcp_tw_reuse` 1, because at a few hundred client timeouts per second the default port range ran out (`dial: cannot assign requested address`) in a smoke run. Report container's `results/` mount is now writable. The first `trigger-control` attempt was invalidated by macOS idle sleep (43 s during phase E); the report gained the run-duration and sample-count checks and `make phases` the `caffeinate` wrapper, and the run was repeated. References: Gregg (USE method; "Thinking Methodically about Performance"), Wilkie (RED method). Runs `trigger-control` and `trigger-retries`.
 - **2026-12-11**: Dashboard fix. "Time outside the handler" subtracted a client quantile capped by the client timeout from an uncapped server quantile, so it went negative past the knee (−1.55 s at 550 req/s in `knee-v1`). Both lines now show only while client p99 is below the new dashboard variable `client_timeout_ms` (read from the k6 runs' `client_timeout_ms` label); the panel description explains the gaps. The sweep CSV's `outside_handler_*` columns are not gated: read them only for steps where `client_p99_ms` is below the timeout. `knee-v1` archived in `results-archive/`.
 - **2026-12-11**: Session 2. Profiles (`profiles/knee.mk`, `profiles/baseline-v1.mk`). Profile `knee`: pool 5, base DB latency 40 ms (Toxiproxy toxic `base_latency`, applied by `make up`, kept by `make clear-faults`), Valkey bounded at 3,500,000 bytes with `allkeys-lru`, calibrated with `scripts/calibrate-cache.sh` (2.5 MB → 0.743, 3.5 MB → 0.795 and 0.802, 4.5 MB → 0.826). Every counter series starts at 0. Warm-up stop rule: last 3 rounds within ±0.01 of their mean, then no requests in flight. Sweep stops one step after goodput falls below `STOP_BELOW` × offered. `lab_config_info` gains `cache_maxmemory`, `cache_policy`, `lab_profile`, `base_db_latency_ms`. Dashboard: mean latency panel (for capacity, not experience). Sweep CSV gains client p90, means, average in-flight and service CPU.
 - **2026-12-06**: Session 1b. Valkey 9.2.1 replaces Redis; `lab_config_info` gains `cache_engine` and `cache_version`. Cache TTL 3600 s and `make warm` (run before every sweep unless `WARM=0`) make the cache state a controlled variable. New `DEADLINE_SCOPE` flag (default `logical`) and `X-Attempt-Deadline` header for late completions. 404s are counted apart from goodput, and the sweep fails if any occur. Dashboard: single-source amplification ratios (30 s window, axis 1–4), time outside the handler, service container CPU and throttling (cAdvisor). The sweep CSV gains time-outside-the-handler and 404 columns. Session 1 results archived in `results-archive/`.

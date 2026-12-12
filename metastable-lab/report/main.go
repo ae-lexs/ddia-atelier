@@ -1,4 +1,7 @@
-// Command report turns a finished sweep into a CSV, one row per step.
+// Command report turns a finished run into CSVs.
+//
+// -mode sweep (default): a sweep, one CSV row per step, on stdout.
+// -mode phases: a phase run, see phases.go.
 //
 // It reads results/<run>/run.json (written by k6's handleSummary) for the
 // step windows, then asks Prometheus for each window's numbers. The first
@@ -30,6 +33,12 @@ type runMeta struct {
 	StepSeconds   int     `json:"step_seconds"`
 	Rates         []int   `json:"rates"`
 	RunDurationMs float64 `json:"run_duration_ms"` // shorter than steps × step_seconds when stopped early
+	Phases        []phase `json:"phases"`          // phase runs only
+	OfferedTotal  float64 `json:"-"`               // phase runs: from k6-summary.json
+	Config        struct {
+		ClientRetries   int `json:"clientRetries"`
+		ClientTimeoutMs int `json:"clientTimeoutMs"`
+	} `json:"config"`
 }
 
 func main() {
@@ -37,6 +46,7 @@ func main() {
 	results := flag.String("results", "/results", "results directory")
 	prom := flag.String("prometheus", "http://prometheus:9090", "Prometheus base URL")
 	settle := flag.Int("settle", 15, "seconds skipped at the start of each step")
+	mode := flag.String("mode", "sweep", "sweep or phases")
 	flag.Parse()
 	if *runID == "" {
 		log.Fatal("-run is required")
@@ -49,6 +59,9 @@ func main() {
 	var meta runMeta
 	if err := json.Unmarshal(raw, &meta); err != nil {
 		log.Fatal(err)
+	}
+	if *mode == "phases" {
+		os.Exit(phaseReport(*prom, filepath.Join(*results, *runID), meta))
 	}
 
 	window := meta.StepSeconds - *settle
@@ -138,9 +151,16 @@ func main() {
 	log.Printf("check: no not_found during the run")
 }
 
-// instant runs one PromQL instant query and returns its single value (NaN if empty).
+// instant runs one PromQL instant query at a whole second and returns its
+// single value (NaN if empty).
 func instant(base, query string, at time.Time) (float64, error) {
-	q := url.Values{"query": {query}, "time": {strconv.FormatInt(at.Unix(), 10)}}
+	return instantMs(base, query, at.Truncate(time.Second))
+}
+
+// instantMs is instant at millisecond precision (the phase report: phases
+// start at k6's own millisecond zero).
+func instantMs(base, query string, at time.Time) (float64, error) {
+	q := url.Values{"query": {query}, "time": {strconv.FormatFloat(float64(at.UnixMilli())/1000, 'f', 3, 64)}}
 	resp, err := http.Get(base + "/api/v1/query?" + q.Encode())
 	if err != nil {
 		return math.NaN(), err

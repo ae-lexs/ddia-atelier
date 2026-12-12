@@ -12,3 +12,7 @@ WARM_RATE ?= 300
 SWEEP_RATES ?= 100,200,300,400,450,500,550,600,650,700,800
 # Stop after the first step whose goodput < STOP_BELOW × offered, plus one step.
 STOP_BELOW ?= 0.80
+# Phase script (Session 3): A baseline, B vulnerable, C trigger (cache flush
+# at its start), D cut, E deep cut. Rates in req/s, durations in seconds.
+PHASE_RATES ?= 280,400,400,280,150
+PHASE_SECONDS ?= 120,180,300,180,180

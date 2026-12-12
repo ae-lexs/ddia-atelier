@@ -9,7 +9,7 @@ WARM ?= 1
 # can still be overridden from the shell, e.g. DB_POOL_SIZE=8 make up.
 LAB_PROFILE ?= knee
 include profiles/$(LAB_PROFILE).mk
-export LAB_PROFILE DB_POOL_SIZE BASE_DB_LATENCY_MS CACHE_MAXMEMORY WARM_RATE SWEEP_RATES STOP_BELOW
+export LAB_PROFILE DB_POOL_SIZE BASE_DB_LATENCY_MS CACHE_MAXMEMORY WARM_RATE SWEEP_RATES STOP_BELOW PHASE_RATES PHASE_SECONDS
 RUN_ID ?= sweep-$(shell date -u +%Y%m%dT%H%M%SZ)
 # Freeze it: ?= alone would re-run date on every reference.
 RUN_ID := $(RUN_ID)
@@ -17,6 +17,9 @@ RUN_ID := $(RUN_ID)
 TAGS_SWEEP := ["phase","sweep"]
 
 COMPOSE := docker compose
+# macOS idle sleep freezes the Docker VM mid-run (it happened in Session 3):
+# long runs hold a no-sleep assertion with the built-in caffeinate, if present.
+KEEPAWAKE := $(shell command -v caffeinate >/dev/null 2>&1 && echo caffeinate -is)
 CURL := $(COMPOSE) run --rm -T curl -fsS
 TOXI := $(COMPOSE) exec -T toxiproxy /toxiproxy-cli
 
@@ -27,7 +30,7 @@ define annotate
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help up down base-latency seed warm sweep sweep-report inject-latency clear-faults flush-cache annotate logs config ps
+.PHONY: help up down base-latency seed warm drain sweep sweep-report phases phases-report inject-latency clear-faults flush-cache annotate logs config ps
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
@@ -54,6 +57,9 @@ seed: ## Load ~100k items into Postgres and empty the cache (then make warm)
 warm: ## Request keys until the cache hit ratio is stable (prints it per round)
 	@RUN_ID=$(RUN_ID) ./scripts/warm.sh
 
+drain: ## Wait until no request is in flight
+	@./scripts/drain.sh
+
 sweep: ## Warm (skip: WARM=0), then capacity sweep over SWEEP_RATES, retries off; writes results/<run>/sweep.csv
 	@mkdir -p results/$(RUN_ID)
 ifneq ($(WARM),0)
@@ -68,6 +74,19 @@ endif
 sweep-report: ## Rebuild the CSV for a past run: make sweep-report RUN_ID=<run>
 	@$(COMPOSE) run --rm -T report -run $(RUN_ID) > results/$(RUN_ID)/sweep.csv; rc=$$?; \
 	  column -s, -t < results/$(RUN_ID)/sweep.csv; exit $$rc
+
+phases: ## Phase script A–E: make phases RUN_ID=<run> CLIENT_RETRIES=<n>; drains, warms, runs, reports
+	@test -n "$(CLIENT_RETRIES)" || { echo "CLIENT_RETRIES is required (1 = no retries)" >&2; exit 2; }
+	@mkdir -p results/$(RUN_ID)
+	@$(KEEPAWAKE) ./scripts/drain.sh
+	$(KEEPAWAKE) $(MAKE) --no-print-directory warm RUN_ID=$(RUN_ID)
+	@RUN_ID=$(RUN_ID) CLIENT_RETRIES=$(CLIENT_RETRIES) $(KEEPAWAKE) ./scripts/phases.sh
+	@sleep 5   # let the last remote-write and OTLP batches land
+	$(MAKE) --no-print-directory phases-report RUN_ID=$(RUN_ID)
+
+phases-report: ## Rebuild a phase run's CSVs and summary: make phases-report RUN_ID=<run>
+	@$(COMPOSE) run --rm -T report -mode phases -run $(RUN_ID) > results/$(RUN_ID)/summary.txt; rc=$$?; \
+	  cat results/$(RUN_ID)/summary.txt; exit $$rc
 
 inject-latency: ## Add latency between service and Postgres: make inject-latency LATENCY_MS=100 JITTER_MS=0
 	$(TOXI) toxic add -d -n fault_latency -t latency -a latency=$(LATENCY_MS) -a jitter=$(JITTER_MS) postgres
