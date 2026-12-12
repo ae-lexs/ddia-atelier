@@ -46,6 +46,8 @@ func main() {
 	// server answered so lab_config_info says what produced a run.
 	cache := redis.NewClient(&redis.Options{Addr: cfg.CacheAddr})
 	cfg.CacheEngine, cfg.CacheVersion = detectCache(ctx, cache)
+	cfg.CacheMaxmemory = cacheConfig(ctx, cache, "maxmemory")
+	cfg.CachePolicy = cacheConfig(ctx, cache, "maxmemory-policy")
 	cfg.Log()
 
 	m, shutdownMetrics, err := setupMetrics(ctx, cfg)
@@ -198,4 +200,15 @@ func detectCache(ctx context.Context, c *redis.Client) (engine, version string) 
 		return "valkey", v
 	}
 	return "redis", fields["redis_version"]
+}
+
+// cacheConfig reads one setting with CONFIG GET, so the reported value is
+// the one the cache server is actually running with.
+func cacheConfig(ctx context.Context, c *redis.Client, key string) string {
+	v, err := c.ConfigGet(ctx, key).Result()
+	if err != nil || v[key] == "" {
+		slog.Error("cache CONFIG GET failed", "key", key, "err", err)
+		return "unknown"
+	}
+	return v[key]
 }

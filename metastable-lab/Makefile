@@ -4,6 +4,12 @@ GRAFANA_API := http://grafana:3000/api/annotations
 LATENCY_MS ?= 100
 JITTER_MS ?= 0
 WARM ?= 1
+
+# Configuration profile: profiles/<name>.mk sets the system's shape. Any value
+# can still be overridden from the shell, e.g. DB_POOL_SIZE=8 make up.
+LAB_PROFILE ?= knee
+include profiles/$(LAB_PROFILE).mk
+export LAB_PROFILE DB_POOL_SIZE BASE_DB_LATENCY_MS CACHE_MAXMEMORY WARM_RATE SWEEP_RATES STOP_BELOW
 RUN_ID ?= sweep-$(shell date -u +%Y%m%dT%H%M%SZ)
 # Freeze it: ?= alone would re-run date on every reference.
 RUN_ID := $(RUN_ID)
@@ -21,15 +27,22 @@ define annotate
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help up down seed warm sweep sweep-report inject-latency clear-faults flush-cache annotate logs config ps
+.PHONY: help up down base-latency seed warm sweep sweep-report inject-latency clear-faults flush-cache annotate logs config ps
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
 
 up: ## Start the stack (Grafana http://127.0.0.1:3000, Prometheus :9090, service :8080)
 	$(COMPOSE) up -d --build --wait
+	@$(MAKE) --no-print-directory base-latency
 	@echo "Grafana:    http://127.0.0.1:3000"
 	@echo "Prometheus: http://127.0.0.1:9090"
+
+base-latency: ## (Re)apply the profile's base DB latency: a toxic named base_latency, downstream only
+	@$(TOXI) toxic remove -n base_latency postgres >/dev/null 2>&1 || true
+	@if [ "$(BASE_DB_LATENCY_MS)" -gt 0 ]; then \
+	  $(TOXI) toxic add -d -n base_latency -t latency -a latency=$(BASE_DB_LATENCY_MS) postgres; \
+	else echo "no base DB latency (BASE_DB_LATENCY_MS=0)"; fi
 
 down: ## Stop the stack and delete its volumes (data, metrics)
 	$(COMPOSE) --profile tools down -v
@@ -41,13 +54,13 @@ seed: ## Load ~100k items into Postgres and empty the cache (then make warm)
 warm: ## Request keys until the cache hit ratio is stable (prints it per round)
 	@RUN_ID=$(RUN_ID) ./scripts/warm.sh
 
-sweep: ## Warm (skip: WARM=0), then capacity sweep, retries off, 50 → 2000 req/s; writes results/<run>/sweep.csv
+sweep: ## Warm (skip: WARM=0), then capacity sweep over SWEEP_RATES, retries off; writes results/<run>/sweep.csv
 	@mkdir -p results/$(RUN_ID)
 ifneq ($(WARM),0)
 	$(MAKE) --no-print-directory warm RUN_ID=$(RUN_ID)
 endif
 	$(call annotate,sweep start $(RUN_ID),$(TAGS_SWEEP))
-	$(COMPOSE) run --rm -T -e PROFILE=sweep -e CLIENT_RETRIES=1 -e RUN_ID=$(RUN_ID) k6 run --quiet -o experimental-prometheus-rw /scripts/load.js
+	@RUN_ID=$(RUN_ID) ./scripts/sweep.sh
 	$(call annotate,sweep end $(RUN_ID),$(TAGS_SWEEP))
 	@sleep 5   # let the last remote-write and OTLP batches land
 	$(MAKE) --no-print-directory sweep-report RUN_ID=$(RUN_ID)
@@ -57,11 +70,11 @@ sweep-report: ## Rebuild the CSV for a past run: make sweep-report RUN_ID=<run>
 	  column -s, -t < results/$(RUN_ID)/sweep.csv; exit $$rc
 
 inject-latency: ## Add latency between service and Postgres: make inject-latency LATENCY_MS=100 JITTER_MS=0
-	$(TOXI) toxic add -n latency -t latency -a latency=$(LATENCY_MS) -a jitter=$(JITTER_MS) postgres
+	$(TOXI) toxic add -d -n fault_latency -t latency -a latency=$(LATENCY_MS) -a jitter=$(JITTER_MS) postgres
 	$(call annotate,inject-latency $(LATENCY_MS)ms jitter $(JITTER_MS)ms,["fault"])
 
-clear-faults: ## Remove every toxic from the Postgres proxy
-	@for t in $$($(COMPOSE) exec -T toxiproxy /toxiproxy-cli inspect postgres | awk '/type=/{print $$1}'); do \
+clear-faults: ## Remove every trigger toxic; keeps base_latency, which is part of the system
+	@for t in $$($(COMPOSE) exec -T toxiproxy /toxiproxy-cli inspect postgres | awk '/type=/ && $$1 != "base_latency" {print $$1}'); do \
 	  $(TOXI) toxic remove -n $$t postgres; done
 	$(call annotate,clear-faults,["fault"])
 

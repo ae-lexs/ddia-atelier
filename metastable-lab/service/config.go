@@ -20,8 +20,16 @@ type Config struct {
 	CacheTTL    time.Duration
 
 	// Detected at startup from the cache server's INFO, not configured.
-	CacheEngine  string
-	CacheVersion string
+	CacheEngine    string
+	CacheVersion   string
+	CacheMaxmemory string // bytes; 0 = unbounded
+	CachePolicy    string // eviction policy
+
+	// Reported only: the service does not act on these. LabProfile names the
+	// make profile that started the stack; BaseDBLatencyMs is the latency
+	// Toxiproxy adds to every Postgres response (applied by make up).
+	LabProfile      string
+	BaseDBLatencyMs int
 
 	// Mitigation flags. Reserved in Session 1: parsed and reported, never acted on.
 	DeadlinePropagation bool // drop requests already past X-Deadline
@@ -37,6 +45,9 @@ func loadConfig() Config {
 		DBPoolSize:  int32(envInt("DB_POOL_SIZE", 10)),
 		CacheTTL:    time.Duration(envInt("CACHE_TTL_SECONDS", 3600)) * time.Second,
 
+		LabProfile:      env("LAB_PROFILE", "none"),
+		BaseDBLatencyMs: envInt("BASE_DB_LATENCY_MS", 0),
+
 		DeadlinePropagation: envBool("DEADLINE_PROPAGATION", false),
 		LoadShedding:        envBool("LOAD_SHEDDING", false),
 		MaxInflight:         envInt("MAX_INFLIGHT", 0),
@@ -51,6 +62,10 @@ func (c Config) Attrs() [][2]string {
 		{"cache_ttl_seconds", strconv.Itoa(int(c.CacheTTL.Seconds()))},
 		{"cache_engine", c.CacheEngine},
 		{"cache_version", c.CacheVersion},
+		{"cache_maxmemory", c.CacheMaxmemory},
+		{"cache_policy", c.CachePolicy},
+		{"lab_profile", c.LabProfile},
+		{"base_db_latency_ms", strconv.Itoa(c.BaseDBLatencyMs)},
 		{"deadline_propagation", strconv.FormatBool(c.DeadlinePropagation)},
 		{"load_shedding", strconv.FormatBool(c.LoadShedding)},
 		{"max_inflight", strconv.Itoa(c.MaxInflight)},

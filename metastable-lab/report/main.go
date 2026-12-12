@@ -25,10 +25,11 @@ import (
 )
 
 type runMeta struct {
-	RunID       string `json:"run_id"`
-	StartedAtMs int64  `json:"started_at_ms"`
-	StepSeconds int    `json:"step_seconds"`
-	Rates       []int  `json:"rates"`
+	RunID         string  `json:"run_id"`
+	StartedAtMs   int64   `json:"started_at_ms"`
+	StepSeconds   int     `json:"step_seconds"`
+	Rates         []int   `json:"rates"`
+	RunDurationMs float64 `json:"run_duration_ms"` // shorter than steps × step_seconds when stopped early
 }
 
 func main() {
@@ -65,12 +66,19 @@ func main() {
 		{"server_p50_ms", `histogram_quantile(0.50, sum(rate(request_duration_seconds` + r + `)))`, 1000},
 		{"server_p99_ms", `histogram_quantile(0.99, sum(rate(request_duration_seconds` + r + `)))`, 1000},
 		{"client_p50_ms", `histogram_quantile(0.50, sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `)))`, 1000},
+		{"client_p90_ms", `histogram_quantile(0.90, sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `)))`, 1000},
 		{"client_p99_ms", `histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `)))`, 1000},
+		// Means are rate(sum) / rate(count) of the same histograms: for capacity
+		// (Little's law), not for experience.
+		{"client_mean_ms", `histogram_sum(sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `))) / histogram_count(sum(rate(k6_http_req_duration_seconds{` + run + `}` + r + `)))`, 1000},
+		{"server_mean_ms", `histogram_sum(sum(rate(request_duration_seconds` + r + `))) / histogram_count(sum(rate(request_duration_seconds` + r + `)))`, 1000},
 		{"client_timeouts_per_s", `sum(rate(k6_client_timeouts_total{` + run + `}` + r + `)) or vector(0)`, 1},
 		{"server_rps", `sum(rate(requests_total` + r + `))`, 1},
 		{"cache_hit_ratio", `sum(rate(cache_hits_total` + r + `)) / (sum(rate(cache_hits_total` + r + `)) + sum(rate(cache_misses_total` + r + `)))`, 1},
 		{"db_pool_wait_p99_ms", `histogram_quantile(0.99, sum(rate(db_pool_wait_seconds` + r + `)))`, 1000},
+		{"avg_inflight", `avg_over_time(sum(inflight_requests)[` + strconv.Itoa(window) + `s:1s])`, 1},
 		{"max_inflight", `max_over_time(sum(inflight_requests)[` + strconv.Itoa(window) + `s:1s])`, 1},
+		{"service_cpu_cores", `sum(rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project="metastable-lab",container_label_com_docker_compose_service="service"}` + r + `))`, 1},
 		{"dropped_iterations", `sum(increase(k6_dropped_iterations_total{` + run + `}` + r + `)) or vector(0)`, 1},
 		// Time outside the handler: what the client saw minus what the handler saw
 		// (network, accept queue, scheduling, k6 itself).
@@ -86,7 +94,15 @@ func main() {
 	header = append(header, "server_not_found", "client_not_found")
 	out.Write(header)
 
-	for i, rate := range meta.Rates {
+	// A sweep stopped early reports only the steps that ran to completion.
+	steps := len(meta.Rates)
+	if meta.RunDurationMs > 0 {
+		if done := int((meta.RunDurationMs + 2000) / float64(meta.StepSeconds*1000)); done < steps {
+			steps = done
+			log.Printf("sweep stopped early: %d of %d steps completed", steps, len(meta.Rates))
+		}
+	}
+	for i, rate := range meta.Rates[:steps] {
 		stepStart := time.UnixMilli(meta.StartedAtMs).Add(time.Duration(i*meta.StepSeconds) * time.Second)
 		end := stepStart.Add(time.Duration(meta.StepSeconds) * time.Second)
 		row := []string{
@@ -112,7 +128,7 @@ func main() {
 	// The key generator only produces seeded ids, so any 404 means the run is
 	// not the run we think it is. Fail loudly after writing the CSV.
 	runStart := time.UnixMilli(meta.StartedAtMs)
-	runEnd := runStart.Add(time.Duration(len(meta.Rates)*meta.StepSeconds) * time.Second)
+	runEnd := runStart.Add(time.Duration(steps*meta.StepSeconds) * time.Second)
 	srv := counterDelta(*prom, serverNotFound, runStart, runEnd)
 	cli := counterDelta(*prom, clientNotFound(run), runStart, runEnd)
 	if srv > 0 || cli > 0 {

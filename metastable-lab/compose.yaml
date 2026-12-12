@@ -20,6 +20,9 @@ services:
       CACHE_ADDR: valkey:6379
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-3600}
+      # Reported in lab_config_info only: make sets them from profiles/<name>.mk.
+      LAB_PROFILE: ${LAB_PROFILE:-none}
+      BASE_DB_LATENCY_MS: ${BASE_DB_LATENCY_MS:-0}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     ports:
       - "127.0.0.1:8080:8080"
@@ -48,7 +51,10 @@ services:
 
   valkey:
     image: valkey/valkey:9.2.1-alpine
-    command: ["valkey-server", "--save", "", "--appendonly", "no"]   # pure cache: no persistence
+    # Pure cache: no persistence. Bounded by CACHE_MAXMEMORY (bytes, 0 = unbounded),
+    # evicting the least recently used key of all keys when full.
+    command: ["valkey-server", "--save", "", "--appendonly", "no",
+              "--maxmemory", "${CACHE_MAXMEMORY:-0}", "--maxmemory-policy", "allkeys-lru"]
     cpus: 1
 
   toxiproxy:

@@ -81,5 +81,27 @@ func setupMetrics(ctx context.Context, cfg Config) (*Metrics, func(context.Conte
 		}))
 	must(err)
 
+	ms.zero(ctx)
+
 	return &ms, provider.Shutdown, nil
+}
+
+// Label values every counter can take. zero() creates each series at 0 at
+// startup, so on the dashboard "no data" means a broken pipeline, never
+// "nothing happened".
+var (
+	attemptValues = []string{"1", "retry"}
+	outcomeValues = []string{"ok", "not_found", "client_error", "error"}
+)
+
+func (ms *Metrics) zero(ctx context.Context) {
+	for _, a := range attemptValues {
+		for _, o := range outcomeValues {
+			ms.Requests.Add(ctx, 0, metric.WithAttributes(attribute.String("attempt", a), attribute.String("outcome", o)))
+		}
+		ms.LateCompletions.Add(ctx, 0, metric.WithAttributes(attribute.String("attempt", a)))
+	}
+	ms.CacheHits.Add(ctx, 0)
+	ms.CacheMisses.Add(ctx, 0)
+	ms.Inflight.Add(ctx, 0)
 }

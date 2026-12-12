@@ -131,6 +131,13 @@ function zipfKey() {
 
 // ---- lifecycle -----------------------------------------------------------------
 export function setup() {
+  // Create every counter series at 0, for every tag value it can take, so
+  // "no data" on the dashboard means a broken pipeline, never "nothing happened".
+  for (const c of [originalRequests, goodput, timeouts, serverErrors]) c.add(0);
+  for (const attempt of ['1', 'retry']) {
+    attempts.add(0, { attempt });
+    notFound.add(0, { attempt });
+  }
   console.log(`active client configuration ${JSON.stringify({ ...CFG, sweepRates: CFG.sweepRates.join(',') })}`);
   // Every scenario's startTime is relative to the end of setup, so this is
   // the zero of the step windows used by the sweep report.
@@ -186,6 +193,8 @@ export function handleSummary(data) {
     run_id: CFG.runId,
     profile: CFG.profile,
     started_at_ms: data.setup_data ? data.setup_data.startedAtMs : null,
+    // Shorter than steps × step_seconds when the sweep was stopped early.
+    run_duration_ms: data.state.testRunDurationMs,
     step_seconds: CFG.stepSeconds,
     rates: CFG.sweepRates,
     config: CFG,
