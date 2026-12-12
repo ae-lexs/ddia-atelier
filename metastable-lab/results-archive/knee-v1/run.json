@@ -1,0 +1,48 @@
+{
+  "run_id": "knee-v1",
+  "profile": "sweep",
+  "started_at_ms": 1797043120746,
+  "run_duration_ms": 544849.984669,
+  "step_seconds": 60,
+  "rates": [
+    100,
+    200,
+    300,
+    400,
+    450,
+    500,
+    550,
+    600,
+    650,
+    700,
+    800
+  ],
+  "config": {
+    "profile": "sweep",
+    "baseUrl": "http://service:8080",
+    "clientRetries": 1,
+    "clientTimeoutMs": 250,
+    "deadlineScope": "logical",
+    "retryBudget": "off",
+    "backoffJitter": false,
+    "items": 100000,
+    "zipfS": 1.1,
+    "sweepRates": [
+      100,
+      200,
+      300,
+      400,
+      450,
+      500,
+      550,
+      600,
+      650,
+      700,
+      800
+    ],
+    "stepSeconds": 60,
+    "warmRate": 2000,
+    "warmSeconds": 30,
+    "runId": "knee-v1"
+  }
+}
