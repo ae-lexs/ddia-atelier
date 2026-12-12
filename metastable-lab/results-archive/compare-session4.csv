@@ -1,0 +1,7 @@
+run,goodput_ratio_C,goodput_ratio_D,goodput_ratio_E,recovery_C_s,peak_inflight,late_completions,drain_s,drain_host_sleep_s,validity
+trigger-control,1.00,1.00,1.00,90,996.00,7698.00,1,,VALID
+trigger-retries,0.80,0.80,0.78,,66885.00,141778.00,694,156,VALID
+fix-deadline,1.00,1.00,1.00,105,142.00,9734.00,1,0,VALID
+fix-retry,0.79,1.00,1.00,,3222.00,44706.00,1,0,VALID
+fix-shed,1.00,1.00,1.00,30,29.00,49.00,1,0,VALID
+fix-all,1.00,1.00,1.00,30,29.00,54.00,1,0,VALID

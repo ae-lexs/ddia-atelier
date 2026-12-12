@@ -53,6 +53,7 @@ var phaseColumns = []string{
 	"offered_rps", "attempts_rps", "amplification", "goodput_rps", "goodput_ratio",
 	"cache_hit_ratio", "db_pool_wait_p99_ms", "avg_inflight", "max_inflight",
 	"late_completions_per_s", "client_timeouts_per_s", "dropped_iterations",
+	"expired_per_s", "shed_per_s", "retries_denied_per_s",
 }
 
 // window computes every column for one phase over [from, to].
@@ -82,6 +83,11 @@ func window(prom, run string, p phase, from, to time.Time) map[string]float64 {
 	m["late_completions_per_s"] = q(`sum(rate(late_completions_total` + r + `))`)
 	m["client_timeouts_per_s"] = k6("client_timeouts") / w
 	m["dropped_iterations"] = k6("dropped_iterations")
+	// Session 4 mitigations: server outcomes expired (DEADLINE_PROPAGATION)
+	// and shed (LOAD_SHEDDING), client retries_denied (RETRY_BUDGET).
+	m["expired_per_s"] = q(`sum(rate(requests_total{outcome="expired"}` + r + `)) or vector(0)`)
+	m["shed_per_s"] = q(`sum(rate(requests_total{outcome="shed"}` + r + `)) or vector(0)`)
+	m["retries_denied_per_s"] = k6("retries_denied") / w
 	return m
 }
 
@@ -187,6 +193,10 @@ func phaseReport(prom, dir string, meta runMeta) int {
 	}
 	sum("\nrun %s, client_retries %d, client_timeout_ms %d, scenarios zero %s\n",
 		meta.RunID, meta.Config.ClientRetries, meta.Config.ClientTimeoutMs, zero.UTC().Format(time.RFC3339Nano))
+	sum("client flags: retry_budget %v, backoff_jitter %v, deadline_scope %s\n",
+		meta.Config.RetryBudget, meta.Config.BackoffJitter, meta.Config.DeadlineScope)
+	sum("server flags (lab_config_info at the start of C): %s\n",
+		serverFlags(prom, starts["C"], "deadline_propagation", "load_shedding", "max_db_waiters"))
 	if b, err := os.ReadFile(filepath.Join(dir, "flush_ms")); err == nil {
 		if ms, err := strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64); err == nil {
 			sum("FLUSHALL %d ms after the start of C\n", ms-starts["C"].UnixMilli())
@@ -221,7 +231,7 @@ func phaseReport(prom, dir string, meta runMeta) int {
 	}
 	cw = csv.NewWriter(f)
 	cw.Write(append([]string{"phase", "seconds_since_c", "seconds_into_phase", "window_start_utc", "window_end_utc"}, phaseColumns...))
-	var recovery []string
+	var recovery, hitC []string
 	for _, p := range meta.Phases {
 		if p.ID != "C" && p.ID != "D" && p.ID != "E" {
 			continue
@@ -238,6 +248,9 @@ func phaseReport(prom, dir string, meta runMeta) int {
 				row = append(row, format(m[c]))
 			}
 			cw.Write(row)
+			if p.ID == "C" {
+				hitC = append(hitC, fmt.Sprintf("%d s %s", into, format(m["cache_hit_ratio"])))
+			}
 			switch {
 			case first < 0 && m["goodput_ratio"] >= recovered:
 				first = into
@@ -264,6 +277,7 @@ func phaseReport(prom, dir string, meta runMeta) int {
 	}
 	tw.Flush()
 	sum("\ngoodput ÷ offered back to ≥ %.2f (15 s rows, timeseries.csv):\n%s\n", recovered, strings.Join(recovery, "\n"))
+	sum("\ncache hit ratio during C, per 15 s row (row end, seconds into C):\n  %s\n", strings.Join(hitC, ", "))
 
 	sleeps, checked := readSleeps(dir)
 	if checked && overlap(sleeps, zero, runEnd) > 0 {
@@ -391,7 +405,11 @@ func drainReport(prom, dir string, eEnd time.Time, sleeps []interval, checked bo
 	}
 	// Late completions of the drain, read 2 s after its end (last OTLP export).
 	total, retry := late("", end.Add(2*time.Second)), late(`{attempt="retry"}`, end.Add(2*time.Second))
-	lines = append(lines, fmt.Sprintf("drain: late completions %.0f, attempt=retry %.0f (%.1f%%)", total, retry, 100*retry/total))
+	share := "n/a"
+	if total > 0 {
+		share = fmt.Sprintf("%.1f%%", 100*retry/total)
+	}
+	lines = append(lines, fmt.Sprintf("drain: late completions %.0f, attempt=retry %.0f (%s)", total, retry, share))
 
 	switch {
 	case !checked:

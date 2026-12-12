@@ -1,0 +1,36 @@
+VALID: no phase dropped more than 0.5% of its iterations; k6 ran on schedule; Prometheus has every original request
+
+checks: k6 run 960.0 s for 960 s scheduled; original requests 303003 in Prometheus, 303003 in k6's summary
+
+run fix-all, client_retries 3, client_timeout_ms 250, scenarios zero 2026-12-12T18:29:54.097Z
+client flags: retry_budget true, backoff_jitter true, deadline_scope logical
+server flags (lab_config_info at the start of C): deadline_propagation true, load_shedding true, max_db_waiters 23
+FLUSHALL 11 ms after the start of C
+
+dropped iterations per whole phase:
+  A baseline   dropped      0 of   33600 scheduled (0.000%)
+  B vulnerable dropped      0 of   72001 scheduled (0.000%)
+  C trigger    dropped      0 of  120001 scheduled (0.000%)
+  D cut        dropped      0 of   50401 scheduled (0.000%)
+  E deep_cut   dropped      0 of   27000 scheduled (0.000%)
+
+phase table (last 60 s of each phase), also in phases.csv:
+phase  name        target_rps  window_start_utc      window_end_utc        offered_rps  attempts_rps  amplification  goodput_rps  goodput_ratio  cache_hit_ratio  db_pool_wait_p99_ms  avg_inflight  max_inflight  late_completions_per_s  client_timeouts_per_s  dropped_iterations  expired_per_s  shed_per_s  retries_denied_per_s
+A      baseline    280         2026-12-12T18:30:54Z  2026-12-12T18:31:54Z  281.42       281.42        1.00           281.48       1.00           0.80             11.92                2.43          7.00          0.00                    0.00                   0.00                0.00           0.00        0.00
+B      vulnerable  400         2026-12-12T18:33:54Z  2026-12-12T18:34:54Z  402.38       402.38        1.00           402.47       1.00           0.80             33.02                3.83          11.00         0.00                    0.00                   0.00                0.00           0.00        0.00
+C      trigger     400         2026-12-12T18:38:54Z  2026-12-12T18:39:54Z  402.05       402.05        1.00           402.15       1.00           0.79             32.14                4.05          9.00          0.00                    0.00                   0.00                0.00           0.00        0.00
+D      cut         280         2026-12-12T18:41:54Z  2026-12-12T18:42:54Z  281.43       281.43        1.00           281.48       1.00           0.80             11.63                2.40          5.00          0.00                    0.00                   0.00                0.00           0.00        0.00
+E      deep_cut    150         2026-12-12T18:44:54Z  2026-12-12T18:45:54Z  150.77       150.77        1.00           150.78       1.00           0.80             42.38                1.23          3.00          0.00                    0.00                   0.00                0.00           0.00        0.00
+
+goodput ÷ offered back to ≥ 0.99 (15 s rows, timeseries.csv):
+  C trigger    yes: first 15 s row ≥ 0.99 ends 30 s after the phase started; rows below 0.99 after it: 0
+  D cut        yes: first 15 s row ≥ 0.99 ends 15 s after the phase started; rows below 0.99 after it: 0
+  E deep_cut   yes: first 15 s row ≥ 0.99 ends 15 s after the phase started; rows below 0.99 after it: 0
+
+cache hit ratio during C, per 15 s row (row end, seconds into C):
+  15 s 0.55, 30 s 0.72, 45 s 0.76, 60 s 0.79, 75 s 0.79, 90 s 0.80, 105 s 0.80, 120 s 0.80, 135 s 0.78, 150 s 0.80, 165 s 0.79, 180 s 0.79, 195 s 0.79, 210 s 0.80, 225 s 0.79, 240 s 0.80, 255 s 0.79, 270 s 0.80, 285 s 0.80, 300 s 0.79
+
+drain: 1.00 in flight at the end of E
+drain: first 0 in flight 1 s after the end of E (2026-12-12T18:45:55Z), drain.csv
+drain: late completions 0, attempt=retry 0 (n/a)
+drain: no host sleep during the drain

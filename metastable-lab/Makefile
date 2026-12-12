@@ -30,7 +30,7 @@ define annotate
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help up down base-latency seed warm drain sweep sweep-report phases phases-report inject-latency clear-faults flush-cache annotate logs config ps
+.PHONY: help up down base-latency seed warm service drain sweep sweep-report phases phases-report compare inject-latency clear-faults flush-cache annotate logs config ps
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
@@ -57,6 +57,10 @@ seed: ## Load ~100k items into Postgres and empty the cache (then make warm)
 warm: ## Request keys until the cache hit ratio is stable (prints it per round)
 	@RUN_ID=$(RUN_ID) ./scripts/warm.sh
 
+service: ## Recreate only the service if its flags differ from the shell's (DEADLINE_PROPAGATION, LOAD_SHEDDING, MAX_DB_WAITERS); prints them
+	@$(COMPOSE) up -d --wait --no-deps service
+	@$(MAKE) --no-print-directory config
+
 drain: ## Wait until no request is in flight
 	@./scripts/drain.sh
 
@@ -75,10 +79,11 @@ sweep-report: ## Rebuild the CSV for a past run: make sweep-report RUN_ID=<run>
 	@$(COMPOSE) run --rm -T report -run $(RUN_ID) > results/$(RUN_ID)/sweep.csv; rc=$$?; \
 	  column -s, -t < results/$(RUN_ID)/sweep.csv; exit $$rc
 
-phases: ## Phase script A–E: make phases RUN_ID=<run> CLIENT_RETRIES=<n>; drains, warms, runs, reports
+phases: ## Phase script A–E: make phases RUN_ID=<run> CLIENT_RETRIES=<n> [mitigation flags]; drains, applies the server flags, warms, runs, reports
 	@test -n "$(CLIENT_RETRIES)" || { echo "CLIENT_RETRIES is required (1 = no retries)" >&2; exit 2; }
 	@mkdir -p results/$(RUN_ID)
 	@$(KEEPAWAKE) ./scripts/drain.sh
+	@$(MAKE) --no-print-directory service
 	$(KEEPAWAKE) $(MAKE) --no-print-directory warm RUN_ID=$(RUN_ID)
 	@RUN_ID=$(RUN_ID) CLIENT_RETRIES=$(CLIENT_RETRIES) $(KEEPAWAKE) ./scripts/phases.sh
 	@sleep 5   # let the last remote-write and OTLP batches land
@@ -87,6 +92,9 @@ phases: ## Phase script A–E: make phases RUN_ID=<run> CLIENT_RETRIES=<n>; drai
 phases-report: ## Rebuild a phase run's CSVs and summary: make phases-report RUN_ID=<run>
 	@$(COMPOSE) run --rm -T report -mode phases -run $(RUN_ID) > results/$(RUN_ID)/summary.txt; rc=$$?; \
 	  cat results/$(RUN_ID)/summary.txt; exit $$rc
+
+compare: ## One row per phase run: make compare RUNS=a,b,c [OUT=results/compare.csv]
+	@$(COMPOSE) run --rm -T report -mode compare -runs $(RUNS) > $(or $(OUT),results/compare.csv)
 
 inject-latency: ## Add latency between service and Postgres: make inject-latency LATENCY_MS=100 JITTER_MS=0
 	$(TOXI) toxic add -d -n fault_latency -t latency -a latency=$(LATENCY_MS) -a jitter=$(JITTER_MS) postgres

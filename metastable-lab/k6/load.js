@@ -5,12 +5,22 @@
 //   - each logical request sends X-Request-Id, X-Attempt (1, 2, 3…),
 //     X-Deadline and X-Attempt-Deadline (absolute Unix ms, see DEADLINE_SCOPE)
 //   - tight timeout (CLIENT_TIMEOUT_MS, default 250)
-//   - on timeout or 5xx, retry immediately, up to CLIENT_RETRIES attempts in
-//     total (default 3). No backoff, no jitter.
+//   - on timeout or 5xx (503 and 504 included), retry up to CLIENT_RETRIES
+//     attempts in total (default 3); immediately, unless a mitigation below
+//     says otherwise.
+//
+// Client mitigations (Session 4), off by default:
+//   - BACKOFF_JITTER: before retry n+1, wait random(0, min(1000 ms, 50 ms × 2^n))
+//     (exponential backoff, full jitter); n = the attempt that just failed.
+//   - RETRY_BUDGET: a retry is allowed only while this VU's retries in the
+//     last 10 s are under 10% of its original requests in the last 10 s;
+//     otherwise the logical request fails without retrying (retries_denied).
+//     k6 VUs share no state, so the budget is per VU, not per client.
 //
 // Only the constant-arrival-rate executor is used: new logical requests start
 // on schedule whether or not earlier ones finished (no coordinated omission).
 import http from 'k6/http';
+import { sleep } from 'k6';
 import { Counter } from 'k6/metrics';
 import exec from 'k6/execution';
 
@@ -28,8 +38,8 @@ const CFG = {
   // attempt: X-Deadline = this attempt's start + timeout (Session 1 behaviour).
   // X-Attempt-Deadline is always per attempt (the server's late-completion check).
   deadlineScope: flag('DEADLINE_SCOPE', 'logical'),
-  // Reserved for later sessions: parsed and reported, not acted on.
-  retryBudget: flag('RETRY_BUDGET', 'off'),
+  // Mitigations (Session 4).
+  retryBudget: bool(flag('RETRY_BUDGET', 'false')),
   backoffJitter: bool(flag('BACKOFF_JITTER', 'false')),
   // Key popularity: Zipf-like over ITEMS keys with exponent ZIPF_S.
   items: parseInt(flag('ITEMS', '100000'), 10),
@@ -47,11 +57,28 @@ const CFG = {
   runId: flag('RUN_ID', `run-${Date.now()}`),
 };
 
+// ---- retry policy ------------------------------------------------------------
+const BACKOFF_BASE_MS = 50;
+const BACKOFF_CAP_MS = 1000;
+const BUDGET_WINDOW_MS = 10000;
+const BUDGET_RATIO = 0.1;
+
+// The longest backoff wait before retry n+1 (n = the attempt that just failed).
+const backoffCapMs = (n) => Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * Math.pow(2, n));
+
+// The longest a logical request can hold a VU, in seconds: every attempt
+// times out, plus the longest backoff before each retry.
+function busySeconds() {
+  let ms = CFG.clientRetries * CFG.clientTimeoutMs;
+  if (CFG.backoffJitter) for (let n = 1; n < CFG.clientRetries; n++) ms += backoffCapMs(n);
+  return ms / 1000;
+}
+
 // ---- load profiles -----------------------------------------------------------
-// VUs: a logical request can hold a VU for up to retries × timeout.
+// VUs: a logical request can hold a VU for up to busySeconds().
 function vusFor(rate) {
-  const busySeconds = (CFG.clientRetries * CFG.clientTimeoutMs) / 1000;
-  return { pre: Math.ceil(rate * busySeconds * 1.2) + 10, max: Math.ceil(rate * busySeconds * 2) + 50 };
+  const busy = busySeconds();
+  return { pre: Math.ceil(rate * busy * 1.2) + 10, max: Math.ceil(rate * busy * 2) + 50 };
 }
 
 function sweepScenarios() {
@@ -102,10 +129,11 @@ const PHASES = [
 ];
 
 // Headroom so k6 never runs out of VUs: a logical request can hold a VU for
-// up to retries × timeout, and during the trigger most of them do.
+// up to busySeconds() (retries × timeout, plus the backoff caps), and during
+// the trigger most of them do.
 function phaseVUs(rate) {
-  const busySeconds = (CFG.clientRetries * CFG.clientTimeoutMs) / 1000;
-  return { pre: Math.ceil(rate * busySeconds * 1.2) + 10, max: Math.ceil(rate * busySeconds * 4) + 100 };
+  const busy = busySeconds();
+  return { pre: Math.ceil(rate * busy * 1.2) + 10, max: Math.ceil(rate * busy * 4) + 100 };
 }
 
 function phaseScenarios() {
@@ -124,7 +152,7 @@ function phaseScenarios() {
       startTime: `${start}s`,
       // Requests started in this phase may finish their retries after it ends;
       // they are not cut off, and keep this phase's tag.
-      gracefulStop: `${Math.ceil((CFG.clientRetries * CFG.clientTimeoutMs) / 1000) + 1}s`,
+      gracefulStop: `${Math.ceil(busySeconds()) + 1}s`,
       preAllocatedVUs: vus.pre,
       maxVUs: vus.max,
       tags: { phase: p.id, phase_name: p.name, target_rps: String(CFG.phaseRates[i]) },
@@ -162,6 +190,20 @@ const goodput = new Counter('goodput');                     // logical requests 
 const notFound = new Counter('not_found');                  // attempts answered 404: counted apart, never goodput
 const timeouts = new Counter('client_timeouts');            // attempts abandoned by the client
 const serverErrors = new Counter('server_errors');          // attempts answered 5xx
+const retriesDenied = new Counter('retries_denied');        // RETRY_BUDGET: retries not sent (the logical request fails)
+const backoffSeconds = new Counter('backoff_seconds');      // BACKOFF_JITTER: total time spent waiting before retries
+
+// RETRY_BUDGET state, per VU (module scope is per VU in k6): timestamps (ms)
+// of this VU's original requests and retries in the last BUDGET_WINDOW_MS.
+const budget = { originals: [], retries: [] };
+function prune(list, now) {
+  while (list.length && list[0] <= now - BUDGET_WINDOW_MS) list.shift();
+}
+function retryAllowed(now) {
+  prune(budget.originals, now);
+  prune(budget.retries, now);
+  return budget.retries.length < BUDGET_RATIO * budget.originals.length;
+}
 
 // ---- key popularity ----------------------------------------------------------
 // Continuous approximation of a Zipf distribution with exponent s over ranks
@@ -181,7 +223,7 @@ function zipfKey() {
 export function setup() {
   // Create every counter series at 0, for every tag value it can take, so
   // "no data" on the dashboard means a broken pipeline, never "nothing happened".
-  for (const c of [originalRequests, goodput, timeouts, serverErrors]) c.add(0);
+  for (const c of [originalRequests, goodput, timeouts, serverErrors, retriesDenied, backoffSeconds]) c.add(0);
   for (const attempt of ['1', 'retry']) {
     attempts.add(0, { attempt });
     notFound.add(0, { attempt });
@@ -200,8 +242,24 @@ export default function () {
   const id = zipfKey();
   originalRequests.add(1);
   const logicalDeadline = Date.now() + CFG.clientTimeoutMs;
+  if (CFG.retryBudget) budget.originals.push(Date.now());
 
   for (let attempt = 1; attempt <= CFG.clientRetries; attempt++) {
+    if (attempt > 1) {
+      if (CFG.retryBudget) {
+        const now = Date.now();
+        if (!retryAllowed(now)) {
+          retriesDenied.add(1);
+          return; // fail without retrying
+        }
+        budget.retries.push(now);
+      }
+      if (CFG.backoffJitter) {
+        const waitMs = Math.random() * backoffCapMs(attempt - 1);
+        backoffSeconds.add(waitMs / 1000);
+        sleep(waitMs / 1000);
+      }
+    }
     const attemptDeadline = Date.now() + CFG.clientTimeoutMs;
     const deadline = CFG.deadlineScope === 'logical' ? logicalDeadline : attemptDeadline;
     const attemptTag = attempt === 1 ? '1' : 'retry';
@@ -232,7 +290,7 @@ export default function () {
     } else {
       return; // other 4xx: retrying will not help
     }
-    // Retry immediately: no backoff, no jitter.
+    // Retry: immediately, unless BACKOFF_JITTER / RETRY_BUDGET (top of the loop).
   }
 }
 

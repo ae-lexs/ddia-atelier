@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -36,8 +37,11 @@ type runMeta struct {
 	Phases        []phase `json:"phases"`          // phase runs only
 	OfferedTotal  float64 `json:"-"`               // phase runs: from k6-summary.json
 	Config        struct {
-		ClientRetries   int `json:"clientRetries"`
-		ClientTimeoutMs int `json:"clientTimeoutMs"`
+		ClientRetries   int    `json:"clientRetries"`
+		ClientTimeoutMs int    `json:"clientTimeoutMs"`
+		DeadlineScope   string `json:"deadlineScope"`
+		RetryBudget     any    `json:"retryBudget"` // "off" in runs before Session 4, then a bool
+		BackoffJitter   bool   `json:"backoffJitter"`
 	} `json:"config"`
 }
 
@@ -46,8 +50,12 @@ func main() {
 	results := flag.String("results", "/results", "results directory")
 	prom := flag.String("prometheus", "http://prometheus:9090", "Prometheus base URL")
 	settle := flag.Int("settle", 15, "seconds skipped at the start of each step")
-	mode := flag.String("mode", "sweep", "sweep or phases")
+	mode := flag.String("mode", "sweep", "sweep, phases or compare")
+	runs := flag.String("runs", "", "compare: comma-separated run ids")
 	flag.Parse()
+	if *mode == "compare" {
+		os.Exit(compareReport(*prom, *results, strings.Split(*runs, ",")))
+	}
 	if *runID == "" {
 		log.Fatal("-run is required")
 	}
@@ -213,4 +221,34 @@ func counterDelta(base, query string, start, end time.Time) float64 {
 		return math.NaN()
 	}
 	return b - a
+}
+
+// labelsAt runs one PromQL instant query and returns the label sets of its series.
+func labelsAt(base, query string, at time.Time) ([]map[string]string, error) {
+	q := url.Values{"query": {query}, "time": {strconv.FormatFloat(float64(at.UnixMilli())/1000, 'f', 3, 64)}}
+	resp, err := http.Get(base + "/api/v1/query?" + q.Encode())
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var pr struct {
+		Status string `json:"status"`
+		Error  string `json:"error"`
+		Data   struct {
+			Result []struct {
+				Metric map[string]string `json:"metric"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&pr); err != nil {
+		return nil, err
+	}
+	if pr.Status != "success" {
+		return nil, fmt.Errorf("%s", pr.Error)
+	}
+	var out []map[string]string
+	for _, r := range pr.Data.Result {
+		out = append(out, r.Metric)
+	}
+	return out, nil
 }

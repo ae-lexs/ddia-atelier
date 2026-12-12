@@ -6,10 +6,10 @@
 # change the capacity: record the values next to any result.
 
 x-flags: &server-flags
-  # Mitigation flags (reserved; Session 1 only parses and reports them).
+  # Mitigation flags (Session 4), all off by default.
   DEADLINE_PROPAGATION: ${DEADLINE_PROPAGATION:-false}
   LOAD_SHEDDING: ${LOAD_SHEDDING:-false}
-  MAX_INFLIGHT: ${MAX_INFLIGHT:-0}
+  MAX_DB_WAITERS: ${MAX_DB_WAITERS:-23}
 
 services:
   service:

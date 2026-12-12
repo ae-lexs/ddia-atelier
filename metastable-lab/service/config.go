@@ -31,10 +31,15 @@ type Config struct {
 	LabProfile      string
 	BaseDBLatencyMs int
 
-	// Mitigation flags. Reserved in Session 1: parsed and reported, never acted on.
-	DeadlinePropagation bool // drop requests already past X-Deadline
-	LoadShedding        bool // reject early with 503 instead of queuing
-	MaxInflight         int  // the in-flight bound LoadShedding would enforce
+	// Mitigation flags (Session 4), all off by default.
+	// DeadlinePropagation: answer 504 (outcome=expired) once the attempt's own
+	// deadline (X-Attempt-Deadline) has passed: checked before the cache
+	// lookup, and used as the context deadline of the pool acquire.
+	DeadlinePropagation bool
+	// LoadShedding: on a cache miss, answer 503 (outcome=shed) at once when
+	// MaxDBWaiters requests are already waiting for a pool connection.
+	LoadShedding bool
+	MaxDBWaiters int
 }
 
 func loadConfig() Config {
@@ -50,7 +55,9 @@ func loadConfig() Config {
 
 		DeadlinePropagation: envBool("DEADLINE_PROPAGATION", false),
 		LoadShedding:        envBool("LOAD_SHEDDING", false),
-		MaxInflight:         envInt("MAX_INFLIGHT", 0),
+		// Little's Law: pool throughput ≈ 116/s × wait budget ≈ 0.2 s
+		// (client timeout 250 ms − one query ≈ 45 ms) ≈ 23 waiters.
+		MaxDBWaiters: envInt("MAX_DB_WAITERS", 23),
 	}
 }
 
@@ -68,7 +75,7 @@ func (c Config) Attrs() [][2]string {
 		{"base_db_latency_ms", strconv.Itoa(c.BaseDBLatencyMs)},
 		{"deadline_propagation", strconv.FormatBool(c.DeadlinePropagation)},
 		{"load_shedding", strconv.FormatBool(c.LoadShedding)},
-		{"max_inflight", strconv.Itoa(c.MaxInflight)},
+		{"max_db_waiters", strconv.Itoa(c.MaxDBWaiters)},
 	}
 }
 

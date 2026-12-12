@@ -7,6 +7,10 @@
 //  2. The server never checks whether the client has already given up: work
 //     runs on a context detached from the client connection, so a client
 //     timeout does not cancel the cache or DB call.
+//
+// The mitigation flags (Session 4, off by default) remove them one at a time:
+// DEADLINE_PROPAGATION gives up on an attempt its client has abandoned, and
+// LOAD_SHEDDING bounds the pool's wait queue at MAX_DB_WAITERS.
 package main
 
 import (
@@ -18,6 +22,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -29,11 +34,18 @@ import (
 )
 
 type server struct {
-	cfg   Config
-	db    *pgxpool.Pool
-	cache *redis.Client
-	m     *Metrics
+	cfg     Config
+	db      *pgxpool.Pool
+	cache   *redis.Client
+	m       *Metrics
+	waiters atomic.Int64 // requests waiting for a pool connection right now
 }
+
+// Responses of the mitigations, told apart from other errors by outcome.
+const (
+	statusExpired = http.StatusGatewayTimeout     // 504, outcome=expired
+	statusShed    = http.StatusServiceUnavailable // 503, outcome=shed
+)
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
@@ -98,8 +110,12 @@ func (s *server) getItem(w http.ResponseWriter, r *http.Request) {
 	// Weakness 2: detach from the client. If the client times out and closes
 	// the connection, this request still runs to completion.
 	ctx := context.WithoutCancel(r.Context())
+	attemptDeadline, hasDeadline := parseDeadline(r.Header.Get("X-Attempt-Deadline"))
+	if !s.cfg.DeadlinePropagation {
+		hasDeadline = false // the lookup never sees the deadline
+	}
 
-	status, body := s.lookup(ctx, r.PathValue("id"))
+	status, body := s.lookup(ctx, r.PathValue("id"), attemptDeadline, hasDeadline)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -110,18 +126,26 @@ func (s *server) getItem(w http.ResponseWriter, r *http.Request) {
 	s.m.Requests.Add(ctx, 1, metric.WithAttributes(attribute.String("attempt", attempt), attribute.String("outcome", outcome)))
 	s.m.RequestDuration.Record(ctx, elapsed, metric.WithAttributes(attribute.String("outcome", outcome)))
 	// Wasted work is judged against this attempt's own deadline: the moment
-	// the client abandoned it. X-Deadline (logical) is read by later mitigations.
-	if deadline, ok := parseDeadline(r.Header.Get("X-Attempt-Deadline")); ok && time.Now().After(deadline) {
+	// the client abandoned it. X-Deadline (logical) is not read by the server.
+	// An expired answer is the mitigation giving up, not completed work: it
+	// is counted as outcome=expired, never as a late completion.
+	if d, ok := parseDeadline(r.Header.Get("X-Attempt-Deadline")); ok && outcome != "expired" && time.Now().After(d) {
 		s.m.LateCompletions.Add(ctx, 1, metric.WithAttributes(attribute.String("attempt", attempt)))
 	}
 }
 
 // lookup is the read-through cache: Redis first, Postgres on a miss, then
-// fill Redis. A Redis error is treated as a miss.
-func (s *server) lookup(ctx context.Context, rawID string) (int, []byte) {
+// fill Redis. A Redis error is treated as a miss. With hasDeadline (the
+// DEADLINE_PROPAGATION flag) the attempt's deadline is checked before the
+// cache and bounds the wait for a pool connection; a query that has started
+// runs to the end and fills the cache.
+func (s *server) lookup(ctx context.Context, rawID string, deadline time.Time, hasDeadline bool) (int, []byte) {
 	id, err := strconv.Atoi(rawID)
 	if err != nil {
 		return http.StatusBadRequest, []byte(`{"error":"id must be an integer"}`)
+	}
+	if hasDeadline && !time.Now().Before(deadline) {
+		return statusExpired, []byte(`{"error":"deadline passed before the cache lookup"}`)
 	}
 	key := "item:" + rawID
 
@@ -131,17 +155,38 @@ func (s *server) lookup(ctx context.Context, rawID string) (int, []byte) {
 	}
 	s.m.CacheMisses.Add(ctx, 1)
 
-	// Weakness 1: Acquire waits with no limit and no timeout. Under overload
-	// this is where requests queue up.
+	// LOAD_SHEDDING: join the pool's wait queue only if it is shorter than
+	// MaxDBWaiters; otherwise answer 503 at once. Hits never get here.
+	n := s.waiters.Add(1)
+	if s.cfg.LoadShedding && n > int64(s.cfg.MaxDBWaiters) {
+		s.waiters.Add(-1)
+		return statusShed, []byte(`{"error":"database queue full"}`)
+	}
+	s.m.DBWaiters.Add(ctx, 1)
+
+	// Weakness 1: without the flags, Acquire waits with no limit and no
+	// timeout. Under overload this is where requests queue up.
+	acquireCtx := ctx
+	if hasDeadline {
+		var cancel context.CancelFunc
+		acquireCtx, cancel = context.WithDeadline(ctx, deadline)
+		defer cancel()
+	}
 	waitStart := time.Now()
-	conn, err := s.db.Acquire(ctx)
+	conn, err := s.db.Acquire(acquireCtx)
 	s.m.DBPoolWait.Record(ctx, time.Since(waitStart).Seconds())
+	s.waiters.Add(-1)
+	s.m.DBWaiters.Add(ctx, -1)
 	if err != nil {
+		if hasDeadline && errors.Is(err, context.DeadlineExceeded) {
+			return statusExpired, []byte(`{"error":"deadline passed while waiting for a connection"}`)
+		}
 		return http.StatusInternalServerError, []byte(`{"error":"db unavailable"}`)
 	}
 	defer conn.Release()
 
 	var body []byte
+	// The query runs on ctx, not acquireCtx: once started it is not cut off.
 	err = conn.QueryRow(ctx,
 		`SELECT json_build_object('id', id, 'name', name, 'payload', payload)::text FROM items WHERE id = $1`, id,
 	).Scan(&body)
@@ -161,6 +206,10 @@ func outcomeOf(status int) string {
 		return "ok"
 	case status == http.StatusNotFound:
 		return "not_found"
+	case status == statusExpired:
+		return "expired"
+	case status == statusShed:
+		return "shed"
 	case status < 500:
 		return "client_error"
 	default:

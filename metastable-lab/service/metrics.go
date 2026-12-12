@@ -23,6 +23,7 @@ type Metrics struct {
 	CacheHits       metric.Int64Counter       // cache_hits_total
 	CacheMisses     metric.Int64Counter       // cache_misses_total
 	LateCompletions metric.Int64Counter       // late_completions_total{attempt}
+	DBWaiters       metric.Int64UpDownCounter // db_pool_waiters: waiting for a pool connection now
 }
 
 // setupMetrics exports every 1 s over OTLP/gRPC to the Collector
@@ -64,7 +65,9 @@ func setupMetrics(ctx context.Context, cfg Config) (*Metrics, func(context.Conte
 	must(err)
 	ms.CacheMisses, err = m.Int64Counter("cache_misses", metric.WithDescription("Redis cache misses"))
 	must(err)
-	ms.LateCompletions, err = m.Int64Counter("late_completions", metric.WithDescription("Requests that finished after their X-Deadline (wasted work)"))
+	ms.LateCompletions, err = m.Int64Counter("late_completions", metric.WithDescription("Requests that finished after their X-Attempt-Deadline (wasted work); outcome=expired excluded"))
+	must(err)
+	ms.DBWaiters, err = m.Int64UpDownCounter("db_pool_waiters", metric.WithDescription("Requests waiting for a DB pool connection right now"))
 	must(err)
 
 	// lab_config_info: constant 1, labelled with the active configuration, so
@@ -91,7 +94,8 @@ func setupMetrics(ctx context.Context, cfg Config) (*Metrics, func(context.Conte
 // "nothing happened".
 var (
 	attemptValues = []string{"1", "retry"}
-	outcomeValues = []string{"ok", "not_found", "client_error", "error"}
+	// expired: DEADLINE_PROPAGATION (504); shed: LOAD_SHEDDING (503).
+	outcomeValues = []string{"ok", "not_found", "client_error", "error", "expired", "shed"}
 )
 
 func (ms *Metrics) zero(ctx context.Context) {
@@ -104,4 +108,5 @@ func (ms *Metrics) zero(ctx context.Context) {
 	ms.CacheHits.Add(ctx, 0)
 	ms.CacheMisses.Add(ctx, 0)
 	ms.Inflight.Add(ctx, 0)
+	ms.DBWaiters.Add(ctx, 0)
 }

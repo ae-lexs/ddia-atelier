@@ -1,0 +1,94 @@
+{
+  "run_id": "fix-retry",
+  "profile": "phases",
+  "started_at_ms": 1797097978146,
+  "run_duration_ms": 960023.026209,
+  "step_seconds": 60,
+  "rates": [
+    100,
+    200,
+    300,
+    400,
+    450,
+    500,
+    550,
+    600,
+    650,
+    700,
+    800
+  ],
+  "phases": [
+    {
+      "id": "A",
+      "name": "baseline",
+      "rate": 280,
+      "seconds": 120
+    },
+    {
+      "id": "B",
+      "name": "vulnerable",
+      "rate": 400,
+      "seconds": 180
+    },
+    {
+      "id": "C",
+      "name": "trigger",
+      "rate": 400,
+      "seconds": 300
+    },
+    {
+      "id": "D",
+      "name": "cut",
+      "rate": 280,
+      "seconds": 180
+    },
+    {
+      "id": "E",
+      "name": "deep_cut",
+      "rate": 150,
+      "seconds": 180
+    }
+  ],
+  "config": {
+    "profile": "phases",
+    "baseUrl": "http://service:8080",
+    "clientRetries": 3,
+    "clientTimeoutMs": 250,
+    "deadlineScope": "logical",
+    "retryBudget": true,
+    "backoffJitter": true,
+    "items": 100000,
+    "zipfS": 1.1,
+    "sweepRates": [
+      100,
+      200,
+      300,
+      400,
+      450,
+      500,
+      550,
+      600,
+      650,
+      700,
+      800
+    ],
+    "stepSeconds": 60,
+    "warmRate": 2000,
+    "warmSeconds": 30,
+    "phaseRates": [
+      280,
+      400,
+      400,
+      280,
+      150
+    ],
+    "phaseSeconds": [
+      120,
+      180,
+      300,
+      180,
+      180
+    ],
+    "runId": "fix-retry"
+  }
+}

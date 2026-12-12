@@ -33,12 +33,12 @@ Every phase and every mitigation is selected by environment variables on the sam
 | `CACHE_TTL_SECONDS` | service | `3600` | active |
 | `CACHE_MAXMEMORY` | Valkey | `0` = unbounded (profile `knee`: 3500000 bytes) | active: Valkey `maxmemory`, policy `allkeys-lru`; both reported from `CONFIG GET` |
 | `BASE_DB_LATENCY_MS` | Toxiproxy | `0` (profile `knee`: 40) | active: applied by `make up` as toxic `base_latency`, downstream only |
-| `DEADLINE_PROPAGATION` | service | `false` | reserved: parsed and reported only |
-| `LOAD_SHEDDING`, `MAX_INFLIGHT` | service | `false`, `0` | reserved: parsed and reported only |
+| `DEADLINE_PROPAGATION` | service | `false` | active (Session 4): see [Mitigation flags](#mitigation-flags) |
+| `LOAD_SHEDDING`, `MAX_DB_WAITERS` | service | `false`, `23` | active (Session 4): see [Mitigation flags](#mitigation-flags) |
 | `CLIENT_RETRIES` | k6 | `3` (total attempts; `make sweep` forces `1`; `make phases` requires it) | active |
 | `CLIENT_TIMEOUT_MS` | k6 | `250` | active |
 | `DEADLINE_SCOPE` | k6 | `logical` | active: `logical` = one deadline per logical request; `attempt` = one per attempt (Session 1 behaviour) |
-| `RETRY_BUDGET`, `BACKOFF_JITTER` | k6 | `off`, `false` | reserved: parsed and reported only |
+| `RETRY_BUDGET`, `BACKOFF_JITTER` | k6 | `false`, `false` | active (Session 4): see [Mitigation flags](#mitigation-flags) |
 | `ZIPF_S` | k6 | `1.1` | active (key popularity skew) |
 | `SWEEP_RATES`, `STEP_SECONDS` | k6 | `50,100,…,2000`, `60` (profile `knee`: `100,…,800`) | active (sweep shape) |
 | `PHASE_RATES`, `PHASE_SECONDS` | k6 | `280,400,400,280,150`, `120,180,300,180,180` | active: rate (req/s) and duration (s) of phases A–E of `PROFILE=phases` |
@@ -47,7 +47,24 @@ Every phase and every mitigation is selected by environment variables on the sam
 | `WARM_RATE`, `WARM_SECONDS` | warm-up | `2000` (profile `knee`: 300), `30` | active (warm-up shape) |
 | `WARM_TOLERANCE`, `WARM_STABLE_ROUNDS`, `WARM_MAX_ROUNDS` | warm-up | `0.01`, `3`, `20` | active: stable when the last 3 rounds all lie within ±0.01 of their mean |
 
-Set a flag from the shell, for example `CLIENT_TIMEOUT_MS=500 make sweep`. Service flags take effect on `make up`.
+Set a flag from the shell, for example `CLIENT_TIMEOUT_MS=500 make sweep`. Service flags take effect on `make up` or `make service`; `make phases` runs `make service` itself, so a phase run always gets the service flags of the shell that started it.
+
+### Mitigation flags
+
+Three fixes, all off by default, each with a counter that exists at 0 from startup and a panel in the dashboard's "Mitigations" row. Every 5xx they produce is retried by k6 like any other 5xx, so each fix meets the same client.
+
+| Flag | Where | What it does | Counter |
+|---|---|---|---|
+| `DEADLINE_PROPAGATION=true` | service | Reads `X-Attempt-Deadline` (the moment the client abandons this attempt). If it has passed before the cache lookup, answers 504 at once. Otherwise it is the context deadline of the pool acquire, so a request still waiting for a connection when the deadline passes leaves the queue and gets 504. A query that has started runs to the end and fills the cache. | `requests_total{outcome="expired"}` |
+| `RETRY_BUDGET=true` | k6 | A retry is sent only while this VU's retries in the last 10 s are fewer than 10% of its original requests in the last 10 s; otherwise the logical request fails without the retry. k6 VUs share no state, so **the budget is per VU**, not per client: each VU keeps its own 10 s window. | `k6_retries_denied_total` |
+| `BACKOFF_JITTER=true` | k6 | Before retry n+1 (n = the attempt that just failed) waits random(0, min(1000 ms, 50 ms × 2ⁿ)): exponential backoff with full jitter, 0–100 ms before the second attempt and 0–200 ms before the third. | `k6_backoff_seconds_total` (total wait) |
+| `LOAD_SHEDDING=true`, `MAX_DB_WAITERS` | service | Sheds at the database queue, not at the front door: on a cache miss, if `MAX_DB_WAITERS` requests are already waiting for a pool connection, answers 503 at once without querying. Hits are never shed. | `requests_total{outcome="shed"}`; gauge `db_pool_waiters` |
+
+`RETRY_BUDGET` and `BACKOFF_JITTER` are separate flags but one fix: Session 4 runs them together. With `BACKOFF_JITTER`, `maxVUs` and `gracefulStop` include the longest backoff (rate × (retries × timeout + Σ caps) × 4 + 100; 1,780 VUs at 400 req/s with 3 attempts).
+
+`MAX_DB_WAITERS` defaults to 23, from Little's Law: waiters ≈ pool throughput × the time a waiter can still afford to wait. Pool throughput ≈ 116 connections/s (5 connections, ≈ 43 ms per query: the 40 ms toxic plus the query; measured during the drain after `trigger-retries`). The wait budget is the client timeout minus one query, 250 − ≈ 45 ≈ 200 ms. 116 × 0.2 ≈ 23.
+
+`late_completions_total` counts requests that finished after their `X-Attempt-Deadline`, except `outcome="expired"`: a 504 from `DEADLINE_PROPAGATION` is the server giving up, not completed work.
 
 ### Profiles
 
@@ -64,18 +81,20 @@ Every counter series exists from the start at 0, for every label value it can ta
 
 | Metric | Source | Meaning |
 |---|---|---|
-| `requests_total{attempt, outcome}` | service | `attempt` is `1` (original) or `retry`, from `X-Attempt` |
+| `requests_total{attempt, outcome}` | service | `attempt` is `1` (original) or `retry`, from `X-Attempt`; `outcome` is `ok`, `not_found`, `client_error`, `error`, `expired` (504, `DEADLINE_PROPAGATION`) or `shed` (503, `LOAD_SHEDDING`) |
 | `request_duration_seconds{outcome}` | service | native histogram; from handler entry to response written |
 | `inflight_requests` | service | requests inside the handler |
 | `db_pool_wait_seconds` | service | native histogram; time waiting for a pool connection |
 | `cache_hits_total`, `cache_misses_total` | service | |
-| `late_completions_total{attempt}` | service | finished after `X-Attempt-Deadline`: the client had already abandoned that attempt |
+| `late_completions_total{attempt}` | service | finished after `X-Attempt-Deadline`: the client had already abandoned that attempt (`outcome="expired"` excluded) |
+| `db_pool_waiters` | service | requests waiting for a pool connection right now |
 | `lab_config_info{…}` | service | always 1; labels are the active configuration, including `cache_engine` and `cache_version` (read from the cache server's `INFO` at startup) |
 | `k6_original_requests_total` | k6 | offered load: logical requests started |
 | `k6_attempts_total{attempt}` | k6 | every HTTP attempt, originals and retries |
 | `k6_goodput_total` | k6 | logical requests answered 2xx before `X-Deadline` (404s never count) |
 | `k6_not_found_total{attempt}` | k6 | attempts answered 404, counted apart from goodput and errors |
 | `k6_client_timeouts_total`, `k6_server_errors_total` | k6 | attempts abandoned by the client / answered 5xx |
+| `k6_retries_denied_total`, `k6_backoff_seconds_total` | k6 | retries refused by `RETRY_BUDGET` / seconds waited by `BACKOFF_JITTER` |
 | `k6_http_req_duration_seconds` | k6 | native histogram; client-side latency, capped by the timeout |
 | `container_cpu_usage_seconds_total`, `container_cpu_cfs_periods_total`, `container_cpu_cfs_throttled_periods_total`, `container_spec_cpu_quota`, `container_spec_cpu_period` | cAdvisor | container CPU used, CFS periods, throttled periods, CPU limit (Prometheus keeps only these) |
 
@@ -104,7 +123,9 @@ make down          # stop and delete volumes
 | `make warm` | Request keys (same generator as the sweep) in 30 s rounds until the last 3 rounds lie within ±0.01 of their mean, then wait until nothing is in flight; prints the ratio per round |
 | `make sweep` | `make warm` (unless `WARM=0`), then step offered load over `SWEEP_RATES`, 60 s per step, `CLIENT_RETRIES=1`, stopping early per `STOP_BELOW`; then `make sweep-report` |
 | `make sweep-report RUN_ID=<run>` | Rebuild `results/<run>/sweep.csv` from Prometheus |
-| `make phases RUN_ID=<run> CLIENT_RETRIES=<n>` | `make drain`, `make warm`, then the phase script (k6 `PROFILE=phases`, see below), then `make phases-report` |
+| `make phases RUN_ID=<run> CLIENT_RETRIES=<n>` | `make drain`, `make service`, `make warm`, then the phase script (k6 `PROFILE=phases`, see below), then `make phases-report`. Mitigation flags come from the shell: `DEADLINE_PROPAGATION=true make phases …` |
+| `make service` | Recreate only the service container if its flags differ from the shell's (never Valkey or Postgres), then print its configuration |
+| `make compare RUNS=a,b,…` | One row per phase run in `results/compare.csv` (also printed), see below |
 | `make phases-report RUN_ID=<run>` | Rebuild `results/<run>/phases.csv`, `timeseries.csv` and `summary.txt` from Prometheus |
 | `make drain` | Wait until the service has no request in flight (up to `DRAIN_MAX_SECONDS`, 600) |
 | `make inject-latency LATENCY_MS=100 JITTER_MS=0` | Add trigger latency on the Postgres proxy (toxic `fault_latency`, annotated in Grafana) |
@@ -135,6 +156,10 @@ make down          # stop and delete volumes
 - `drain.csv`: the drain after E, one row per 60 s from the end of E and one at the first second with nothing in flight: in-flight requests, late completions since the end of E (all, and `attempt=retry`), and the seconds of host sleep inside the row.
 - `summary.txt` (also printed): first, `VALID` or `INVALID RUN`. A run is invalid if any phase dropped more than 0.5% of its scheduled iterations, if k6 ran more than 5 s longer than scheduled (the host or VM stalled), if Prometheus holds a different count of original requests than k6's own summary (more than 0.5% apart), or if the host slept during the run. Next, `DRAIN OVERLAPPED HOST SLEEP` if the host slept during the drain (the drain time then includes frozen time). Then dropped iterations per whole phase, the phase table, and for C, D and E the first 15 s row whose goodput ÷ offered is ≥ 0.99, in seconds after the phase started (the row's end), with the number of later rows below 0.99; last, the drain: in flight at the end of E, seconds to the first 0, late completions during the drain and the `attempt=retry` share.
 
+`summary.txt` also prints the client flags (from `run.json`) and the server flags (`lab_config_info` at the start of C), and the cache hit ratio of each 15 s row of C. Since Session 4, `phases.csv` and `timeseries.csv` have three more columns: `expired_per_s` and `shed_per_s` (server outcomes), `retries_denied_per_s` (k6).
+
+`make compare` recomputes, for each run, from Prometheus: goodput ÷ offered over the last 60 s of C, D and E (as in the phase table); the end of the first 15 s row of C with goodput ÷ offered ≥ 0.99, in seconds after C started; the peak of in-flight requests (1 s resolution) from the scenarios' zero to the end of the drain; late completions over the same span plus 2 s; the drain time (end of E to the first second with nothing in flight) and the host sleep inside it; and the first word of the run's `summary.txt` (`VALID` or `INVALID RUN`).
+
 k6 counters are read per phase (label `phase`) as the value at a window's end minus the value at its start. k6 pushes every 2 s, so a read at t is taken at t + 1 s (the count at a phase's start is 0 by definition). k6 pushes a counter only when it changes, so the read is `last_over_time` back to the phase's start, which also skips the stale markers k6 writes on exit. Because 15 s is not a multiple of the 2 s push interval, a 15 s row holds 7 or 8 pushes' worth of counts: per-second k6 rates in `timeseries.csv` alternate around the true rate (e.g. 373 and 427 at 400 req/s); ratios (amplification, goodput ÷ offered) are not affected, and the 60 s rows of `phases.csv` hold whole pushes. Server metrics have no phase label and are read over the same time windows.
 
 ### CPU budget
@@ -149,7 +174,7 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 ├── Makefile
 ├── service/              # Go service: main.go (handler), config.go (flags), metrics.go (OTel)
 ├── k6/load.js            # the only load script; PROFILE selects the load shape
-├── report/               # Go: sweep or phase run → CSVs, via the Prometheus HTTP API (main.go, phases.go)
+├── report/               # Go: sweep or phase run → CSVs, via the Prometheus HTTP API (main.go, phases.go, compare.go)
 ├── profiles/             # knee.mk, baseline-v1.mk: the system's shape per profile
 ├── scripts/              # warm.sh, sweep.sh (early stop), phases.sh (annotations, flush, drain), drain.sh, host-sleeps.sh, calibrate-cache.sh
 ├── seed/seed.sql
@@ -192,6 +217,8 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 - Grafana provisioning: <https://grafana.com/docs/grafana/latest/administration/provisioning/>
 
 ## Changelog
+
+- **2026-12-12**: Session 4, the mitigations. Service: `DEADLINE_PROPAGATION` (504, `outcome="expired"`), `LOAD_SHEDDING` with `MAX_DB_WAITERS` (default 23; 503, `outcome="shed"`; gauge `db_pool_waiters`); `MAX_INFLIGHT` removed. k6: `RETRY_BUDGET` (per VU, `k6_retries_denied_total`) and `BACKOFF_JITTER` (`k6_backoff_seconds_total`), now booleans; `maxVUs` and `gracefulStop` include the backoff caps. `late_completions_total` no longer counts `outcome="expired"`. Dashboard row "Mitigations". `make service` (recreates only the service; `make phases` runs it), `make compare`, report `-mode compare`; phase report columns `expired_per_s`, `shed_per_s`, `retries_denied_per_s`, the server and client flags and the hit ratio during C in `summary.txt`. Runs `fix-deadline`, `fix-retry`, `fix-shed`, `fix-all` (archived), and `results-archive/compare-session4.csv` across them and the two Session 3 trigger runs.
 
 - **2026-12-12**: Drain and dashboard fixes. `make phases` now waits for the drain after E inside its `caffeinate`, records host sleeps (`scripts/host-sleeps.sh`), and the report writes `drain.csv`, invalidates a run the host slept through and flags a drain that overlapped host sleep. `results-archive/trigger-retries/` gains `drain.csv`, `host_sleeps` and `drain-note.md` (two sleeps, 156 s, inside its 694 s drain). Dashboard: "Time outside the handler" is now gated on fewer than 1% of k6 attempts timing out (the exact form of client p99 below the timeout) instead of the interpolated client p99, and the `client_timeout_ms` variable is gone; the Session 2 gate was in place and loaded (dashboard version 2); evaluated through Grafana over `trigger-retries` C–E it shows only the first 4 s of C (down to −1.3 s), while the ungated query reaches −429 s (−7.2 min) in E. Pool wait quantiles are shown only for windows with new observations.
 - **2026-12-12**: Session 3. Phase script: k6 `PROFILE=phases` (A baseline 280 req/s 2 min, B vulnerable 400 req/s 3 min, C trigger 400 req/s 5 min with `FLUSHALL` at its start, D cut 280 req/s 3 min, E deep cut 150 req/s 3 min; flags `PHASE_RATES`, `PHASE_SECONDS`), `scripts/phases.sh`, `make phases`, `make phases-report`, `make drain`; report `-mode phases` (`phases.csv`, `timeseries.csv`, `summary.txt` with the dropped-iterations validity check). k6 container: `net.ipv4.ip_local_port_range` 1024–65535 and `net.ipv4.tcp_tw_reuse` 1, because at a few hundred client timeouts per second the default port range ran out (`dial: cannot assign requested address`) in a smoke run. Report container's `results/` mount is now writable. The first `trigger-control` attempt was invalidated by macOS idle sleep (43 s during phase E); the report gained the run-duration and sample-count checks and `make phases` the `caffeinate` wrapper, and the run was repeated. References: Gregg (USE method; "Thinking Methodically about Performance"), Wilkie (RED method). Runs `trigger-control` and `trigger-retries`.
