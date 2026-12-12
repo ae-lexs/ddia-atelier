@@ -155,6 +155,9 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 
 - Lexiang Huang, Matt Magnusson, Abishek Bangalore Muralikrishna, Salman Estyak, Rebecca Isaacs, Abutalib Aghayev, Timothy Zhu, Aleksey Charapko. "Metastable Failures in the Wild." *OSDI '22*. <https://www.usenix.org/conference/osdi22/presentation/huang-lexiang>
 - Betsy Beyer et al. (eds.). *Site Reliability Engineering*. O'Reilly, 2016. Ch. 6 "Monitoring Distributed Systems" (the four golden signals), Ch. 21 "Handling Overload", Ch. 22 "Addressing Cascading Failures". <https://sre.google/sre-book/table-of-contents/>
+- Brendan Gregg. "The USE Method." <https://www.brendangregg.com/usemethod.html>
+- Brendan Gregg. "Thinking Methodically about Performance." *ACM Queue* 10(12), December 2012. <https://queue.acm.org/detail.cfm?id=2413037> (DOI [10.1145/2405116.2413037](https://doi.org/10.1145/2405116.2413037))
+- Tom Wilkie. "The RED Method: How to Instrument Your Services." Grafana Labs blog, 2018. <https://grafana.com/blog/the-red-method-how-to-instrument-your-services/>
 - Martin Kleppmann, Chris Riccomini. *Designing Data-Intensive Applications*, 2nd ed. O'Reilly.
 - k6, constant-arrival-rate executor: <https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/constant-arrival-rate/>
 - k6, Prometheus remote write output: <https://grafana.com/docs/k6/latest/results-output/real-time/prometheus-remote-write/>
