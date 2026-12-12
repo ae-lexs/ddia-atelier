@@ -1,0 +1,51 @@
+{
+  "run_id": "baseline-v1",
+  "profile": "sweep",
+  "started_at_ms": 1796572158946,
+  "step_seconds": 60,
+  "rates": [
+    50,
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    800,
+    1000,
+    1250,
+    1500,
+    1750,
+    2000
+  ],
+  "config": {
+    "profile": "sweep",
+    "baseUrl": "http://service:8080",
+    "clientRetries": 1,
+    "clientTimeoutMs": 250,
+    "deadlineScope": "logical",
+    "retryBudget": "off",
+    "backoffJitter": false,
+    "items": 100000,
+    "zipfS": 1.1,
+    "sweepRates": [
+      50,
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      800,
+      1000,
+      1250,
+      1500,
+      1750,
+      2000
+    ],
+    "stepSeconds": 60,
+    "warmRate": 2000,
+    "warmSeconds": 30,
+    "runId": "baseline-v1"
+  }
+}
