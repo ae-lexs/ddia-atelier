@@ -3,6 +3,7 @@
 - **Status:** Accepted (lab decision, metastable-lab, DDIA Chapter 2)
 - **Date:** 2026-12-20
 - **Evidence:** `results-archive/` runs `trigger-control`, `trigger-retries`, `fix-deadline`, `fix-retry`, `fix-shed`, `fix-all`; comparison in `results-archive/compare-session4.csv`
+- **Inputs from Session 2:** one uncached query ≈ 43.25 ms and miss ratio 0.2076, from the knee-v1 report (measured, not stored in `results-archive/`).
 - **Environment:** one laptop, Docker Compose, service capped at 2 CPUs. Absolute numbers are specific to this machine; the claims are about shapes, ratios and rankings.
 
 ## 1. Decision
@@ -21,11 +22,13 @@ The service is a read-through cache (Valkey) in front of Postgres with a pool of
 capacity = pool ÷ (query time × miss ratio) = 5 ÷ (0.04325 s × 0.2076) ≈ 557 req/s
 ```
 
-At 400 req/s (about 72% utilisation) the system is healthy: goodput ÷ offered = 1.00, client p99 below 200 ms. It is also **vulnerable**. A 1 ms cache flush (`FLUSHALL`) with clients that retry immediately up to 3 times produced a **metastable failure**:
+At 400 req/s (about 72% utilisation) the system is healthy: goodput ÷ offered = 1.00, client p99 below 200 ms. It is also **vulnerable**. A single cache flush (`FLUSHALL`) with clients that retry immediately up to 3 times produced a **metastable failure**:
 
 - Goodput ÷ offered stayed at 0.78–0.80 for the rest of the run: through phase C (400 req/s), D (cut to 280) and E (cut to 150, 27% of capacity).
 - Up to 66,885 requests were in flight, with a pool wait p99 of 430 s.
-- After the clients stopped, the server spent another ~540 s (694 s wall clock, including host sleep) finishing 62,682 requests that no one was waiting for. In total, 141,778 requests completed after their client had given up.
+- After the clients stopped, the server spent another ~540 s (694 s wall clock, including host sleep) finishing the 62,682 requests still in flight, 62,745 late completions that no one was waiting for. In total, 141,778 requests completed after their client had given up.
+
+Against an SLO of 99% of requests answered within 250 ms, the SLI (goodput ÷ offered) over phase C was 0.7372: a **burn rate of 26.3**, which would spend a 30-day error budget in about 27 hours.
 
 The same flush without retries recovered in 90 s. The trigger was identical in both runs. What differed was the **sustaining effect**: an unbounded FIFO queue in front of the pool, fed by retries.
 
@@ -42,9 +45,9 @@ The loop stays closed while demand on the pool exceeds capacity:
 
 ```
 demand = attempts/s × miss ratio
-phase C: 562.53 × 0.43 ≈ 242 q/s  > 117  → backlog grows
-phase D: 392.90 × 0.43 ≈ 169 q/s  > 117  → backlog grows
-phase E: 216.98 × 0.46 ≈ 100 q/s  < 117  → backlog drains, at ~17 req/s
+phase C: 562.53 × 0.43 ≈ 242 q/s  > 116  → backlog grows
+phase D: 392.90 × 0.43 ≈ 169 q/s  > 116  → backlog grows
+phase E: 216.98 × 0.46 ≈ 100 q/s  < 116  → backlog drains, at ~16 req/s
 ```
 
 Getting out needed far less load than getting in. That is **hysteresis**: the same 280 req/s was healthy in phase A and broken in phase D.
@@ -89,10 +92,12 @@ Same phase script and trigger in every run; 3 attempts per request except in the
 | **fix-shed** | **1.00 / 1.00 / 1.00** | **30 s** | **29** | **49** | **1 s** |
 | fix-all | 1.00 / 1.00 / 1.00 | 30 s | 29 | 54 | 1 s |
 
+Measured against the same SLO, phase C of **fix-shed** had an SLI of 0.9936, a **burn rate of 0.64**: below 1, so the flush and its 30 s recovery fit inside the error budget. trigger-retries burned at 26.3. (Burn rate = (1 − SLI) ÷ (1 − SLO), computed over the whole of phase C from the raw k6 series.)
+
 - **Turn retries off.** Recovers (90 s), but only by giving up retries entirely, and it was still three times slower than shedding. Rejected as the primary protection: retries are legitimate client behaviour that the server can't control.
 - **Deadline propagation alone.** Works and removes the backlog (peak 142, drain 1 s), but is the slowest of the working fixes, because dropped misses starve the cache refill: hit ratio 0.38 after 15 s against 0.51 with shedding. Kept as a secondary layer.
 - **Retry budget with backoff alone.** Does not stop the failure. Amplification falls, but the queue is still unbounded (about 3,000 in flight), and the hit ratio stalls at 0.72–0.74. It recovered only after the load was cut to 280. It did lower the escape threshold, from below 150 to 280. Kept as a secondary layer.
-- **All three.** As fast as shedding alone (30 s), and sheds a third less (1,198 against 1,864 in phase C), because backoff stops `503`s from being retried at once. This is the configuration adopted: shedding as the mechanism, the other two as defence in depth.
+- **All three.** As fast as shedding alone (30 s), and sheds 41% less (1,312 against 2,219 in phase C), because backoff stops `503`s from being retried at once. This is the configuration adopted: shedding as the mechanism, the other two as defence in depth.
 
 ## 7. Residual risk
 

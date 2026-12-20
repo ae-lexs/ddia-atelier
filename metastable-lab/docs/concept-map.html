@@ -50,7 +50,7 @@ small,.note{font-size:13px;color:var(--soft)}
 <a href="#c3"><span class="n">3</span><b>Queueing, Little's Law</b><span>load above capacity becomes waiting</span><em>8 → 2,433 in flight</em></a>
 <a href="#c4"><span class="n">4</span><b>The tail</b><span>percentiles show who waits</span><em>p50 = cache, p99 = database</em></a>
 <a href="#c5"><span class="n">5</span><b>Amplification</b><span>waiting causes timeouts, timeouts cause retries</span><em>1.40 attempts per request</em></a>
-<a href="#c6"><span class="n">6</span><b>Trigger vs sustaining effect</b><span>the loop outlives what started it</span><em>1 ms flush, 20+ min failure</em></a>
+<a href="#c6"><span class="n">6</span><b>Trigger vs sustaining effect</b><span>the loop outlives what started it</span><em>single flush, 20+ min failure</em></a>
 </nav>
 <div class="arc" aria-label="Where each concept was measured"><div>Baseline: too fast to fail</div><div>Session 2: the knee</div><div>Session 3: the trigger</div><div>Session 4: the fixes</div></div>
 </div></header>
@@ -166,9 +166,9 @@ small,.note{font-size:13px;color:var(--soft)}
 <p>The fixes broke the loop at different points. Bounding the queue worked best, because it kept every accepted miss on time.</p>
 </div>
 <div>
-<div class="eq"><div class="big">stuck while demand after the trigger &gt; capacity</div><div>queries/s &gt; queries/s ✓</div><div>phase D: 393 × 0.43 ≈ 169 &gt; 117, grows · phase E: 217 × 0.46 ≈ 100 &lt; 117, drains slowly</div></div>
+<div class="eq"><div class="big">stuck while demand after the trigger &gt; capacity</div><div>queries/s &gt; queries/s ✓</div><div>phase D: 393 × 0.43 ≈ 169 &gt; 116, grows · phase E: 217 × 0.46 ≈ 100 &lt; 116, drains slowly</div></div>
 <div class="facts">
-<div><b>Measured</b><strong>90 s vs 20+ min</strong>same 1 ms flush, retries off vs on</div>
+<div><b>Measured</b><strong>90 s vs 20+ min</strong>same single flush, retries off vs on</div>
 <div><b>Measured</b><strong>30 / 105 s / never</strong>recovery with shedding / deadlines / retry budget</div>
 <div><b>Grafana panel</b>Wasted work, Cache hit ratio, and the phase and fault annotations</div>
 <div><b>Taught in</b>Lecture 3 sections 2 and 4, Lecture 4 (all)</div>

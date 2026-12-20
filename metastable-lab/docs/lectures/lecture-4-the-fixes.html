@@ -82,7 +82,7 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 </style>
 <section id="score" class="band"><div class="wrap">
 <h2>1. Six runs, one trigger: shedding and the full set recovered fastest</h2>
-<p>Same phase script, same 1 ms flush at the start of phase C, same 3 attempts per request except in the control. Shorter bars are better in all three charts. The last two use a log scale because the failing run is about a thousand times worse.</p>
+<p>Same phase script, same single flush at the start of phase C, same 3 attempts per request except in the control. Shorter bars are better in all three charts. The last two use a log scale because the failing run is about a thousand times worse.</p>
 <div class="b3">
 <div><h3>Recovery in phase C</h3><div class="rws" id="b1"></div><p class="note">Seconds until goodput ÷ offered first reached 0.99, to the nearest 15 s row. Striped: never during C.</p></div>
 <div><h3>Peak requests in flight</h3><div class="rws" id="b2"></div><p class="note">Log scale. Whole run plus drain.</p></div>
@@ -122,7 +122,7 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 </div>
 <div>
 <div class="eq"><div class="big">MAX_DB_WAITERS = pool throughput × wait budget</div><div>requests = requests/s × s ✓</div><div>116/s × (0.25 s − 0.045 s) ≈ 23</div><div>max wait ≈ 23 ÷ 116 ≈ 0.2 s, inside the 250 ms timeout</div></div>
-<div class="lit"><div><span class="note">Peak in flight</span><b>29</b>23 waiting + 5 running + a hit or so</div><div><span class="note">Shed in phase C</span><b>1,864</b>instant 503s, mostly in the first 15 s</div><div><span class="note">Late completions</span><b>49</b>against 7,698 for the control</div></div>
+<div class="lit"><div><span class="note">Peak in flight</span><b>29</b>23 waiting + 5 running + a hit or so</div><div><span class="note">Shed in phase C</span><b>2,219</b>instant 503s, mostly in the first 15 s</div><div><span class="note">Late completions</span><b>49</b>against 7,698 for the control</div></div>
 <p class="note">One 15 s row late in C dipped below 0.99 again, with 8 sheds/s. A bounded queue sheds at the edge of capacity even after recovery, so its cap is also a small, permanent cost.</p>
 </div>
 </div></section>
@@ -173,8 +173,8 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 </style>
 <section id="all" class="band"><div class="wrap">
 <h2>6. All three together recovered no faster than shedding alone, but more quietly</h2>
-<p>fix-all also recovered in 30 s with a peak of 29 in flight. Once the queue was bounded, the other two fixes had little left to do: no request expired, because no accepted request waited long enough. Where they did help is on the client side. With backoff and a budget, fewer 503s turned into immediate retries, so the server had to shed less.</p>
-<div class="vs"><div><span class="note">Shed in C</span><b>1,864 → 1,198</b>shedding alone → all three</div><div><span class="note">Shed/s, first 15 s</span><b>116 → 77</b>fewer retries of rejected requests</div><div><span class="note">Retries denied in C</span><b>774</b>against 27,929 with the budget alone: little left to deny</div></div>
+<p>fix-all also recovered in 30 s with a peak of 29 in flight. Once the queue was bounded, the other two fixes had little left to do: no request expired, because no accepted request waited long enough. Where they did help is on the client side. With backoff and a budget, fewer 503s turned into immediate retries, so the server had to shed 41% less.</p>
+<div class="vs"><div><span class="note">Shed in C</span><b>2,219 → 1,312</b>shedding alone → all three</div><div><span class="note">Shed/s, first 15 s</span><b>116 → 77</b>fewer retries of rejected requests</div><div><span class="note">Retries denied in C</span><b>774</b>against 27,929 with the budget alone: little left to deny</div></div>
 <p>That is the case for defence in depth. The fix that cuts the loop does the main work; the others reduce what it has to absorb and cover the cases it misses, such as a request that was accepted and then slowed by something other than the queue.</p>
 </div></section>
 
@@ -186,7 +186,7 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 <h2>7. Every fix moves the cost to someone else</h2>
 <p>None of these is free. Each one decides who pays when the system can't serve everyone. This is the trade-off section of each ADR.</p>
 <div class="scroll"><table class="stack"><thead><tr><th>Fix</th><th>Who pays</th><th>How</th><th>Measured here</th></tr></thead><tbody>
-<tr><td>Load shedding</td><td>The rejected client</td><td>A fast 503 instead of a slow maybe; plus a small rejection rate near capacity even when healthy</td><td>1,864 rejected in C; one late dip with 8/s shed</td></tr>
+<tr><td>Load shedding</td><td>The rejected client</td><td>A fast 503 instead of a slow maybe; plus a small rejection rate near capacity even when healthy</td><td>2,219 rejected in C; one late dip with 8/s shed</td></tr>
 <tr><td>Deadline propagation</td><td>Everyone, briefly</td><td>Dropped misses don't refill the cache, so recovery is slower for all users</td><td>105 s to recover against 30 s for shedding</td></tr>
 <tr><td>Retry budget + backoff</td><td>The individual client</td><td>A request that would have succeeded on an immediate retry now waits or fails</td><td>27,929 retries denied in C</td></tr>
 <tr><td>No fix (Session 3)</td><td>The database and its operator</td><td>Minutes of work for no one, a backlog that outlives the clients</td><td>141,778 late completions, 694 s drain</td></tr>
@@ -222,7 +222,7 @@ details p{margin:10px 0 0}
 <details><summary>1. If the client timeout were 100 ms instead of 250, what MAX_DB_WAITERS would you choose?</summary><p>Wait budget = 0.1 − 0.045 ≈ 0.055 s, so 116 × 0.055 ≈ 6 waiters. A tighter deadline means a shorter queue and more shedding. The cap follows the deadline, not the other way round.</p></details>
 <details><summary>2. Deadline propagation and shedding both drop work. Why did one recover in 105 s and the other in 30 s?</summary><p>Shedding drops a miss before it waits, so the pool's time goes only to misses that will arrive in time and refill the cache. Deadline propagation drops a miss after it has waited, so the queue still delays the useful queries and the dropped ones never refill the cache.</p></details>
 <details><summary>3. The retry budget recovered in phase D but trigger-retries didn't. What changed between them?</summary><p>Amplification. With the budget, demand at 280 req/s fell below the pool's capacity and the queue drained. Without it, retries kept demand above capacity at 280. The budget lowered the escape threshold but couldn't stop the failure at 400.</p></details>
-<details><summary>4. Fix-all and fix-shed both recovered in 30 s. Is there any reason to run all three?</summary><p>Yes. All three shed a third fewer requests, because backoff and the budget stopped 503s from being retried at once. And each covers a different failure: shedding a growing queue, deadlines slow work after admission, the budget a retry storm from any cause.</p></details>
+<details><summary>4. Fix-all and fix-shed both recovered in 30 s. Is there any reason to run all three?</summary><p>Yes. All three shed 41% fewer requests, because backoff and the budget stopped 503s from being retried at once. And each covers a different failure: shedding a growing queue, deadlines slow work after admission, the budget a retry storm from any cause.</p></details>
 <p class="note" style="margin-top:20px">Next: Lecture 5 turns these results into the ADRs; Lecture 6 builds the reusable measurement protocol and the annotated dashboard.</p>
 </div></section>
 

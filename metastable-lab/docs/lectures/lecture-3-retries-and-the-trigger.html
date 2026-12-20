@@ -45,7 +45,7 @@ small,.note{font-size:13px;color:var(--soft)}
 <div class="wrap hgrid">
 <div>
 <div class="kicker">DDIA Chapter 2 · metastable-lab · Lecture 3 of 6</div>
-<h1>The same 1 ms cache flush cost 90 seconds without retries and over 20 minutes with them</h1>
+<h1>The same single cache flush cost 90 seconds without retries and over 20 minutes with them</h1>
 <p class="lead">Session 3 changed one setting between two runs: how many times a client tries again after a timeout. Retries turned a brief dip into a loop that kept itself going after the cache came back, through a load cut, and until every client had gone home.</p>
 <div class="lbl">Run</div>
 <div class="seg" id="runs"><button type="button" data-v="ret" aria-pressed="true">3 attempts</button><button type="button" data-v="ctl" aria-pressed="false">No retries (control)</button></div>
@@ -93,7 +93,7 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 </style>
 <section id="loopx" class="band"><div class="wrap">
 <h2>2. The loop that keeps the failure alive after the trigger is gone</h2>
-<p>The metastability paper separates the <b>trigger</b>, which starts the failure, from the <b>sustaining effect</b>, which keeps it going. Your trigger lasted 1 ms. Your sustaining effect is four steps that feed each other:</p>
+<p>The metastability paper separates the <b>trigger</b>, which starts the failure, from the <b>sustaining effect</b>, which keeps it going. Your trigger was a single FLUSHALL. Your sustaining effect is four steps that feed each other:</p>
 <div class="steps4">
 <div><b>Misses queue</b>more misses than the pool can serve, so the queue grows</div>
 <div><b>Waits pass 250 ms</b>every miss in that queue times out at the client</div>
