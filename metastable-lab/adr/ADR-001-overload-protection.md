@@ -31,7 +31,7 @@ The same flush without retries recovered in 90 s. The trigger was identical in b
 
 ## 3. Theoretical grounding
 
-**Failure theory: metastability.** The model is Bronson et al.'s: a system is *stable*, *vulnerable* or *metastable*, and a metastable failure is one sustained by a feedback loop after its trigger is removed. In this lab the loop has four steps:
+**Failure theory: metastability.** The model comes from Bronson et al. (HotOS 2021), extended with field evidence by Huang et al., "Metastable Failures in the Wild" (OSDI 2022): a system is *stable*, *vulnerable* or *metastable*, and a metastable failure is one sustained by a feedback loop after its trigger is removed. In this lab the loop has four steps:
 
 1. Misses queue for the pool.
 2. Waits pass the 250 ms client timeout.
@@ -55,13 +55,14 @@ Getting out needed far less load than getting in. That is **hysteresis**: the sa
 
 ## 4. Genealogy
 
+- **Huang et al., "Metastable Failures in the Wild" (OSDI 2022)** — the primary source of this lab. It studies 22 metastable failures from 11 organisations and finds that at least 4 of 15 major AWS outages in a decade were metastable. Its vocabulary is used throughout this ADR: trigger, sustaining effect, vulnerable state, and work amplification such as retries. The lab deliberately reproduces a pattern the paper documents repeatedly: a trigger that lowers capacity (here, a cache flush) sustained by retries.
+- **Bronson, Aghayev, Charapko and Zhu, "Metastable Failures in Distributed Systems" (HotOS 2021)** — the paper that named the class and gave the stable, vulnerable and metastable states that section 3 applies.
 - **Erlang's loss systems (1917).** Telephone exchanges reject calls when all trunks are busy, rather than queueing them indefinitely. Load shedding at a full pool is the same "blocked calls cleared" discipline applied to connections.
 - **Little (1961).** The law used to size the bound, and to predict the 540 s drain (62,682 ÷ 116).
 - **Nagle (RFC 896, 1984) and Jacobson (1988).** "Congestion collapse": networks where retransmissions of delayed packets fill the links so that useful throughput falls towards zero while utilisation stays at 100%. The lab's phase D is the same shape, with database connections instead of links. Jacobson's response, exponential backoff on the sender, is the ancestor of the client-side layer kept here.
 - **Nichols and Jacobson, CoDel (2012).** Controlling a queue by the *time* packets spend in it, not its length. This is the alternative bound noted in residual risk.
 - **Brooker, "Exponential Backoff and Jitter" (AWS Architecture Blog, 2015).** The full-jitter formula used in the retry layer.
 - **Google SRE book, chapters 21 and 22 (2016).** Client-side throttling, load shedding and cascading failures as operational practice.
-- **Bronson et al., HotOS 2021; Huang et al., OSDI 2022.** The vulnerable/metastable model, and evidence that retry-driven sustaining effects recur in real outages.
 - **Volpert, "Bluesky's Lossy Timelines" (2025).** The same decision made in product design rather than during an incident: deliberately drop some work (timeline writes for extreme fan-out) to protect latency for everyone else.
 
 ## 5. Trade-offs: who pays
