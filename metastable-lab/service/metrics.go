@@ -83,6 +83,15 @@ func setupMetrics(ctx context.Context, cfg Config) (*Metrics, func(context.Conte
 			return nil
 		}))
 	must(err)
+	// slo_target: the SLO_TARGET flag as a value, so PromQL can compute the
+	// error budget (1 − slo_target) and the burn rate.
+	_, err = m.Float64ObservableGauge("slo_target",
+		metric.WithDescription("SLO on goodput ÷ offered (SLO_TARGET flag)"),
+		metric.WithFloat64Callback(func(_ context.Context, o metric.Float64Observer) error {
+			o.Observe(cfg.SLOTarget)
+			return nil
+		}))
+	must(err)
 
 	ms.zero(ctx)
 

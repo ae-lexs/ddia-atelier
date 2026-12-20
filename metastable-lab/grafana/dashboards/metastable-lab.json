@@ -20,27 +20,52 @@
     "list": []
   },
   "panels": [
-    { "type": "row", "title": "Configuration", "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    { "type": "row", "title": "User contract", "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    {
+      "type": "timeseries", "title": "SLI: goodput ÷ offered, against the SLO",
+      "description": "SLI = goodput ÷ offered = sum(rate(k6_goodput_total)) ÷ sum(rate(k6_original_requests_total)) over 1 m and 5 m (recording rules sli:goodput_ratio:rate1m and :rate5m), summed over every k6 series. No unit, 0–1. Goodput: logical requests answered 2xx before their X-Deadline. SLO: the service's SLO_TARGET flag (gauge slo_target, default 0.99), the dashed line. Error budget = 1 − SLO. No traffic in the window: no line.",
+      "gridPos": { "x": 0, "y": 1, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "decimals": 3 }, "overrides": [ { "matcher": { "id": "byName", "options": "SLO" }, "properties": [ { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] } ] },
+      "targets": [
+        { "refId": "A", "legendFormat": "SLI 1m", "expr": "sli:goodput_ratio:rate1m" },
+        { "refId": "B", "legendFormat": "SLI 5m", "expr": "sli:goodput_ratio:rate5m" },
+        { "refId": "C", "legendFormat": "SLO", "expr": "max(slo_target)" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "Error budget burn rate (5 m and 1 h)",
+      "description": "burn rate = error rate ÷ error budget = (1 − SLI) ÷ (1 − SLO), over 5 m and 1 h (recording rules slo:burn_rate:5m and :1h; SLI as in the panel on the left, SLO from slo_target). No unit; 1 = budget spent exactly over the SLO window (dashed reference line), 10 = ten times faster; 0 = no errors in the window.",
+      "gridPos": { "x": 12, "y": 1, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 2, "min": 0 }, "overrides": [ { "matcher": { "id": "byName", "options": "1 (budget exactly spent)" }, "properties": [ { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] } ] },
+      "targets": [
+        { "refId": "A", "legendFormat": "burn rate 5m", "expr": "slo:burn_rate:5m" },
+        { "refId": "B", "legendFormat": "burn rate 1h", "expr": "slo:burn_rate:1h" },
+        { "refId": "C", "legendFormat": "1 (budget exactly spent)", "expr": "vector(1)" }
+      ]
+    },
+    { "type": "row", "title": "Configuration", "gridPos": { "x": 0, "y": 9, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
     {
       "type": "table", "title": "Server configuration (lab_config_info)",
-      "gridPos": { "x": 0, "y": 1, "w": 12, "h": 4 },
+      "gridPos": { "x": 0, "y": 10, "w": 12, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [ { "refId": "A", "expr": "max by (lab_profile, cache_engine, cache_version, cache_maxmemory, cache_policy, base_db_latency_ms, db_pool_size, cache_ttl_seconds, deadline_propagation, load_shedding, max_db_waiters) (last_over_time(lab_config_info[$__range]))", "format": "table", "instant": true } ],
       "transformations": [ { "id": "organize", "options": { "excludeByName": { "Time": true, "Value": true } } } ]
     },
     {
       "type": "table", "title": "Client configuration (k6 run labels): every run_id in the time range",
-      "gridPos": { "x": 12, "y": 1, "w": 12, "h": 4 },
+      "gridPos": { "x": 12, "y": 10, "w": 12, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [ { "refId": "A", "expr": "max by (run_id, profile, client_retries, client_timeout_ms, deadline_scope, retry_budget, backoff_jitter) (last_over_time(k6_original_requests_total[$__range]))", "format": "table", "instant": true } ],
       "transformations": [ { "id": "organize", "options": { "excludeByName": { "Time": true, "Value": true } } } ]
     },
 
-    { "type": "row", "title": "Golden signals", "gridPos": { "x": 0, "y": 5, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    { "type": "row", "title": "Golden signals", "gridPos": { "x": 0, "y": 14, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
     {
       "type": "timeseries", "title": "Latency p50 / p99 (server and client)",
       "description": "Server: request_duration_seconds (excludes time queued before the handler). Client: k6 http_req_duration, capped by the client timeout.",
-      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 15, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s", "custom": { "spanNulls": false } }, "overrides": [] },
       "targets": [
@@ -52,7 +77,7 @@
     },
     {
       "type": "timeseries", "title": "Traffic: server requests/s by attempt",
-      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 15, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 30 } }, "overrides": [] },
       "targets": [ { "refId": "A", "legendFormat": "attempt={{attempt}}", "expr": "sum by (attempt) (rate(requests_total[$__rate_interval]))" } ]
@@ -60,7 +85,7 @@
     {
       "type": "timeseries", "title": "Latency mean (for capacity, not experience)",
       "description": "rate(sum) / rate(count) of the same native histograms as the quantile panel (histogram_sum / histogram_count). Use it with Little's law (in-flight = throughput × mean time); never read it as what a user experiences.",
-      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 8 },
+      "gridPos": { "x": 0, "y": 23, "w": 24, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "targets": [
@@ -71,7 +96,7 @@
 
     {
       "type": "timeseries", "title": "Errors: server non-OK and client timeouts per second",
-      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 31, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
       "targets": [
@@ -84,7 +109,7 @@
     {
       "type": "timeseries", "title": "Saturation: in-flight requests and DB pool wait",
       "description": "The pool wait is the hidden queue: requests waiting for one of DB_POOL_SIZE connections. Pool wait quantiles are shown only for windows with new pool-wait observations; with none there is no quantile. They come from OTel exponential histograms (4 buckets per doubling at these ranges): when every wait in a window falls in one bucket the line is flat at that bucket's interpolated point, e.g. 607.8 s for waits in (512, 608.9] s.",
-      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 31, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": {
         "defaults": { "unit": "short" },
@@ -102,7 +127,7 @@
     {
       "type": "timeseries", "title": "Time outside the handler (client minus server)",
       "description": "k6 http_req_duration quantile minus the server's request_duration quantile: network, accept queue, scheduling and k6 itself. A difference of quantiles, not a quantile of differences. Shown only while client p99 is below the client timeout, counted exactly: fewer than 1% of k6 attempts timed out (k6_client_timeouts_total ÷ k6_attempts_total over the same window), since a timed-out attempt is exactly one whose duration reached the timeout. Interpolated histogram buckets put the capped p99 on either side of the timeout, so the gate does not read the quantile. k6 abandons a request at the timeout, so past the knee the client quantiles are capped near the timeout while the server quantiles are not, and the difference goes negative. That is an artefact of the cap, not time saved outside the handler. Gaps in the lines mark those intervals. The line can still go negative while the client is below the cap, when the server completes requests the client gave up on earlier (a backlog draining under new, fast traffic).",
-      "gridPos": { "x": 0, "y": 30, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 39, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "targets": [
@@ -113,7 +138,7 @@
     {
       "type": "timeseries", "title": "Saturation: service container CPU and throttling (cAdvisor)",
       "description": "CPU in cores against the container's limit; throttled = share of CFS periods in which the container hit its quota.",
-      "gridPos": { "x": 12, "y": 30, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 39, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": {
         "defaults": { "unit": "short", "decimals": 2 },
@@ -126,11 +151,11 @@
       ]
     },
 
-    { "type": "row", "title": "Metastability", "gridPos": { "x": 0, "y": 38, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    { "type": "row", "title": "Metastability", "gridPos": { "x": 0, "y": 47, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
     {
       "type": "timeseries", "title": "Offered load vs goodput",
       "description": "Offered: logical requests started by k6 (originals only). Goodput: logical requests answered 2xx before their X-Deadline.",
-      "gridPos": { "x": 0, "y": 39, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 48, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
       "targets": [
@@ -140,7 +165,7 @@
     },
     {
       "type": "timeseries", "title": "Amplification factor (attempts / original requests)",
-      "gridPos": { "x": 12, "y": 39, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 48, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "description": "Each ratio from one source: client = k6 counters only, server = server counters only. Fixed 30 s rate window.",
       "fieldConfig": { "defaults": { "unit": "x", "min": 1, "max": 4, "decimals": 2 }, "overrides": [] },
@@ -152,23 +177,23 @@
     {
       "type": "timeseries", "title": "Wasted work: late completions per second",
       "description": "Requests the server finished after their X-Deadline: the client had already given up.",
-      "gridPos": { "x": 0, "y": 47, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 56, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 30 } }, "overrides": [] },
       "targets": [ { "refId": "A", "legendFormat": "attempt={{attempt}}", "expr": "sum by (attempt) (rate(late_completions_total[$__rate_interval]))" } ]
     },
     {
       "type": "timeseries", "title": "Cache hit ratio",
-      "gridPos": { "x": 12, "y": 47, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 56, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
       "targets": [ { "refId": "A", "legendFormat": "hit ratio", "expr": "sum(rate(cache_hits_total[$__rate_interval])) / (sum(rate(cache_hits_total[$__rate_interval])) + sum(rate(cache_misses_total[$__rate_interval])))" } ]
     },
-    { "type": "row", "title": "Mitigations", "gridPos": { "x": 0, "y": 55, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
+    { "type": "row", "title": "Mitigations", "gridPos": { "x": 0, "y": 64, "w": 24, "h": 1 }, "collapsed": false, "panels": [] },
     {
       "type": "timeseries", "title": "Server mitigations: expired and shed per second",
       "description": "expired: 504s from DEADLINE_PROPAGATION (the attempt's X-Attempt-Deadline passed before the cache lookup or while waiting for a pool connection). shed: 503s from LOAD_SHEDDING (a cache miss found MAX_DB_WAITERS requests already waiting for a pool connection). Both series exist at 0 from startup.",
-      "gridPos": { "x": 0, "y": 56, "w": 8, "h": 8 },
+      "gridPos": { "x": 0, "y": 65, "w": 8, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
       "targets": [ { "refId": "A", "legendFormat": "{{outcome}}", "expr": "sum by (outcome) (rate(requests_total{outcome=~\"expired|shed\"}[$__rate_interval]))" } ]
@@ -176,7 +201,7 @@
     {
       "type": "timeseries", "title": "Client mitigations: retries denied and backoff per second",
       "description": "retries denied: RETRY_BUDGET refused a retry (the logical request failed without it); the budget is per k6 VU. backoff: seconds of BACKOFF_JITTER wait per second, summed over VUs (= VUs waiting on average).",
-      "gridPos": { "x": 8, "y": 56, "w": 8, "h": 8 },
+      "gridPos": { "x": 8, "y": 65, "w": 8, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "targets": [
@@ -187,7 +212,7 @@
     {
       "type": "timeseries", "title": "DB pool waiters (requests waiting for a connection)",
       "description": "db_pool_waiters: requests queued for a pool connection right now. With LOAD_SHEDDING it stays at or below MAX_DB_WAITERS (max_db_waiters in the server configuration table).",
-      "gridPos": { "x": 16, "y": 56, "w": 8, "h": 8 },
+      "gridPos": { "x": 16, "y": 65, "w": 8, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "targets": [ { "refId": "A", "legendFormat": "waiters", "expr": "sum(db_pool_waiters)" } ]

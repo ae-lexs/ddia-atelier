@@ -10,6 +10,8 @@ x-flags: &server-flags
   DEADLINE_PROPAGATION: ${DEADLINE_PROPAGATION:-false}
   LOAD_SHEDDING: ${LOAD_SHEDDING:-false}
   MAX_DB_WAITERS: ${MAX_DB_WAITERS:-23}
+  # The user contract: SLO on goodput ÷ offered (exported as gauge slo_target).
+  SLO_TARGET: ${SLO_TARGET:-0.99}
 
 services:
   service:
@@ -81,6 +83,7 @@ services:
       - --enable-feature=native-histograms  # exponential histograms → native histograms
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
       - promdata:/prometheus
     ports:
       - "127.0.0.1:9090:9090"

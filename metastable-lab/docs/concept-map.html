@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 2 concept map</title>
+<meta name="claude:search" content="A one-page concept map for a load-testing lab on metastable failures. Six concepts, from offered load and capacity through queueing, tail latency, amplification and trigger versus sustaining effect, each with its formula and units, the dashboard panel that shows it, the measured numbers from the lab's runs and the lecture that covered it. Like a study sheet or a reference card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0d2a1b);--mintink:light-dark(#0a0a0a,#b8f5d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:22px}
+p{max-width:68ch;margin:0 0 1em}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}html{scroll-padding-top:16px;scroll-behavior:smooth}
+small,.note{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{background:var(--mint);color:var(--mintink)}
+.kicker{font-size:15px;font-weight:600;margin-bottom:10px}
+.lead{font-size:18px}
+.chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:22px 0 8px;counter-reset:c}
+.chain a{display:block;background:var(--bg);color:var(--ink);padding:14px;text-decoration:none;min-height:150px;position:relative}
+.chain a:hover,.chain a:focus-visible{background:var(--ink);color:var(--bg);outline:none}
+.chain a b{display:block;font:700 20px/1.15 "Space Grotesk",sans-serif;margin:4px 0 8px}
+.chain a span{font-size:14px}
+.chain a em{font-style:normal;font-size:13px;color:var(--soft);display:block;margin-top:8px}
+.chain a:hover em,.chain a:focus-visible em{color:inherit}
+.n{font:700 14px "Space Grotesk",sans-serif}
+.arc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;font-size:14px;font-weight:600;margin-top:2px}
+.arc div{background:var(--mintink);color:var(--mint);padding:8px 10px}
+@media(max-width:700px){.arc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header id="hero" class="band"><div class="wrap">
+<div class="kicker">DDIA Chapter 2 · metastable-lab · synthesis</div>
+<h1>Six concepts, one chain: each one is the input to the next</h1>
+<p class="lead">The lectures followed the experiment. This page follows the concepts. Every card below puts one idea next to its formula and units, the Grafana panel that shows it and the number your own runs measured. Read left to right: load meets capacity, the excess becomes a queue, the queue becomes the tail, the tail becomes retries, and retries keep the failure alive after its trigger.</p>
+<nav class="chain" aria-label="The six concepts">
+<a href="#c1"><span class="n">1</span><b>Offered load vs goodput</b><span>what is sent against what succeeds in time</span><em>476 of 600 req/s</em></a>
+<a href="#c2"><span class="n">2</span><b>Capacity and the knee</b><span>the highest goodput the latency goal allows</span><em>557 req/s predicted, 550 measured</em></a>
+<a href="#c3"><span class="n">3</span><b>Queueing, Little's Law</b><span>load above capacity becomes waiting</span><em>8 → 2,433 in flight</em></a>
+<a href="#c4"><span class="n">4</span><b>The tail</b><span>percentiles show who waits</span><em>p50 = cache, p99 = database</em></a>
+<a href="#c5"><span class="n">5</span><b>Amplification</b><span>waiting causes timeouts, timeouts cause retries</span><em>1.40 attempts per request</em></a>
+<a href="#c6"><span class="n">6</span><b>Trigger vs sustaining effect</b><span>the loop outlives what started it</span><em>1 ms flush, 20+ min failure</em></a>
+</nav>
+<div class="arc" aria-label="Where each concept was measured"><div>Baseline: too fast to fail</div><div>Session 2: the knee</div><div>Session 3: the trigger</div><div>Session 4: the fixes</div></div>
+</div></header>
+
+<style>
+.card{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-block:clamp(28px,4vw,52px);border-bottom:1px solid var(--line)}
+@media(min-width:960px){.card{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.card .num{font:700 15px "Space Grotesk",sans-serif;color:var(--soft);margin-bottom:6px}
+.eq{border:2px solid var(--ink);background:var(--mint);color:var(--mintink);padding:14px 16px;margin:0 0 14px;font:500 16px/1.7 "Space Grotesk",sans-serif;overflow-x:auto}
+.eq div{white-space:nowrap}.eq .big{font-size:clamp(19px,2.4vw,25px);font-weight:700;line-height:1.3}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;background:var(--line);border:2px solid var(--line)}
+.facts div{background:var(--bg);padding:12px;font-size:15px}
+.facts b{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-bottom:2px}
+.facts strong{font:700 22px/1.15 "Space Grotesk",sans-serif;display:block}
+</style>
+<main class="band" style="padding-block:0"><div class="wrap">
+
+<article class="card" id="c1">
+<div>
+<div class="num">Concept 1</div>
+<h2>Offered load vs goodput</h2>
+<p>Offered load is the rate clients send requests, counted at the client. Goodput is the rate of successful answers that arrive before the client's deadline. Below capacity they are equal. Past it they split, and the gap is the failure a user sees.</p>
+<p>Past the knee, goodput fell to the share of requests the cache could answer without queueing.</p>
+</div>
+<div>
+<div class="eq"><div class="big">goodput ≈ offered × hit ratio (past the knee)</div><div>requests/s = requests/s × hits per request ✓</div><div>health signal: goodput ÷ offered (no unit), target ≥ 0.99</div></div>
+<div class="facts">
+<div><b>Measured</b><strong>476 / 600</strong>knee-v1, 600 req/s: 0.79</div>
+<div><b>Grafana panel</b>Metastability → Offered load vs goodput</div>
+<div><b>Golden signal</b>Traffic (offered) and Errors (the gap)</div>
+<div><b>Taught in</b>Lecture 2, sections 1 to 3</div>
+</div>
+</div>
+</article>
+
+<article class="card" id="c2">
+<div>
+<div class="num">Concept 2</div>
+<h2>Capacity and the knee</h2>
+<p>Capacity is the highest goodput the system sustains while its latency goal holds. It is found by measurement, as the knee of the curve, and it is set by whichever resource runs out first. Here that was five database connections, not CPU.</p>
+<p>Capacity is not fixed: a cold cache raises the miss ratio and lowers capacity with the load unchanged. That is how a trigger works.</p>
+</div>
+<div>
+<div class="eq"><div class="big">capacity = pool ÷ (query time × miss ratio)</div><div>requests/s = connections ÷ (s per query × queries per request) ✓</div><div>5 ÷ (0.04325 × 0.2076) ≈ 557 req/s</div></div>
+<div class="facts">
+<div><b>Measured</b><strong>knee at 550</strong>goodput 99.7% at 500, 79% at 550</div>
+<div><b>Grafana panel</b>Golden signals → Traffic, Saturation (pool wait); service CPU stayed at 0.26 cores</div>
+<div><b>Golden signal</b>Saturation, of the resource that runs out (USE method)</div>
+<div><b>Taught in</b>Lecture 1 section 4, Lecture 2 section 2</div>
+</div>
+</div>
+</article>
+
+<article class="card" id="c3">
+<div>
+<div class="num">Concept 3</div>
+<h2>Queueing and Little's Law</h2>
+<p>When work arrives faster than it can be served, the excess waits. Little's Law links three numbers: requests inside the system, the rate they arrive and the mean time each spends inside. Below the knee it is a steady number; past the knee the queue grows for as long as the overload lasts.</p>
+<p>The same law sized the fix: the queue cap for load shedding is throughput times the wait you can afford.</p>
+</div>
+<div>
+<div class="eq"><div class="big">L = λ × W</div><div>requests = requests/s × s ✓</div><div class="big" style="margin-top:6px">drain time = backlog ÷ (capacity − demand)</div><div>s = requests ÷ requests/s ✓ · 62,682 ÷ 117 ≈ 540 s</div></div>
+<div class="facts">
+<div><b>Measured</b><strong>8 → 2,433</strong>in flight at 500 and 650 req/s</div>
+<div><b>Measured</b><strong>117 req/s</strong>drain rate after Session 3, against 116 predicted</div>
+<div><b>Grafana panel</b>Saturation → in-flight requests and DB pool wait</div>
+<div><b>Taught in</b>Lecture 2 section 3, Lecture 3 section 5, Lecture 4 section 3</div>
+</div>
+</div>
+</article>
+
+<article class="card" id="c4">
+<div>
+<div class="num">Concept 4</div>
+<h2>The tail</h2>
+<p>A percentile is a position in the sorted line of requests: p50 is the middle, p99 the slowest 1%. In a cached service the line has two populations, so p50 reports on the cache and p99 on the database and its queue. The mean falls between them and describes almost no request.</p>
+<p>Two measurement traps showed up: percentiles cannot be averaged or subtracted, and a client stopwatch is capped by its own timeout.</p>
+</div>
+<div>
+<div class="eq"><div class="big">share slow = 1 − 0.99<sup>N</sup></div><div>no unit: N parallel calls, each slower than its p99 1% of the time · N = 50 → 40%</div><div class="big" style="margin-top:6px">mean = rate(sum) ÷ rate(count)</div><div>s per request = (latency-seconds per second) ÷ (requests per second) ✓ · for capacity, not experience</div></div>
+<div class="facts">
+<div><b>Measured</b><strong>2.33 ms</strong>client p99 at 2,000 req/s, baseline-v1</div>
+<div><b>Measured</b><strong>272 ms cap</strong>client p99 past the knee, while server p99 reached 22 s</div>
+<div><b>Grafana panel</b>Golden signals → Latency p50/p99, Time outside the handler</div>
+<div><b>Taught in</b>Lecture 1 (all), Lecture 2 section 5</div>
+</div>
+</div>
+</article>
+
+<article class="card" id="c5">
+<div>
+<div class="num">Concept 5</div>
+<h2>Amplification</h2>
+<p>Amplification is any mechanism that turns degradation into more load. Here it was retries: a miss waited past 250 ms, the client retried, the retry missed again and joined the same queue. Each retry is reasonable for its client and harmful for the system.</p>
+<p>The calculator assumed 3 attempts per miss; the run measured 1.40 per request, and a hit ratio that stalled at 0.57. Same verdict, different reasons.</p>
+</div>
+<div>
+<div class="eq"><div class="big">amplification = attempts ÷ original requests</div><div>attempts per request (no unit beyond that) ✓</div><div class="big" style="margin-top:6px">demand on pool = attempts/s × miss ratio</div><div>queries/s = attempts/s × queries per attempt ✓ · 562.53 × 0.43 ≈ 242 against 116</div></div>
+<div class="facts">
+<div><b>Measured</b><strong>1.40×</strong>trigger-retries, phase C</div>
+<div><b>Measured</b><strong>241.73/s</strong>client timeouts, each one a retry</div>
+<div><b>Grafana panel</b>Metastability → Amplification factor; Traffic by attempt</div>
+<div><b>Taught in</b>Lecture 3 sections 2 and 3</div>
+</div>
+</div>
+</article>
+
+<article class="card" id="c6">
+<div>
+<div class="num">Concept 6</div>
+<h2>Trigger vs sustaining effect</h2>
+<p>The trigger starts the failure; the sustaining effect keeps it going. A system is vulnerable when it is healthy now but a short trigger would push it into an overload it cannot leave. It is metastable when the overload outlasts the trigger. Getting out then needs far less load than getting in: hysteresis.</p>
+<p>The fixes broke the loop at different points. Bounding the queue worked best, because it kept every accepted miss on time.</p>
+</div>
+<div>
+<div class="eq"><div class="big">stuck while demand after the trigger &gt; capacity</div><div>queries/s &gt; queries/s ✓</div><div>phase D: 393 × 0.43 ≈ 169 &gt; 117, grows · phase E: 217 × 0.46 ≈ 100 &lt; 117, drains slowly</div></div>
+<div class="facts">
+<div><b>Measured</b><strong>90 s vs 20+ min</strong>same 1 ms flush, retries off vs on</div>
+<div><b>Measured</b><strong>30 / 105 s / never</strong>recovery with shedding / deadlines / retry budget</div>
+<div><b>Grafana panel</b>Wasted work, Cache hit ratio, and the phase and fault annotations</div>
+<div><b>Taught in</b>Lecture 3 sections 2 and 4, Lecture 4 (all)</div>
+</div>
+</div>
+</article>
+
+</div></main>
+
+<style>
+#layers{background:var(--ink);color:var(--bg)}
+#layers .note{color:light-dark(#b5b5b5,#555)}
+.lay{display:grid;gap:2px;background:var(--bg);border:2px solid var(--bg);margin:16px 0}
+.lay div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:14px;background:var(--ink);padding:14px;font-size:15px}
+.lay b{font:700 18px/1.2 "Space Grotesk",sans-serif}
+@media(max-width:700px){.lay div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="layers" class="band"><div class="wrap">
+<h2>The same six concepts, sorted into the three layers of a measurement protocol</h2>
+<p>This is the outline of the reusable framework for the end of the module. The first layer applies to any service; the second is chosen for the failure you fear; the third is the promise to users.</p>
+<div class="lay">
+<div><b>Golden signals</b><span>Latency (4), traffic (1), errors (1), saturation of the resource that runs out (2, 3)</span><span>Panels: Golden signals row</span></div>
+<div><b>Failure model</b><span>Amplification (5), wasted work and the trigger-to-recovery timeline (6), demand against capacity (2, 3)</span><span>Panels: Metastability row</span></div>
+<div><b>User contract</b><span>SLI: goodput ÷ offered, measured at the client. SLO: an internal target such as 0.99. SLA: the external promise, looser than the SLO</span><span>Not yet on the dashboard</span></div>
+</div>
+</div></section>
+
+<style>
+#gaps .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+#gaps h3{font-size:19px}
+</style>
+<section id="gaps" class="band"><div class="wrap">
+<h2>What the map shows is still missing</h2>
+<div class="g">
+<div><h3>A tail fix was never tested</h3><p>Concept 4 was measured but not treated. Hedged requests from "The Tail at Scale" need the fan-out version of the service.</p></div>
+<div><h3>Shedding by time, not count</h3><p>The cap of 23 assumes 43 ms queries. A cap on wait time would adjust when queries slow down.</p></div>
+<div><h3>An operator move as the trigger</h3><p>A restart or flush during the failure, the kind of response the paper says can make things worse.</p></div>
+<div><h3>Two readings</h3><p>Cook's "How Complex Systems Fail" as the critique of a lab with one clean cause, and Bluesky's lossy timelines as shedding built into the product. Both feed the ADRs.</p></div>
+</div>
+<p class="note" style="margin-top:12px">Next: the two readings, then one ADR per fix built from the six-run comparison.</p>
+</div></section>
+
+</body>
+</html>

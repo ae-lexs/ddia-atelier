@@ -35,6 +35,7 @@ Every phase and every mitigation is selected by environment variables on the sam
 | `BASE_DB_LATENCY_MS` | Toxiproxy | `0` (profile `knee`: 40) | active: applied by `make up` as toxic `base_latency`, downstream only |
 | `DEADLINE_PROPAGATION` | service | `false` | active (Session 4): see [Mitigation flags](#mitigation-flags) |
 | `LOAD_SHEDDING`, `MAX_DB_WAITERS` | service | `false`, `23` | active (Session 4): see [Mitigation flags](#mitigation-flags) |
+| `SLO_TARGET` | service | `0.99` | active: the user contract, SLO on goodput ÷ offered; exported as the gauge `slo_target` (and the `lab_config_info` label `slo_target`) for the "User contract" row; the service does not act on it. Error budget = 1 − `SLO_TARGET` |
 | `CLIENT_RETRIES` | k6 | `3` (total attempts; `make sweep` forces `1`; `make phases` requires it) | active |
 | `CLIENT_TIMEOUT_MS` | k6 | `250` | active |
 | `DEADLINE_SCOPE` | k6 | `logical` | active: `logical` = one deadline per logical request; `attempt` = one per attempt (Session 1 behaviour) |
@@ -88,6 +89,10 @@ Every counter series exists from the start at 0, for every label value it can ta
 | `cache_hits_total`, `cache_misses_total` | service | |
 | `late_completions_total{attempt}` | service | finished after `X-Attempt-Deadline`: the client had already abandoned that attempt (`outcome="expired"` excluded) |
 | `db_pool_waiters` | service | requests waiting for a pool connection right now |
+| `slo_target` | service | gauge: the `SLO_TARGET` flag (0–1) |
+| `sli:goodput_ratio:rate1m`, `sli:goodput_ratio:rate5m` | Prometheus recording rule (`prometheus/rules.yml`) | SLI = `sum(rate(k6_goodput_total[w])) / sum(rate(k6_original_requests_total[w]))`, w = 1 m, 5 m; no unit, 0–1; summed over every k6 series. Panel "SLI: goodput ÷ offered, against the SLO" (with `slo_target` as the SLO line) |
+| `sli:goodput_ratio:rate1h` | Prometheus recording rule | the same over 1 h, for the 1 h burn rate |
+| `slo:burn_rate:5m`, `slo:burn_rate:1h` | Prometheus recording rule | burn rate = error rate ÷ error budget = (1 − SLI) ÷ (1 − `slo_target`), over 5 m and 1 h; no unit; 1 = the budget spent exactly over the SLO window. Panel "Error budget burn rate (5 m and 1 h)", with a reference line at 1 |
 | `lab_config_info{…}` | service | always 1; labels are the active configuration, including `cache_engine` and `cache_version` (read from the cache server's `INFO` at startup) |
 | `k6_original_requests_total` | k6 | offered load: logical requests started |
 | `k6_attempts_total{attempt}` | k6 | every HTTP attempt, originals and retries |
@@ -180,8 +185,10 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 ├── seed/seed.sql
 ├── toxiproxy/toxiproxy.json
 ├── otel-collector/config.yaml
-├── prometheus/prometheus.yml
+├── prometheus/            # prometheus.yml; rules.yml (SLI and burn-rate recording rules)
 ├── grafana/              # datasource, dashboard provider, dashboard JSON
+├── adr/                  # architecture decision records
+├── docs/                 # concept-map.html, lectures/ (one HTML page per session)
 ├── results/              # one folder per run (git-ignored)
 └── results-archive/      # committed copies of past runs
 ```
@@ -192,6 +199,18 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 
 ## ADRs
 
+- [ADR-001: Bound the database queue with load shedding as the primary overload protection](adr/ADR-001-overload-protection.md): `LOAD_SHEDDING` with `MAX_DB_WAITERS` ≈ 23 (Little's Law) as the mechanism, deadline propagation and a retry budget with backoff and jitter as secondary layers; evidence from the six runs in `results-archive/`.
+
+## Lectures
+
+Self-contained HTML pages; open them in a browser.
+
+- [Concept map](docs/concept-map.html): the chapter's six concepts as one chain (load, capacity, queue, tail, retries, metastability), each with its formula, units, dashboard panel and measured number.
+- [Lecture 1: percentiles](docs/lectures/lecture-1-percentiles.html): a percentile as a position in a sorted line of requests; in this lab p50 measures the cache and p99 the database.
+- [Lecture 2: offered load and goodput](docs/lectures/lecture-2-offered-load-and-goodput.html): the knee of the `knee-v1` sweep, and why past it goodput falls to the cache-hit share.
+- [Lecture 3: retries and the trigger](docs/lectures/lecture-3-retries-and-the-trigger.html): the same cache flush with and without retries (`trigger-control`, `trigger-retries`) and the loop that kept the failure alive.
+- [Lecture 4: the fixes](docs/lectures/lecture-4-the-fixes.html): the four Session 4 runs as a race in hit ratio after the flush.
+
 ## Appendix — Five Questions
 
 ## References
@@ -201,6 +220,9 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 - Brendan Gregg. "The USE Method." <https://www.brendangregg.com/usemethod.html>
 - Brendan Gregg. "Thinking Methodically about Performance." *ACM Queue* 10(12), December 2012. <https://queue.acm.org/detail.cfm?id=2413037> (DOI [10.1145/2405116.2413037](https://doi.org/10.1145/2405116.2413037))
 - Tom Wilkie. "The RED Method: How to Instrument Your Services." Grafana Labs blog, 2018. <https://grafana.com/blog/the-red-method-how-to-instrument-your-services/>
+- Betsy Beyer et al. (eds.). *Site Reliability Engineering*, Ch. 4 "Service Level Objectives" (SLI, SLO, error budget). <https://sre.google/sre-book/service-level-objectives/>
+- Betsy Beyer et al. (eds.). *The Site Reliability Workbook*. O'Reilly, 2018. Ch. 5 "Alerting on SLOs" (burn rate). <https://sre.google/workbook/alerting-on-slos/>
+- Prometheus, recording rules: <https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/>
 - Martin Kleppmann, Chris Riccomini. *Designing Data-Intensive Applications*, 2nd ed. O'Reilly.
 - k6, constant-arrival-rate executor: <https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/constant-arrival-rate/>
 - k6, Prometheus remote write output: <https://grafana.com/docs/k6/latest/results-output/real-time/prometheus-remote-write/>
@@ -217,6 +239,8 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 - Grafana provisioning: <https://grafana.com/docs/grafana/latest/administration/provisioning/>
 
 ## Changelog
+
+- **2026-12-20**: ADR-001 (`adr/`), the concept map and four lectures (`docs/`). The user contract: flag `SLO_TARGET` (default 0.99, gauge `slo_target`), Prometheus recording rules `sli:goodput_ratio:rate1m`/`rate5m`/`rate1h` and `slo:burn_rate:5m`/`1h` (`prometheus/rules.yml`, mounted by `compose.yaml`), and a new top dashboard row "User contract" with the SLI against the SLO and the burn rate with a reference line at 1. The rules start evaluating when Prometheus loads them; earlier runs have no recorded SLI series, but the same expressions can be evaluated over their raw k6 series.
 
 - **2026-12-12**: Session 4, the mitigations. Service: `DEADLINE_PROPAGATION` (504, `outcome="expired"`), `LOAD_SHEDDING` with `MAX_DB_WAITERS` (default 23; 503, `outcome="shed"`; gauge `db_pool_waiters`); `MAX_INFLIGHT` removed. k6: `RETRY_BUDGET` (per VU, `k6_retries_denied_total`) and `BACKOFF_JITTER` (`k6_backoff_seconds_total`), now booleans; `maxVUs` and `gracefulStop` include the backoff caps. `late_completions_total` no longer counts `outcome="expired"`. Dashboard row "Mitigations". `make service` (recreates only the service; `make phases` runs it), `make compare`, report `-mode compare`; phase report columns `expired_per_s`, `shed_per_s`, `retries_denied_per_s`, the server and client flags and the hit ratio during C in `summary.txt`. Runs `fix-deadline`, `fix-retry`, `fix-shed`, `fix-all` (archived), and `results-archive/compare-session4.csv` across them and the two Session 3 trigger runs.
 

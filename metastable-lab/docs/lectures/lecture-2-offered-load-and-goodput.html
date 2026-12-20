@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 2 offered load and goodput</title>
+<meta name="claude:search" content="An interactive lecture on offered load, throughput and goodput, built on a real load-test sweep of a cached service with a 5-connection database pool. A chart compares measured goodput with a simulated model, followed by bars for each load step, a units section, a censored-measurement comparison and a retry calculator that predicts whether the system recovers. Like a university lecture handout with live figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0d2a1b);--mintink:light-dark(#0a0a0a,#b8f5d0);--bar:light-dark(#9a9a9a,#5e5e5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{max-width:68ch;margin:0 0 1em}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}html{scroll-padding-top:24px}
+small,.note{font-size:13px;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{background:var(--mint);color:var(--mintink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:980px){.hgrid{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}}
+.kicker{font-size:15px;font-weight:600;margin-bottom:10px}
+.lead{font-size:18px}
+.ctl{display:grid;gap:14px;margin:18px 0}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-weight:600;font-size:15px}
+.ctl output{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.ctl input{grid-column:1/-1;width:100%;height:44px;accent-color:#0a0a0a}
+:root[data-theme=dark] .ctl input{accent-color:#b8f5d0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ctl input{accent-color:#b8f5d0}}
+.ctl input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin-bottom:14px}
+.figs div{background:var(--bg);color:var(--ink);padding:10px 12px}
+.figs b{display:block;font:700 clamp(22px,3vw,30px)/1.1 "Space Grotesk",sans-serif}
+.figs span{font-size:13px;color:var(--soft)}
+.plot{background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:12px 12px 6px;position:relative}
+#curve{width:100%;height:360px;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:4px;display:none;white-space:nowrap}
+</style>
+<header id="hero" class="band">
+<div class="wrap hgrid">
+<div>
+<div class="kicker">DDIA Chapter 2 · metastable-lab · Lecture 2 of 6</div>
+<h1>Past 550 req/s, every miss times out and goodput falls to the hit share</h1>
+<p class="lead">Your knee-v1 sweep found the knee where the units predicted it. Below it, everything sent comes back in time. Above it, the 79% of requests that hit the cache still succeed, and almost every miss arrives too late to count.</p>
+<div class="ctl">
+<label for="miss">Model miss ratio <output id="missO"></output><input id="miss" type="range" min="0.1" max="0.4" step="0.0076" value="0.2076"></label>
+<label for="db">Model query time <output id="dbO"></output><input id="db" type="range" min="30" max="60" step="0.25" value="43.25"></label>
+</div>
+<p class="note">Defaults are your measured values: miss ratio 0.2076, one uncached query 43.25 ms. Model capacity = 5 ÷ (query time × miss ratio) = <b id="capO"></b>.</p>
+</div>
+<div>
+<div class="figs">
+<div><b>557</b><span>predicted capacity, req/s</span></div>
+<div><b>550</b><span>first step past the knee, req/s</span></div>
+<div><b>79.3%</b><span>goodput ÷ offered at 550</span></div>
+<div><b>0.80</b><span>hit ratio at 550</span></div>
+</div>
+<div class="plot"><svg id="curve" role="img" aria-label="Goodput against offered load: measured knee-v1 steps and a simulated model curve"></svg><div class="tip" id="tip"></div></div>
+<p class="note" style="margin-top:8px">Dots: measured knee-v1 steps, last 45 s of each 60 s step. Line: simulated model with the sliders' values, not measured. Hover a dot for its numbers.</p>
+</div>
+</div>
+</header>
+
+<style>
+nav.scroll{display:flex;gap:18px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#three">1 Three rates</a><a href="#steps">2 Step by step</a><a href="#why">3 Why the hit share</a><a href="#waste">4 Busy but useless</a><a href="#censor">5 The capped stopwatch</a><a href="#units">6 Units</a><a href="#next">7 Predicting Session 3</a><a href="#check">Check yourself</a></nav>
+
+<style>
+.funnel{display:grid;gap:10px;margin:16px 0;max-width:720px}
+.funnel div{display:grid;grid-template-columns:10em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.funnel i{display:block;height:28px;background:var(--ink);border-radius:0 4px 4px 0}
+.funnel div.g i{background:var(--mint);outline:2px solid var(--mintink);outline-offset:-2px}
+.funnel b{text-align:right;font-family:"Space Grotesk",sans-serif;font-size:18px}
+@media(max-width:600px){.funnel div{grid-template-columns:minmax(0,1fr) 5em}.funnel div i{grid-column:1/-1;grid-row:2}}
+</style>
+<section id="three" class="band"><div class="wrap two">
+<div>
+<h2>1. Three rates that look the same until they don't</h2>
+<p><b>Offered load</b> is what clients send: requests per second, counted by k6 the moment each request leaves. <b>Throughput</b> is what the server finishes, whether anyone is still waiting or not. <b>Goodput</b> is the part of throughput that counts: successful answers that arrive before the client's 250 ms deadline.</p>
+<p>When the system is healthy all three are the same number, which is why your first sweeps never needed the distinction. At 600 req/s they split. The bars show that step.</p>
+<p class="note">Offered and goodput are measured. The server's throughput is estimated: hits complete at the offered hit rate, and misses complete at the pool's maximum, 5 ÷ 0.04325 s ≈ 116 queries/s.</p>
+</div>
+<div>
+<h3>knee-v1, step 600</h3>
+<div class="funnel">
+<div><span>Offered</span><i style="width:100%"></i><b>600</b></div>
+<div><span>Throughput (est.)</span><i style="width:98.6%"></i><b>≈ 590</b></div>
+<div class="g"><span>Goodput</span><i style="width:79.3%"></i><b>476</b></div>
+</div>
+<p>Two gaps, two meanings. Offered minus throughput, about 10 req/s, is the queue growing: misses arriving faster than the pool can finish them. Throughput minus goodput, about 115 req/s, is work finished too late. The server did it and nobody was waiting.</p>
+</div>
+</div></section>
+
+<style>
+#steps{background:var(--ink);color:var(--bg)}
+#steps .note{color:light-dark(#b5b5b5,#555)}
+.rows{display:grid;gap:6px;margin:16px 0}
+.rows div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.rows i{display:block;height:20px;background:var(--bg);border-radius:0 4px 4px 0}
+.rows div.k i{background:#b8f5d0}
+.rows b{text-align:right}
+</style>
+<section id="steps" class="band"><div class="wrap two">
+<div>
+<h2>2. The knee is a cliff, not a slope</h2>
+<p>Each bar is goodput ÷ offered for one step: the share of requests sent that came back in time. From 100 to 500 req/s it never drops below 99%. One step later, at 550, it falls to 79%, and stays there.</p>
+<p>That is what "knee" means in practice. Load went up 10%. In-flight requests went up seventeen times, from 8 to 141 on average. Queueing turns a small change in load into a large change in everything else once utilisation passes about 0.9.</p>
+<p class="note">Highlighted bars are past the knee. 700 and 800 did not run: the sweep stopped one step after goodput fell below 80% of offered.</p>
+</div>
+<div class="rows" id="rows"></div>
+</div></section>
+
+<style>
+.lanes{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:2px;background:var(--ink);border:2px solid var(--ink);margin:16px 0;font-size:15px}
+.lanes div{background:var(--bg);padding:14px 12px}
+.lanes div:last-child{background:var(--mint);color:var(--mintink)}
+.lanes b{display:block;font:700 20px/1.2 "Space Grotesk",sans-serif;margin-bottom:4px}
+.eq{border:2px solid var(--ink);background:var(--mint);color:var(--mintink);padding:16px 18px;margin:16px 0;font:500 16px/1.7 "Space Grotesk",sans-serif;overflow-x:auto}.eq div{white-space:nowrap}.eq .big{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.3}
+.lit{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;background:var(--line);border:2px solid var(--line);margin:14px 0;font-variant-numeric:tabular-nums}
+.lit div{background:var(--bg);padding:12px}
+.lit b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif}
+</style>
+<section id="why" class="band"><div class="wrap">
+<h2>3. Goodput falls to the hit share because the cache is a separate lane</h2>
+<p>Hits never wait for the database. They answer from Valkey in under a millisecond, however long the pool's queue grows. Misses all share one queue in front of five connections. So past the knee the service splits into two lanes: one that keeps working and one that is jammed.</p>
+<div class="lanes"><div><b>Hit lane: 79% of requests</b>answered in about 1 ms at every load in the sweep</div><div><b>Miss lane: 21%</b>one FIFO queue, five connections</div></div>
+<div class="eq"><div class="big">goodput ≈ offered load × hit ratio</div><div>valid past the knee, while the pool's queue keeps growing</div><div>requests/s = requests/s × (hits per request) ✓</div><div>600 × 0.79 ≈ 474 req/s · measured 476</div></div>
+<p>Read it as two lanes added together: goodput = hits in time + misses in time. Past the knee the second term is almost zero, so only the first remains. Below the knee both lanes deliver, and goodput = offered load.</p>
+<p>Why do almost all misses fail, rather than some? The queue is first in, first out and has no limit. Once the backlog in front of the pool is worth more than 250 ms of work, every new miss waits behind all of it, so every new miss is late. An unbounded FIFO queue doesn't share the pain: it makes everyone in it late.</p>
+<p>Little's Law shows the queue growing. In steady state, requests in flight L equals arrival rate λ times mean time inside W. The average in-flight count over each 45 s window:</p>
+<div class="lit"><div><span class="note">500 req/s</span><b>8</b>requests in flight</div><div><span class="note">550 req/s</span><b>141</b>W ≈ 141 ÷ 547 ≈ 0.26 s</div><div><span class="note">600 req/s</span><b>911</b>W ≈ 911 ÷ 600 ≈ 1.5 s</div><div><span class="note">650 req/s</span><b>2,433</b>W ≈ 2,433 ÷ 649 ≈ 3.7 s</div></div>
+<p class="note">Past the knee there is no steady state, since the queue grows for the whole step (in-flight peaked at 3,015). These W values are averages over a moving target, which is a reason to read them as a trend only.</p>
+</div></section>
+
+<style>
+#waste{background:var(--mint);color:var(--mintink)}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:16px 0}
+.vs div{background:var(--bg);color:var(--ink);padding:14px}
+.vs b{display:block;font:700 34px/1.1 "Space Grotesk",sans-serif}
+</style>
+<section id="waste" class="band"><div class="wrap">
+<h2>4. Past the knee the database is fully busy and almost entirely useless</h2>
+<p>Look at the pool from its own point of view at 600 req/s. It runs as fast as it can, so it is not failing in the usual sense. But the queries it finishes belong to requests whose clients gave up long ago.</p>
+<div class="vs"><div><span class="note">Pool throughput</span><b>≈ 116 queries/s</b>its maximum, 5 connections ÷ 0.04325 s</div><div><span class="note">Pool goodput</span><b>≈ 0 queries/s</b>almost none answer a waiting client</div><div><span class="note">Service CPU</span><b>0.31 cores</b>of 2: the CPU is not the bottleneck</div></div>
+<p>This is the ingredient the metastability paper calls the sustaining effect, in its simplest form: work that keeps a resource busy without helping anyone. Session 3 adds retries, which turn that wasted work into more load.</p>
+<p>One subtlety that matters for Session 3. Your service finishes late requests anyway, on purpose (the detached context), and a finished miss still writes its key into Valkey. That is why the hit ratio stayed at 0.80 even past the knee: the wasted work kept refilling the cache. Deadline propagation, one of the fixes, would stop that refilling too. Keep that trade-off in mind when you write its ADR.</p>
+</div></section>
+
+<style>
+.cen{display:grid;gap:12px;margin:16px 0}
+.cen div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.cen p{margin:0;max-width:none}
+.cen span.b{display:block;height:14px;border-radius:0 3px 3px 0;margin:3px 0}
+.cen .c{background:var(--mint);outline:2px solid var(--mintink);outline-offset:-2px}
+.cen .s{background:var(--ink)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+.key i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+</style>
+<section id="censor" class="band"><div class="wrap two">
+<div>
+<h2>5. Past the knee the client's stopwatch hits a ceiling</h2>
+<p>In Session 1 the client's p99 was always the larger one, because it also counted the queue in front of the handler. Past the knee that reverses. The client p99 freezes at about 272 ms while the server's p99 goes to 10 s and then 22 s.</p>
+<p>The reason is that the client stops its stopwatch at 250 ms and gives up. A measurement that cannot exceed a limit is called <b>censored</b>: past the limit it only tells you "at least 250 ms". The server keeps timing, so for overload it is the only honest view of latency.</p>
+<p>Your dashboard shows it directly. The "time outside the handler" panel, client p99 minus server p99, falls to about −30 s past the knee. Time outside the handler cannot be negative, so the panel is subtracting a capped number from an uncapped one. Past the knee that panel has no meaning.</p>
+<p>The lesson for any dashboard: a flat line at exactly your timeout is not stability. It is the instrument hitting its limit. Read it together with goodput and the server's numbers.</p>
+<div class="key"><span><i class="c" style="background:var(--mint);outline:2px solid var(--mintink)"></i>client p99</span><span><i style="background:var(--ink)"></i>server p99</span></div>
+</div>
+<div><div class="cen" id="cen"></div><p class="note">Log scale from 10 ms to 30 s. Measured knee-v1 values.</p></div>
+</div></section>
+
+<style>
+#units{border-top:1px solid var(--line)}
+#units table{border-collapse:collapse;width:100%;margin:14px 0}
+#units th,#units td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.dim{font-family:"Space Grotesk",sans-serif;font-size:17px;border:2px solid var(--ink);padding:14px 16px;margin:12px 0;overflow-x:auto}
+.dim div{white-space:nowrap;line-height:1.9}
+</style>
+<section id="units" class="band"><div class="wrap">
+<h2>6. Units: one denominator, four different kinds of work</h2>
+<p>Every rate in this lecture is measured per second, but what is being counted changes. Keeping the numerator straight is what keeps the numbers honest.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Quantity</th><th>Unit</th><th>Counts</th><th>At 600 req/s</th></tr></thead><tbody>
+<tr><td>Offered load</td><td>requests/s</td><td>logical requests k6 starts</td><td>600</td></tr>
+<tr><td>Throughput</td><td>requests/s</td><td>requests the server finishes</td><td>≈ 590 (est.)</td></tr>
+<tr><td>Goodput</td><td>requests/s</td><td>2xx answers within the deadline</td><td>476</td></tr>
+<tr><td>Wasted work</td><td>requests/s</td><td>requests finished after the deadline</td><td>≈ 115</td></tr>
+<tr><td>Pool throughput</td><td>queries/s</td><td>queries the five connections finish</td><td>≈ 116</td></tr>
+<tr><td>Goodput ÷ offered</td><td>no unit</td><td>share of requests served in time</td><td>0.79</td></tr>
+<tr><td>Amplification (Session 3)</td><td>attempts per request</td><td>attempts ÷ original requests</td><td>1.00 now, retries off</td></tr>
+</tbody></table></div>
+<div class="dim">
+<div>goodput ≈ offered × hit ratio, past the knee</div>
+<div>requests/s = requests/s × (hits per request) ✓</div>
+<div>600 × 0.79 ≈ 474, measured 476</div>
+</div>
+</div></section>
+
+<style>
+#next{background:var(--ink);color:var(--bg)}
+#next .note{color:light-dark(#b5b5b5,#555)}
+#next .ctl input{accent-color:#b8f5d0}
+.dv{display:grid;gap:10px;margin:16px 0}
+.dv div{display:grid;grid-template-columns:11em minmax(0,1fr) 6em;gap:10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.dv i{display:block;height:26px;border-radius:0 4px 4px 0;background:var(--bg)}
+.dv div.cap i{background:#b8f5d0}
+.dv b{text-align:right}
+@media(max-width:600px){.dv div{grid-template-columns:minmax(0,1fr) 5em}.dv div i{grid-column:1/-1;grid-row:2}}
+.verdict{font:700 clamp(22px,3vw,30px)/1.15 "Space Grotesk",sans-serif;padding:14px 16px;background:#b8f5d0;color:#0a0a0a;margin:12px 0}
+</style>
+<section id="next" class="band"><div class="wrap two">
+<div>
+<h2>7. The numbers already predict whether Session 3 recovers</h2>
+<p>Session 3 holds the load steady, flushes the cache as a trigger, then lets the cache refill. Before it can recover, the pool must drain the backlog the trigger left behind. While that backlog lasts, every miss times out.</p>
+<p>Without retries, each miss asks the pool for one query. With retries, a miss that times out comes back, up to the number of attempts allowed. So while misses are timing out, the pool's demand is:</p>
+<p style="font:700 20px/1.3 'Space Grotesk',sans-serif">demand = load × miss ratio × attempts per miss</p>
+<p>If demand stays below the pool's 116 queries/s, the backlog drains and the system recovers. If retries push it above, the backlog can never drain, every miss keeps timing out, and every timeout keeps retrying. That loop is a metastable failure.</p>
+<div class="ctl">
+<label for="ld">Steady load <output id="ldO"></output><input id="ld" type="range" min="300" max="550" step="25" value="400"></label>
+<label for="at">Attempts per miss <output id="atO"></output><input id="at" type="range" min="1" max="3" step="1" value="3"></label>
+</div>
+</div>
+<div>
+<div class="dv" id="dv"></div>
+<div class="verdict" id="verdict"></div>
+<p id="vtext"></p>
+<p class="note">A model with simplifications: every miss times out while the backlog lasts, retries go out immediately, and the cache refills at its normal rate. Session 3 tests it. The model says nothing about how long recovery takes, only whether it can happen.</p>
+</div>
+</div></section>
+
+<style>
+#check details{border-top:1px solid var(--line);padding:14px 0;max-width:76ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+details p{margin:10px 0 0}
+</style>
+<section id="check" class="band"><div class="wrap">
+<h2>Check yourself before Session 3</h2>
+<details><summary>1. At 650 req/s goodput was 516, higher than the 476 at 600. Past the knee, how can goodput still rise?</summary><p>Because past the knee goodput is mostly hits, and hits rise with load: 0.80 × 649 ≈ 519. The miss lane stays jammed either way. Goodput still rising is not a sign of health; goodput ÷ offered stuck at 0.79 is the real signal.</p></details>
+<details><summary>2. The vulnerable phase is meant to run at 80% of capacity, about 450 req/s. knee-v1 shows client p99 at 186 ms there. Why is that a risk once retries are on?</summary><p>The timeout is 250 ms and p99 is already at 186 ms, so a small burst pushes some requests over. Each one that times out is retried and adds load. 450 req/s may not be calm enough to count as the healthy "before" picture. Starting at 400 (utilisation about 0.72) leaves more room.</p></details>
+<details><summary>3. Why did the hit ratio stay at 0.80 past the knee, even though nearly every miss timed out?</summary><p>The server finishes late requests anyway, and each finished miss writes its key into Valkey. Clients don't see that work, but the cache still benefits from it. A fix that drops expired requests would make the trigger last longer, because the cache would refill more slowly.</p></details>
+<details><summary>4. k6 dropped 142 iterations at 550 because it ran out of virtual users. Why does that matter more in Session 3 than it did here?</summary><p>k6 only sends requests on schedule (open loop) while it has free virtual users. During the trigger, requests hang until their timeout and retries hold users even longer, so k6 can quietly send less than the load you asked for. That looks like recovery when it is really the load generator backing off. Raise maxVUs well above rate × timeout × attempts before the trigger run.</p></details>
+<p class="note" style="margin-top:20px">Next lecture: capacity and the knee, read on the same data, before the trigger run.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=[[100,100,100,.48,42.54,47.78,47.6,9.28,.80,41.29,1.42,5,.04],[200,199.99,200.05,.89,43.94,100.86,80.74,12.56,.79,48.71,2.36,15,.14],[300,300,299.47,.87,44.08,137.7,120.59,13.93,.80,131.79,3.6,11,.17],[400,399.97,398.53,.66,45.01,161.78,132.22,13.82,.79,232.38,5.36,22,.17],[450,450.03,447.97,.58,47.22,185.55,178.55,14.77,.80,236.35,5.93,22,.16],[500,497.03,495.75,.6,59.18,184.62,168.06,16.95,.80,189.55,8.2,34,.18],[550,546.78,433.83,1.22,261.07,272.5,1914.87,56.14,.80,2426.96,141.49,280,.26],[600,600.08,475.93,1.32,261.06,272.56,10074.79,56.39,.79,11128.63,910.8,1338,.31],[650,648.95,516.31,1.53,261.04,272.57,22508.85,57.37,.80,25778.47,2433.13,3015,.36]];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function good(lam,miss,db,T=45,pool=5){const r=rng(42),free=new Array(pool).fill(0);let t=0,n=0,ok=0;
+ for(;;){t+=-Math.log(1-r())/lam;if(t>T)break;const hit=0.5*Math.exp(0.35*gauss(r));let L=hit;
+  if(r()<miss){let i=0;for(let k=1;k<pool;k++)if(free[k]<free[i])i=k;const st=Math.max(t,free[i]);free[i]=st+db/1000*Math.exp(0.1*gauss(r));L=hit+(free[i]-t)*1000}
+  if(t>15){n++;if(L<=250)ok++}}
+ return lam*ok/Math.max(1,n)}
+const fmt=ms=>ms>=1000?(ms/1000).toFixed(1)+' s':ms>=10?Math.round(ms)+' ms':ms.toFixed(1)+' ms';
+
+let model=[];
+function curve(){const svg=$('curve'),W=svg.clientWidth,H=svg.clientHeight,L=48,R=14,T=16,B=40,pw=W-L-R,ph=H-T-B,mx=800,X=v=>L+v/mx*pw,Y=v=>T+ph-v/mx*ph,m=+$('miss').value;
+ let s='';for(let v=0;v<=800;v+=200){s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="12" fill="var(--soft)" text-anchor="end">${v}</text><text x="${X(v)}" y="${T+ph+18}" font-size="12" fill="var(--soft)" text-anchor="middle">${v}</text>`}
+ s+=`<text x="${L+pw/2}" y="${H-4}" font-size="13" fill="var(--soft)" text-anchor="middle">offered load, req/s</text><text x="${L-6}" y="${T-4}" font-size="13" fill="var(--soft)" text-anchor="start">goodput, req/s</text>`;
+ s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(780)}" y2="${Y(780)}" stroke="var(--soft)" stroke-dasharray="3 5"/><text x="${X(700)-6}" y="${Y(700)-8}" font-size="12" fill="var(--soft)" text-anchor="end">goodput = offered</text>`;
+ const h=1-m;s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(800)}" y2="${Y(800*h)}" stroke="var(--soft)" stroke-dasharray="1 4"/><text x="${X(800)-2}" y="${Y(800*h)+16}" font-size="12" fill="var(--soft)" text-anchor="end">hits only, ${(h*100).toFixed(0)}%</text>`;
+ s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${model.map(([o,g])=>X(o)+','+Y(g)).join(' ')}"/>`;
+ const lab=model.find(([o])=>o>=300);if(lab)s+=`<text x="${X(lab[0])+8}" y="${Y(lab[1])-10}" font-size="12" font-weight="600" fill="var(--ink)">model</text>`;
+ S.forEach((d,i)=>{s+=`<circle data-i="${i}" cx="${X(d[1])}" cy="${Y(d[2])}" r="6" fill="#b8f5d0" stroke="var(--ink)" stroke-width="2"/>`});
+ const k=S[6];s+=`<text x="${X(k[1])+10}" y="${Y(k[2])+18}" font-size="13" font-weight="600" fill="var(--ink)">550: the knee</text>`;
+ svg.innerHTML=s;svg._X=X;svg._Y=Y}
+function build(){const m=+$('miss').value,d=+$('db').value;$('missO').textContent=m.toFixed(3);$('dbO').textContent=d.toFixed(2)+' ms';$('capO').textContent=Math.round(5/(d/1000*m))+' req/s';
+ model=[];for(let o=50;o<=800;o+=25)model.push([o,good(o,m,d)]);curve()}
+['miss','db'].forEach(id=>$(id).addEventListener('input',build));
+const tip=$('tip');
+$('curve').addEventListener('pointermove',e=>{const t=e.target.closest('circle');if(!t){tip.style.display='none';return}const d=S[+t.dataset.i],rc=$('curve').getBoundingClientRect();
+ tip.textContent=`step ${d[0]}: offered ${d[1]}, goodput ${d[2]} (${(d[2]/d[1]*100).toFixed(1)}%), client p99 ${fmt(d[5])}`;tip.style.display='block';
+ tip.style.left=Math.max(0,Math.min(e.clientX-rc.left-tip.offsetWidth/2,rc.width-tip.offsetWidth))+'px';tip.style.top=(e.clientY-rc.top-44)+'px'});
+$('curve').addEventListener('pointerleave',()=>tip.style.display='none');
+
+$('rows').innerHTML=S.map(d=>{const p=d[2]/d[1]*100;return `<div class="${d[0]>=550?'k':''}"><span>${d[0]} req/s</span><i style="width:${Math.min(100,p).toFixed(1)}%"></i><b>${Math.min(100,p).toFixed(1)}%</b></div>`}).join('');
+
+const lg=v=>Math.max(0,(Math.log10(v)-1)/(Math.log10(30000)-1)*100);
+$('cen').innerHTML=S.map(d=>`<div><span>${d[0]} req/s</span><p><span class="b c" style="width:${lg(d[5]).toFixed(1)}%"></span><small>client ${fmt(d[5])}</small><span class="b s" style="width:${lg(d[6]).toFixed(1)}%"></span><small>server ${fmt(d[6])}</small></p></div>`).join('');
+
+const CAP=5/0.04325,MISS=0.2076;
+function pred(){const l=+$('ld').value,a=+$('at').value,base=l*MISS,dem=base*a,mx=Math.max(dem,CAP)*1.1;
+ $('ldO').textContent=l+' req/s';$('atO').textContent=a+(a===1?' (no retries)':'');
+ $('dv').innerHTML=[['Misses arriving',base,''],['Demand with retries',dem,''],['Pool capacity',CAP,'cap']].map(([n,v,c])=>`<div class="${c}"><span>${n}</span><i style="width:${(v/mx*100).toFixed(1)}%"></i><b>${v.toFixed(0)} q/s</b></div>`).join('');
+ const ok=dem<CAP;$('verdict').textContent=ok?'Backlog drains: recovers':'Backlog never drains: stuck';
+ $('vtext').textContent=ok?`Demand of ${dem.toFixed(0)} queries/s is below the pool's ${CAP.toFixed(0)}, so the pool works through the backlog, misses start arriving in time again, and the loop breaks.`:`Demand of ${dem.toFixed(0)} queries/s is above the pool's ${CAP.toFixed(0)}. The backlog only grows, so misses keep timing out and keep being retried, even after the trigger is gone. Recovery needs the load cut to below ${(CAP/(MISS*a)).toFixed(0)} req/s, or fewer attempts per miss.`}
+['ld','at'].forEach(id=>$(id).addEventListener('input',pred));
+
+build();pred();
+const ro=new ResizeObserver(curve);ro.observe($('curve'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 1 percentiles</title>
+<meta name="claude:search" content="An interactive lecture on reading latency percentiles (p50, p90, p99) and the mean. A simulator draws the latency histogram of a cached service as load, miss ratio and database latency change, with a units table with a live conversion chain, a race-order strip, a two-stopwatch diagram and self-check questions. Like a university lecture handout with live figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0d2a1b);--mintink:light-dark(#0a0a0a,#b8f5d0);--bar:light-dark(#9a9a9a,#5e5e5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{max-width:68ch;margin:0 0 1em}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}html{scroll-padding-top:24px}
+small,.note{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{background:var(--mint);color:var(--mintink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:980px){.hgrid{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}}
+.kicker{font-size:15px;font-weight:600;margin-bottom:10px}
+.lead{font-size:18px}
+.ctl{display:grid;gap:14px;margin:18px 0}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-weight:600;font-size:15px}
+.ctl output{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.ctl input{grid-column:1/-1;width:100%;height:44px;accent-color:#0a0a0a}
+:root[data-theme=dark] .ctl input{accent-color:#b8f5d0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ctl input{accent-color:#b8f5d0}}
+.ctl input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin-bottom:14px}
+.figs div{background:var(--bg);color:var(--ink);padding:10px 12px}
+.figs b{display:block;font:700 clamp(22px,3vw,30px)/1.1 "Space Grotesk",sans-serif}
+.figs span{font-size:13px;color:var(--soft)}
+.plot{background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:12px 12px 6px;position:relative}
+#hist{width:100%;height:330px;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:4px;display:none;white-space:nowrap}
+</style>
+<header id="hero" class="band">
+<div class="wrap hgrid">
+<div>
+<div class="kicker">DDIA Chapter 2 · metastable-lab · Lecture 1 of 6</div>
+<h1>In your lab, p50 measures the cache and p99 measures the database</h1>
+<p class="lead">A percentile is a position in a sorted line of requests. Once you see the line, the p-numbers on every dashboard stop being abstract. Move the sliders: the figure is the system you are about to build in Session 2.</p>
+<div class="ctl">
+<label for="lam">Offered load <output id="lamO"></output><input id="lam" type="range" min="100" max="700" step="25" value="400"></label>
+<label for="miss">Cache miss ratio <output id="missO"></output><input id="miss" type="range" min="0.05" max="0.4" step="0.05" value="0.2"></label>
+<label for="db">Database query time <output id="dbO"></output><input id="db" type="range" min="10" max="80" step="5" value="40"></label>
+</div>
+<p class="note">Pool fixed at 5 connections. Capacity ≈ pool ÷ (query time × miss ratio) = <b id="capO"></b>.</p>
+</div>
+<div>
+<div class="figs" id="figs"></div>
+<div class="plot"><svg id="hist" role="img" aria-label="Histogram of simulated request latencies with p50, p90, p99 and mean marked"></svg><div class="tip" id="tip"></div></div>
+<p class="note" style="margin-top:8px">Simulated: 30 seconds of Poisson arrivals through a cache and a 5-connection database pool. Log scale on the latency axis. Not measured data.</p>
+</div>
+</div>
+</header>
+
+<style>
+nav.scroll{display:flex;gap:18px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#race">1 The race</a><a href="#humps">2 Two humps</a><a href="#load">3 Load stretches the tail</a><a href="#units">4 Units</a><a href="#watches">5 Two stopwatches</a><a href="#table">6 Your own table</a><a href="#rules">7 Rules</a><a href="#fanout">8 Fan-out</a><a href="#check">Check yourself</a></nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+#strip{width:100%;height:240px;display:block}
+.btn{min-height:44px;padding:0 18px;font:600 15px Inter,sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:6px;cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--ink);border:2px solid var(--ink);margin:14px 0}
+.duo div{background:var(--bg);padding:10px 12px}
+.duo b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif}
+</style>
+<section id="race" class="band"><div class="wrap two">
+<div>
+<h2>1. A percentile is a finishing position, not an average</h2>
+<p>Take 100 requests and line them up from fastest to slowest, like runners crossing a finish line. The <b>p50</b> is the 50th to finish: half are faster, half slower. That is the <b>median</b>. The <b>p90</b> is the 90th, and the <b>p99</b> is the 99th: only one request is slower.</p>
+<p>The <b>mean</b> is different in kind. It adds every finishing time and divides by 100, so it describes no runner. Press the button: three requests hit a 800 ms pause (a garbage-collection stall, say). The median barely moves. The mean jumps, because three runners dragged the total.</p>
+<div class="duo"><div><span class="note">Median (p50)</span><b id="medO"></b></div><div><span class="note">Mean</span><b id="meanO"></b></div></div>
+<button class="btn" id="gc" type="button" aria-pressed="false">Add three 800 ms pauses</button>
+</div>
+<div>
+<svg id="strip" role="img" aria-label="100 requests sorted by latency, positions 50 and 99 marked"></svg>
+<p class="note">100 requests drawn from the simulator at 300 req/s, 20% misses, 40 ms queries. Each bar is one request; height is its latency on a log scale.</p>
+</div>
+</div></section>
+
+<style>
+#humps{background:var(--ink);color:var(--bg)}
+#humps .note{color:light-dark(#b5b5b5,#555)}
+.zones{display:grid;grid-template-columns:4fr 1fr;gap:2px;margin:18px 0 10px;font-size:14px;font-weight:600}
+.zones div{padding:14px 12px;background:var(--bg);color:var(--ink)}
+.zones div:last-child{background:#b8f5d0;color:#0a0a0a}
+</style>
+<section id="humps" class="band"><div class="wrap">
+<h2>2. Your service has two populations, and the p-numbers fall into one or the other</h2>
+<p>Look at the histogram at the top. It has two humps. Hits answer from Valkey in about 0.25 ms. Misses pay the cache check, then wait for a free database connection, then run a 40 ms query. Nothing lands in between.</p>
+<p>With a 20% miss ratio, positions 1 to 80 in the line are hits and positions 81 to 100 are misses. So p50 is always a hit, and p90 and p99 are always misses. That is the headline of this lecture: <b>p50 tells you about the cache; p90 and p99 tell you about the database and its queue.</b> Change the miss ratio to 5% and p90 jumps back into the hit hump, while p99 stays a miss.</p>
+<div class="zones" aria-hidden="true"><div>Positions 1–80: cache hits · p50 lives here</div><div>81–100: misses · p90, p99</div></div>
+<p class="note">The mean sits in the empty valley between the humps: a latency that almost no request actually had.</p>
+</div></section>
+
+<style>
+.ltab{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.ltab th,.ltab td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
+.ltab th:first-child,.ltab td:first-child{text-align:left}
+.ltab tr.hot td{font-weight:700}
+.ltab td.bad{background:var(--mint);color:var(--mintink)}
+</style>
+<section id="load" class="band"><div class="wrap two">
+<div>
+<h2>3. Load stretches the tail long before it moves the median</h2>
+<p>Drag the load slider at the top towards 600 and watch the right hump. The left hump does not move: hits never touch the pool. The right hump slides right and spreads, because misses now arrive while all five connections are busy and have to queue.</p>
+<p>That is concept three from the lab, queueing, seen as a shape. Near capacity, waiting time grows much faster than load. Past capacity, the queue grows for as long as the overload lasts, and the tail runs into seconds.</p>
+<p>Notice which column breaks first in the table: p99, then p90, then goodput. p50 stays flat until the very end. A dashboard that only shows p50 says everything is fine right up to the outage.</p>
+</div>
+<div>
+<div class="scroll"><table class="ltab stack" id="ltab"><thead><tr><th>Load</th><th>p50</th><th>p90</th><th>p99</th><th>Within 250 ms</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Simulated with the miss ratio and query time currently set at the top. The highlighted row is the load the slider is on. Shaded cells are past the 250 ms client timeout.</p>
+</div>
+</div></section>
+
+<style>
+#units{background:var(--mint);color:var(--mintink)}
+#units table{border-collapse:collapse;width:100%;background:var(--bg);color:var(--ink);margin:14px 0 8px}
+#units th,#units td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#units th{font-weight:600;font-size:14px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:16px 0}
+.kinds div{background:var(--bg);color:var(--ink);padding:12px}
+.kinds b{display:block;font:700 22px/1.15 "Space Grotesk",sans-serif;margin-bottom:4px}
+.work{display:grid;gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:14px 0}
+.work div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.6fr);gap:12px;background:var(--bg);color:var(--ink);padding:10px 12px;font-size:15px}
+.work div b{font-family:"Space Grotesk",sans-serif}
+@media(max-width:600px){.work div{grid-template-columns:minmax(0,1fr)}}
+.chain{display:grid;gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:14px 0;font-variant-numeric:tabular-nums}
+.chain div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:baseline;background:var(--bg);color:var(--ink);padding:10px 12px}
+.chain b{font:700 22px/1.1 "Space Grotesk",sans-serif;text-align:right}
+.chain span small{display:block}
+.dim{font-family:"Space Grotesk",sans-serif;font-size:17px;background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:14px 16px;margin:12px 0;overflow-x:auto}
+.dim div{white-space:nowrap;line-height:1.9}
+</style>
+<section id="units" class="band"><div class="wrap">
+<h2>4. Every number has a unit, and the unit tells you what the number can mean</h2>
+<p>The habit from physics carries over exactly: before you trust a number, ask what it is measured in. Every figure on your dashboard is one of four kinds of quantity. Mixing them up is the most common way to misread a dashboard.</p>
+<div class="kinds">
+<div><b>Time</b>seconds, usually ms. How long one request took. Latency percentiles and the mean.</div>
+<div><b>Rate</b>work ÷ time. How many per second. Offered load, goodput, throughput.</div>
+<div><b>Ratio</b>no unit, 0 to 1 or a multiplier. Miss ratio, amplification, utilization.</div>
+<div><b>Count</b>a number of things right now. In-flight requests, pool size, queue length.</div>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Quantity</th><th>Kind</th><th>Unit</th><th>In your lab</th></tr></thead><tbody>
+<tr><td>p50, p90, p99, mean latency</td><td>Time</td><td>ms</td><td>client p99 2.33 ms at step 13</td></tr>
+<tr><td>Offered load</td><td>Rate</td><td>requests/s sent</td><td>2,000 req/s at step 13</td></tr>
+<tr><td>Goodput</td><td>Rate</td><td>requests/s answered 2xx within the deadline</td><td>equal to offered load in every baseline-v1 step</td></tr>
+<tr><td>Database throughput</td><td>Rate</td><td>queries/s</td><td>offered load × miss ratio</td></tr>
+<tr><td>Attempts</td><td>Rate</td><td>attempts/s</td><td>offered load × amplification</td></tr>
+<tr><td>Capacity</td><td>Rate</td><td>requests/s</td><td>the highest goodput at which the latency goal still holds</td></tr>
+<tr><td>Hit ratio, miss ratio</td><td>Ratio</td><td>queries per request</td><td>0.98 / 0.02 at step 13</td></tr>
+<tr><td>Amplification</td><td>Ratio</td><td>attempts per original request</td><td>1.00 with retries off</td></tr>
+<tr><td>Utilization</td><td>Ratio</td><td>busy time ÷ available time</td><td>CPU 0.26 of 2 cores ≈ 0.13</td></tr>
+<tr><td>In-flight requests</td><td>Count</td><td>requests</td><td>peaked near 4 in baseline-v1</td></tr>
+<tr><td>Pool size</td><td>Count</td><td>connections</td><td>10 now, 5 in Session 2</td></tr>
+</tbody></table></div>
+
+<h3 style="margin-top:28px">Throughput is work ÷ time, and you choose what counts as work</h3>
+<p>There is no single unit of throughput. The time part is almost always seconds; the work part depends on what the system does. The rule: count work in the unit the scarce resource handles, because that is the number that hits a ceiling.</p>
+<div class="work">
+<div><b>Web service</b><span>requests/s</span><span>one HTTP call in, one answer out</span></div>
+<div><b>Database</b><span>queries/s or transactions/s</span><span>what each connection executes</span></div>
+<div><b>Kafka</b><span>messages/s and MB/s</span><span>brokers run out of bytes, consumers of messages</span></div>
+<div><b>Network or disk</b><span>bytes/s</span><span>the wire and the platter move bytes, not requests</span></div>
+<div><b>Payments</b><span>transactions/s</span><span>one transfer may be many queries</span></div>
+<div><b>DDIA timelines</b><span>posts/s and timeline writes/s</span><span>5,800 posts/s × 200 followers ≈ 1.2 million writes/s</span></div>
+</div>
+
+<h3 style="margin-top:28px">Conversion factors connect the units, and the factors are your design</h3>
+<p>One system often needs two units of work at once. In your lab, requests reach the service and queries reach the database. The miss ratio converts one into the other, exactly as the fan-out factor converts posts into timeline writes. This chain follows the sliders at the top.</p>
+<div class="chain" id="chain"></div>
+
+<h3 style="margin-top:28px">Check any formula by its units</h3>
+<p>If the units on both sides don't match, the formula is wrong, whatever the numbers say. Both formulas from the lab pass.</p>
+<div class="dim">
+<div>capacity = pool ÷ (query time × miss ratio)</div>
+<div>= connections ÷ (seconds per query, per connection × queries per request)</div>
+<div>= requests per second ✓</div>
+</div>
+<div class="dim">
+<div>Little's Law: L = λ × W</div>
+<div>requests in flight = requests per second × seconds each spends inside</div>
+<div>requests = requests ✓</div>
+</div>
+<p>Little's Law uses the <b>mean</b> time, not a percentile. That is the one place where the mean is exactly the right number: it measures total work, which is why rule three below calls it cost, not experience.</p>
+</div></section>
+
+<style>
+#watches{border-top:1px solid var(--line)}
+.path{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:2px;background:var(--line);border:2px solid var(--line);margin:18px 0 0}
+.path div{background:var(--bg);padding:12px 10px;font-size:14px}
+.path div b{display:block;font-size:15px}
+.path div.in{background:var(--mint);color:var(--mintink)}
+.span{display:grid;gap:8px;margin-top:10px;font-size:14px;font-weight:600}
+.span div{padding:10px 12px;border:2px solid var(--ink)}
+.span div.srv{background:var(--mint);color:var(--mintink);border-color:var(--mintink)}
+</style>
+<section id="watches" class="band"><div class="wrap">
+<h2>5. Server and client hold two different stopwatches</h2>
+<p>The service starts its stopwatch when the handler begins. k6 starts its stopwatch when it sends the request. Everything before the handler, the network, the accept queue and the Go scheduler, is invisible to the server and visible to the client. The shaded steps are the ones the server times.</p>
+<div class="path"><div><b>k6 sends</b>client clock starts</div><div><b>Network</b>Docker bridge</div><div><b>Accept queue</b>waiting for a goroutine</div><div class="in"><b>Handler starts</b>server clock starts</div><div class="in"><b>Valkey lookup</b>hit ends here</div><div class="in"><b>Pool wait</b>misses only</div><div class="in"><b>Postgres query</b>40 ms in Session 2</div><div><b>Response back</b>client clock stops</div></div>
+<div class="span"><div>Client latency: the whole row</div><div class="srv">Server latency: the shaded part only</div></div>
+<p style="margin-top:18px">Under light load the gap is tiny: in baseline-v1 it was about 0.1 ms at p50. Under overload it becomes the story, because requests pile up before the handler, where the server cannot see them. That is why goodput is counted at the client.</p>
+</div></section>
+
+<style>
+#table{background:var(--mint);color:var(--mintink)}
+.row5{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:16px 0}
+.row5 div{background:var(--bg);color:var(--ink);padding:12px}
+.row5 b{display:block;font:700 30px/1.1 "Space Grotesk",sans-serif}
+</style>
+<section id="table" class="band"><div class="wrap">
+<h2>6. Reading step 13 of your own sweep</h2>
+<p>baseline-v1, step 13: 2,000 requests per second, measured over 45 seconds. That is about 90,000 requests in the line.</p>
+<div class="row5">
+<div><span class="note">Client p50</span><b>0.21 ms</b>the 45,000th request</div>
+<div><span class="note">Client p99</span><b>2.33 ms</b>the 89,100th request; about 900 were slower</div>
+<div><span class="note">Server p99</span><b>1.05 ms</b>same requests, shorter stopwatch</div>
+<div><span class="note">Hit ratio</span><b>0.98</b>so p99 is a miss, but the query is sub-millisecond</div>
+</div>
+<p>Why is the whole row so small? The miss ratio is 2%, so p99 does land in the miss hump, but the local database answers in well under a millisecond, so that hump sits almost on top of the hit hump. There is no visible tail because the database is too fast. Session 2 adds a 40 ms query, caps the cache so the miss ratio sits near 20%, and gives you the two humps from the top of this page.</p>
+</div></section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px;margin-top:10px}
+.rules h3{margin-bottom:.4em}
+</style>
+<section id="rules" class="band"><div class="wrap">
+<h2>7. Three rules for reading any latency dashboard</h2>
+<div class="rules">
+<div><h3>Never average percentiles</h3><p>Two hosts with p99 of 10 ms and 200 ms do not have a combined p99 of 105 ms. The true p99 depends on how many requests each host served. Merge the histograms, then take the quantile. Your dashboard does this with <code>histogram_quantile</code> over native histograms.</p></div>
+<div><h3>A percentile needs enough requests</h3><p>p99 of 100 requests is one request. p99 of 50 requests does not exist. At low traffic, or in a short window, p99 jumps around for no reason. That is the noise you saw at step 11 in Session 1.</p></div>
+<div><h3>Read the mean as cost, not experience</h3><p>The mean is useful for capacity: total work ÷ requests. It is useless for describing what a user felt, because in a two-hump service almost nobody gets the mean.</p></div>
+</div>
+</div></section>
+
+<style>
+#fanout{border-top:1px solid var(--line)}
+.bars{display:grid;gap:8px;margin:16px 0;max-width:760px}
+.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;align-items:center;gap:10px;font-size:15px}
+.bars i{display:block;height:22px;background:var(--ink);border-radius:0 4px 4px 0}
+.bars span:last-child{font-weight:700;text-align:right}
+</style>
+<section id="fanout" class="band"><div class="wrap">
+<h2>8. Why the tail matters more than its 1% suggests</h2>
+<p>Recall the exercise from the start of the chapter: a page that waits for 50 backend calls in parallel is only fast if all 50 are fast. If each call is slower than its p99 1% of the time, the share of slow pages is 1 − 0.99<sup>N</sup>.</p>
+<div class="bars" id="bars"></div>
+<p>This is Dean and Barroso's point in "The Tail at Scale": one service's p99 becomes the common case for the user once requests fan out. Your lab has no fan-out, so here p99 really is 1 in 100. Keep that in mind before generalising its results.</p>
+</div></section>
+
+<style>
+#check{background:var(--ink);color:var(--bg)}
+details{border-top:1px solid light-dark(#3a3a3a,#cfcfcf);padding:14px 0;max-width:76ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+details p{margin:10px 0 0}
+</style>
+<section id="check" class="band"><div class="wrap">
+<h2>Check yourself before Session 2</h2>
+<p>Answer each one, then use the sliders at the top to test it. Open an answer only after you have committed to yours.</p>
+<details><summary>1. With 20% misses and 40 ms queries, at 500 req/s, which latency hump does p90 fall in, and roughly what value will it show?</summary><p>The miss hump, because only positions 81 to 100 are misses and p90 is position 90. Its value is the query time plus some pool wait: about 50 ms, already above the 40 ms query because misses start to queue. Set load to 500 and read the figure.</p></details>
+<details><summary>2. At 650 req/s, p50 is still about 0.25 ms, yet the share answered within 250 ms drops. How can both be true?</summary><p>p50 is a hit, and hits never touch the pool, so it stays fast. Capacity is about 625 req/s, so above that the misses queue without limit. After a few seconds their wait passes 250 ms, and almost every miss counts against goodput: about 80% are answered in time, which is roughly the hits alone. The median hides an overload that hits 20% of users.</p></details>
+<details><summary>3. Your sweep table says client p99 2.33 ms and server p99 1.05 ms. Can you say the "time outside the handler" at p99 is 1.28 ms?</summary><p>Not exactly. A difference of two percentiles is not the percentile of the per-request difference: the 99th-slowest request on the client is not necessarily the 99th-slowest on the server. It is a fair signal of trend, not an exact measurement. Session 1b's report said the same.</p></details>
+<details><summary>4. If you set the miss ratio to 5%, what happens to the capacity, and to p99 at 600 req/s?</summary><p>Capacity is 5 ÷ (0.04 × 0.05) = 2,500 req/s, so 600 req/s is light load. p99 is still a miss (position 99 is past 95), so it shows roughly 45 to 50 ms, close to the bare query time, because there is almost no queue. The cache's size, not the database, now decides how much load reaches the knee.</p></details>
+<p class="note" style="margin-top:20px">Next lecture: offered load and goodput, read on the same simulator with retries turned on.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function sim(lam,miss,db,T=30,pool=5){const r=rng(42),free=new Array(pool).fill(0),out=[];let t=0;
+ for(;;){t+=-Math.log(1-r())/lam;if(t>T)break;const hit=0.25*Math.exp(0.35*gauss(r));
+  if(r()<miss){let i=0;for(let k=1;k<pool;k++)if(free[k]<free[i])i=k;const st=Math.max(t,free[i]);free[i]=st+db/1000*Math.exp(0.25*gauss(r));out.push(hit+(free[i]-t)*1000)}else out.push(hit)}
+ return out.sort((a,b)=>a-b)}
+const q=(a,p)=>a[Math.min(a.length-1,Math.max(0,Math.ceil(p*a.length)-1))];
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const fmt=ms=>ms>=1000?(ms/1000).toFixed(1)+' s':ms>=10?Math.round(ms)+' ms':ms>=1?ms.toFixed(1)+' ms':ms.toFixed(2)+' ms';
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+const NS='http://www.w3.org/2000/svg';
+const lo=Math.log10(0.05),hi=4,NB=64;
+let cur=null;
+
+function figs(a){const items=[['p50',q(a,.5)],['p90',q(a,.9)],['p99',q(a,.99)],['Mean',mean(a)]];
+ const g=a.filter(x=>x<=250).length/a.length;
+ $('figs').innerHTML=items.map(([k,v])=>`<div><b>${fmt(v)}</b><span>${k}</span></div>`).join('')+`<div><b>${(g*100).toFixed(1)}%</b><span>within 250 ms</span></div>`}
+
+function hist(){const svg=$('hist'),a=cur;if(!a)return;const W=svg.clientWidth,H=svg.clientHeight,L=40,R=10,T=58,B=28,pw=W-L-R,ph=H-T-B;
+ const bins=new Array(NB).fill(0);for(const x of a){let i=Math.floor((Math.log10(Math.max(x,0.05))-lo)/(hi-lo)*NB);bins[Math.min(NB-1,Math.max(0,i))]++}
+ const sh=bins.map(c=>c/a.length*100),mx=Math.max(...sh),X=v=>L+(Math.log10(Math.max(v,0.05))-lo)/(hi-lo)*pw,bw=pw/NB;
+ let s='';
+ for(const [v,t] of [[0.1,'0.1 ms'],[1,'1 ms'],[10,'10 ms'],[100,'100 ms'],[1000,'1 s'],[10000,'10 s']]){const x=X(v);s+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${T+ph}" stroke="var(--line)"/><text x="${x}" y="${H-8}" font-size="12" fill="var(--soft)" text-anchor="middle">${t}</text>`}
+ s+=`<text x="${L-6}" y="${T+8}" font-size="12" fill="var(--soft)" text-anchor="end">${mx.toFixed(0)}%</text><text x="${L-6}" y="${T+ph}" font-size="12" fill="var(--soft)" text-anchor="end">0</text>`;
+ sh.forEach((v,i)=>{if(!v)return;const h=Math.max(1,v/mx*ph);s+=`<rect x="${L+i*bw+1}" y="${T+ph-h}" width="${Math.max(1,bw-2)}" height="${h}" rx="2" fill="var(--bar)"/>`});
+ s+=`<line x1="${L}" x2="${L+pw}" y1="${T+ph}" y2="${T+ph}" stroke="var(--ink)"/>`;
+ const tx=X(250);s+=`<line x1="${tx}" x2="${tx}" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-dasharray="2 4"/><text x="${tx+4}" y="${T+ph-6}" font-size="12" fill="var(--ink)">timeout 250 ms</text>`;
+ const marks=[['p50',q(a,.5),0],['mean',mean(a),1],['p90',q(a,.9),2],['p99',q(a,.99),0]];
+ let rows=[];marks.sort((m,n)=>m[1]-n[1]).forEach(([k,v])=>{const x=X(v);let row=0;while(rows.some(r=>r.row===row&&Math.abs(r.x-x)<92))row++;rows.push({x,row});
+  const y=14+row*18,dash=k==='mean'?' stroke-dasharray="5 4"':'';const anc=x>W-90?'end':'start';
+  s+=`<line x1="${x}" x2="${x}" y1="${y+4}" y2="${T+ph}" stroke="var(--ink)" stroke-width="2"${dash}/><text x="${anc==='end'?x-4:x+4}" y="${y}" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="${anc}">${k} ${fmt(v)}</text>`});
+ svg.innerHTML=s;svg._bins=sh;svg._g={L,pw,bw}}
+
+function strip(){const svg=$('strip'),W=svg.clientWidth,H=svg.clientHeight,L=8,R=8,T=26,B=8,ph=H-T-B,bw=(W-L-R)/100,a=race(),y=v=>T+ph-(Math.log10(v)-lo)/(3.3-lo)*ph;
+ let s='';a.forEach((v,i)=>{const k=i===49||i===98;const top=Math.max(T,y(v));s+=`<rect x="${L+i*bw+.5}" y="${top}" width="${Math.max(1,bw-1)}" height="${T+ph-top}" fill="${k?'var(--ink)':'var(--bar)'}"/>`});
+ const m=mean(a),my=Math.max(T,y(m));s+=`<line x1="${L}" x2="${W-R}" y1="${my}" y2="${my}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${L+2}" y="${my-5}" font-size="12" fill="var(--ink)">mean ${fmt(m)}</text>`;
+ const x50=L+49.5*bw,x99=L+98.5*bw;s+=`<text x="${x50}" y="14" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="middle">50th · ${fmt(a[49])}</text><text x="${x99}" y="14" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">99th · ${fmt(a[98])}</text>`;
+ svg.innerHTML=s;$('medO').textContent=fmt((a[49]+a[50])/2);$('meanO').textContent=fmt(m)}
+
+const base=(()=>{const all=sim(300,0.2,40),r=rng(7),pick=[];for(let i=0;i<100;i++)pick.push(all[Math.floor(r()*all.length)]);return pick.sort((x,y)=>x-y)})();
+let gc=false;
+function race(){if(!gc)return base;const a=base.slice();[10,30,60].forEach(i=>a[i]=800);return a.sort((x,y)=>x-y)}
+$('gc').addEventListener('click',e=>{gc=!gc;e.currentTarget.setAttribute('aria-pressed',gc);e.currentTarget.textContent=gc?'Remove the pauses':'Add three 800 ms pauses';strip()});
+
+const loads=[200,400,500,550,600,650,700];
+function table(){const m=+$('miss').value,d=+$('db').value,l=+$('lam').value;
+ $('ltab').tBodies[0].innerHTML=loads.map(L=>{const a=sim(L,m,d),c=v=>`<td${v>250?' class="bad"':''}>${fmt(v)}</td>`;
+  return `<tr${L===l?' class="hot"':''}><td>${L} req/s</td>${c(q(a,.5))}${c(q(a,.9))}${c(q(a,.99))}<td>${(a.filter(x=>x<=250).length/a.length*100).toFixed(1)}%</td></tr>`}).join('')}
+
+function chain(){const l=+$('lam').value,m=+$('miss').value,d=+$('db').value,qps=l*m,per=1000/d,cap=5*per,rho=qps/cap,W=cur?mean(cur):0;
+ const rows=[['Offered load λ','set by the slider',l.toFixed(0),'requests/s'],['× miss ratio','queries per request',m.toFixed(2),'queries/request'],['= database throughput','what reaches the pool',qps.toFixed(0),'queries/s'],
+  ['One connection serves','1 ÷ query time',per.toFixed(0),'queries/s'],['× 5 connections','database capacity',cap.toFixed(0),'queries/s'],['Pool utilization ρ','database throughput ÷ capacity',rho.toFixed(2),'no unit'+(rho>=1?' · overloaded':'')],
+  ['Service capacity','database capacity ÷ miss ratio',(cap/m).toFixed(0),'requests/s'],['In flight, Little L','λ × mean latency ('+fmt(W)+')',(l*W/1000).toFixed(1),'requests']];
+ $('chain').innerHTML=rows.map(([a,b,v,u])=>`<div><span>${a}<small class="note">${b}</small></span><b>${v} <small style="font:500 14px Inter,sans-serif">${u}</small></b></div>`).join('')}
+function run(){const l=+$('lam').value,m=+$('miss').value,d=+$('db').value;
+ $('lamO').textContent=l+' req/s';$('missO').textContent=Math.round(m*100)+'%';$('dbO').textContent=d+' ms';
+ $('capO').textContent=Math.round(5/(d/1000*m))+' req/s';cur=sim(l,m,d);figs(cur);hist();chain()}
+['lam','miss','db'].forEach(id=>{$(id).addEventListener('input',run);$(id).addEventListener('change',table)});
+
+const tip=$('tip');
+$('hist').addEventListener('pointermove',e=>{const svg=$('hist'),g=svg._g;if(!g)return;const rc=svg.getBoundingClientRect(),x=e.clientX-rc.left,i=Math.floor((x-g.L)/g.bw);
+ if(i<0||i>=NB||!svg._bins[i]){tip.style.display='none';return}const a=10**(lo+i/NB*(hi-lo)),b=10**(lo+(i+1)/NB*(hi-lo));
+ tip.textContent=`${fmt(a)} – ${fmt(b)}: ${svg._bins[i].toFixed(2)}% of requests`;tip.style.display='block';tip.style.left=Math.min(x+24,rc.width-tip.offsetWidth)+'px';tip.style.top=(e.clientY-rc.top-10)+'px'});
+$('hist').addEventListener('pointerleave',()=>tip.style.display='none');
+
+$('bars').innerHTML=[1,5,10,50,100].map(n=>{const p=1-0.99**n;return `<div><span>${n} call${n>1?'s':''}</span><i style="width:${(p*100).toFixed(1)}%"></i><span>${(p*100).toFixed(0)}%</span></div>`}).join('');
+
+run();table();strip();
+const ro=new ResizeObserver(()=>{hist();strip()});ro.observe($('hist'));ro.observe($('strip'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 4 the fixes</title>
+<meta name="claude:search" content="An interactive lecture comparing three mitigations for a metastable failure, measured in four load-test runs: deadline propagation, a retry budget with backoff and jitter, load shedding at a bounded database queue, and all three combined. A chart of cache hit ratio recovering after a flush, followed by a six-run scoreboard, a Little's Law sizing check, a who-pays table and self-check questions. Like a university lecture handout with live figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0d2a1b);--mintink:light-dark(#0a0a0a,#b8f5d0);--bar:light-dark(#9a9a9a,#5e5e5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{max-width:68ch;margin:0 0 1em}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}html{scroll-padding-top:24px}
+small,.note{font-size:13px;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+.eq{border:2px solid var(--ink);background:var(--mint);color:var(--mintink);padding:16px 18px;margin:16px 0;font:500 16px/1.7 "Space Grotesk",sans-serif;overflow-x:auto}.eq div{white-space:nowrap}.eq .big{font-size:clamp(20px,2.6vw,28px);font-weight:700;line-height:1.3}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:4px;display:none;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{background:var(--mint);color:var(--mintink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:980px){.hgrid{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}}
+.kicker{font-size:15px;font-weight:600;margin-bottom:10px}
+.lead{font-size:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.seg button{min-height:44px;padding:0 14px;font:600 15px Inter,sans-serif;border:2px solid var(--mintink);background:transparent;color:var(--mintink);border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--mintink);color:var(--mint)}
+.seg button:focus-visible{outline:2px solid var(--mintink);outline-offset:3px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin-bottom:14px}
+.figs div{background:var(--bg);color:var(--ink);padding:10px 12px}
+.figs b{display:block;font:700 clamp(22px,3vw,30px)/1.1 "Space Grotesk",sans-serif}
+.figs span{font-size:13px;color:var(--soft)}
+.plot{background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:12px 12px 6px;position:relative}
+#hr{width:100%;height:340px;display:block}
+</style>
+<header id="hero" class="band">
+<div class="wrap hgrid">
+<div>
+<div class="kicker">DDIA Chapter 2 · metastable-lab · Lecture 4 of 6</div>
+<h1>Load shedding recovered in 30 s, faster than turning retries off entirely</h1>
+<p class="lead">Session 4 ran the failing case from Session 3 four more times, each with one fix switched on. Recovery after a cache flush is the cache refilling, so the race between the fixes is a race in hit ratio. Pick a run to bring its curve forward.</p>
+<div class="seg" id="pick"><button type="button" data-v="shed" aria-pressed="true">Load shedding</button><button type="button" data-v="all" aria-pressed="false">All three</button><button type="button" data-v="dead" aria-pressed="false">Deadline propagation</button><button type="button" data-v="retry" aria-pressed="false">Retry budget + backoff</button></div>
+<p class="note">All runs: 400 req/s, 3 attempts, cache flushed at 0 s. Hit ratio per 15 s row from each run's time series.</p>
+</div>
+<div>
+<div class="figs" id="figs"></div>
+<div class="plot"><svg id="hr" role="img" aria-label="Cache hit ratio during phase C for the four fix runs"></svg><div class="tip" id="tip"></div></div>
+<p class="note" style="margin-top:8px">Measured to the last listed row; after that the report gives a range (for example 0.78–0.80), drawn flat at its middle and dashed.</p>
+</div>
+</div>
+</header>
+
+<style>
+nav.scroll{display:flex;gap:18px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#score">1 Scoreboard</a><a href="#pred">2 Your predictions</a><a href="#shed">3 Why shedding won</a><a href="#dead">4 Deadline's price</a><a href="#retry">5 Why the budget failed</a><a href="#all">6 All three</a><a href="#cost">7 Who pays</a><a href="#units">8 Units</a><a href="#check">Check yourself</a></nav>
+
+<style>
+.board{display:grid;gap:22px;margin:16px 0}
+.board h3{margin-bottom:8px}
+.rws{display:grid;gap:6px}
+.rws div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.rws i{display:block;height:20px;background:var(--ink);border-radius:0 4px 4px 0}
+.rws div.f i{background:var(--mint);outline:2px solid var(--mintink);outline-offset:-2px}
+.rws div.n i{background:repeating-linear-gradient(135deg,var(--ink) 0 4px,var(--bg) 4px 8px)}
+.rws b{text-align:right}
+@media(max-width:600px){.rws div{grid-template-columns:minmax(0,1fr) 6em}.rws div i{grid-column:1/-1;grid-row:2}}
+.b3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+</style>
+<section id="score" class="band"><div class="wrap">
+<h2>1. Six runs, one trigger: shedding and the full set recovered fastest</h2>
+<p>Same phase script, same 1 ms flush at the start of phase C, same 3 attempts per request except in the control. Shorter bars are better in all three charts. The last two use a log scale because the failing run is about a thousand times worse.</p>
+<div class="b3">
+<div><h3>Recovery in phase C</h3><div class="rws" id="b1"></div><p class="note">Seconds until goodput ÷ offered first reached 0.99, to the nearest 15 s row. Striped: never during C.</p></div>
+<div><h3>Peak requests in flight</h3><div class="rws" id="b2"></div><p class="note">Log scale. Whole run plus drain.</p></div>
+<div><h3>Late completions</h3><div class="rws" id="b3"></div><p class="note">Log scale. Work finished after its client gave up, whole run plus drain.</p></div>
+</div>
+</div></section>
+
+<style>
+#pred{background:var(--ink);color:var(--bg)}
+#pred .note{color:light-dark(#b5b5b5,#555)}
+.pv{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px;background:var(--bg);border:2px solid var(--bg);margin:16px 0}
+.pv div{background:var(--ink);padding:16px}
+.pv b{display:block;font:700 22px/1.2 "Space Grotesk",sans-serif;margin-bottom:6px}
+.tag{display:inline-block;background:#b8f5d0;color:#0a0a0a;font-weight:700;font-size:14px;padding:2px 8px;border-radius:4px;margin-bottom:8px}
+</style>
+<section id="pred" class="band"><div class="wrap">
+<h2>2. Both of your predictions held, one of them for a different reason</h2>
+<div class="pv">
+<div><span class="tag">Correct</span><b>Deadline propagation works on its own</b>It recovered in 105 s and stayed at 1.00 through D and E. What you didn't predict: it was the slowest of the three that worked, 15 s slower than having no retries at all. Section 4 explains why.</div>
+<div><span class="tag">Correct verdict</span><b>Retry budget with backoff doesn't work on its own</b>It never recovered during C and only got out when the load was cut to 280. Your reasoning was that jitter picks which requests get retried; jitter actually spreads out when retries happen. The real reason is in section 5: the budget cut retries but left the queue unbounded.</div>
+</div>
+<p>A right verdict on wrong reasoning is worth keeping track of. Next time the system is different, the reasoning is what transfers, not the verdict.</p>
+</div></section>
+
+<style>
+.lit{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;background:var(--line);border:2px solid var(--line);margin:14px 0;font-variant-numeric:tabular-nums}
+.lit div{background:var(--bg);padding:12px}
+.lit b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif}
+.hyp{border-left:4px solid var(--ink);padding:4px 0 4px 14px;margin:14px 0}
+</style>
+<section id="shed" class="band"><div class="wrap two">
+<div>
+<h2>3. Shedding won because every miss it accepted arrived in time</h2>
+<p>Shedding capped the queue in front of the pool at 23 waiting requests. Little's Law turns that cap into a time: 23 waiting ÷ 116 served per second ≈ 0.2 s. So a miss that got into the queue was guaranteed to be answered within the client's 250 ms. Misses beyond the cap got an instant 503 instead of a long wait.</p>
+<p>Every accepted miss therefore did two useful things: it answered a client in time, and it wrote its key into the cache. The cache refilled from useful work only, and it reached 0.80 by 75 s.</p>
+<div class="hyp"><b>Why faster than the control's 90 s, which had no retries at all?</b> The control had no cap, so its queue grew to about 1,000. A hypothesis the data suggest but do not prove: with a long queue, many waiting misses are for the same few hot keys, so the pool spends capacity fetching the same key several times. A short queue holds fewer duplicates, so each query fills a different key. Counting distinct keys per second would test it.</div>
+</div>
+<div>
+<div class="eq"><div class="big">MAX_DB_WAITERS = pool throughput × wait budget</div><div>requests = requests/s × s ✓</div><div>116/s × (0.25 s − 0.045 s) ≈ 23</div><div>max wait ≈ 23 ÷ 116 ≈ 0.2 s, inside the 250 ms timeout</div></div>
+<div class="lit"><div><span class="note">Peak in flight</span><b>29</b>23 waiting + 5 running + a hit or so</div><div><span class="note">Shed in phase C</span><b>1,864</b>instant 503s, mostly in the first 15 s</div><div><span class="note">Late completions</span><b>49</b>against 7,698 for the control</div></div>
+<p class="note">One 15 s row late in C dipped below 0.99 again, with 8 sheds/s. A bounded queue sheds at the edge of capacity even after recovery, so its cap is also a small, permanent cost.</p>
+</div>
+</div></section>
+
+<style>
+#dead{background:var(--mint);color:var(--mintink)}
+.dk{display:grid;gap:6px;margin:16px 0;background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:14px}
+.dk div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.dk i{display:block;height:18px;background:var(--ink);border-radius:0 4px 4px 0}
+.dk b{text-align:right}
+</style>
+<section id="dead" class="band"><div class="wrap two">
+<div>
+<h2>4. Deadline propagation paid the price Lecture 2 warned about</h2>
+<p>Deadline propagation drops a request whose client has already given up. That removed the backlog: peak in flight was 142 instead of 66,885, and the drain took 1 s instead of 694.</p>
+<p>But a dropped miss never runs its query, so it never writes its key into the cache. In Session 3 the late completions were useless to clients but still refilled the cache. Deadline propagation removed both the waste and that side effect. Its hit ratio started lowest of all, 0.38 after 15 s against 0.51 for shedding, and took until 105 s to reach 0.80.</p>
+<p>Lecture 2, section 4 predicted this trade-off from the cache's behaviour past the knee. Here it is measured: correct and safe, but slower than shedding, because shedding decides early (before the wait) while deadline propagation decides late (after the wait has already been spent).</p>
+</div>
+<div>
+<h3>Expired requests dropped per second in C</h3>
+<div class="dk" id="dk"></div>
+<p class="note">Per 15 s row, row end in seconds. Zero from 105 s, the moment it recovered.</p>
+</div>
+</div></section>
+
+<style>
+#retry{border-top:1px solid var(--line)}
+</style>
+<section id="retry" class="band"><div class="wrap two">
+<div>
+<h2>5. The retry budget cut amplification but left the queue unbounded</h2>
+<p>The budget denied about 28,000 retries in phase C, and backoff spread out the ones it allowed. Amplification fell. But nothing limited the queue, so it still reached about 3,000 in flight, and a queue that long still holds waits past 250 ms. The hit ratio stalled at 0.72–0.74 instead of returning to 0.80.</p>
+<p>At that hit ratio the system sat on a knife edge. Misses alone were about 400 × 0.27 ≈ 108 queries/s, the budget allowed up to 10% more as retries, and the pool serves about 116. Demand close to capacity means the queue neither grows fast nor drains; that is consistent with C staying stuck at 0.79, though the report doesn't give attempts per second to check it exactly.</p>
+<p>Cutting the load to 280 in phase D tipped it back: 90 s later goodput reached 0.99. Compare Session 3, where the same cut did nothing. So the budget didn't stop the failure, but it lowered the load needed to escape it from below 150 to 280.</p>
+</div>
+<div>
+<div class="eq"><div class="big">demand ≈ offered × miss ratio × (1 + allowed retry share)</div><div>queries/s = requests/s × misses per request × attempts per request ✓</div><div>400 × 0.27 × 1.1 ≈ 119 against 116: right at capacity</div></div>
+<p class="note">An estimate, not a measurement: the 10% is the budget's ceiling and the miss ratio is from the stalled hit ratio.</p>
+</div>
+</div></section>
+
+<style>
+#all{background:var(--ink);color:var(--bg)}
+#all .note{color:light-dark(#b5b5b5,#555)}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;background:var(--bg);border:2px solid var(--bg);margin:16px 0;font-variant-numeric:tabular-nums}
+.vs div{background:var(--ink);padding:14px}
+.vs b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif}
+</style>
+<section id="all" class="band"><div class="wrap">
+<h2>6. All three together recovered no faster than shedding alone, but more quietly</h2>
+<p>fix-all also recovered in 30 s with a peak of 29 in flight. Once the queue was bounded, the other two fixes had little left to do: no request expired, because no accepted request waited long enough. Where they did help is on the client side. With backoff and a budget, fewer 503s turned into immediate retries, so the server had to shed less.</p>
+<div class="vs"><div><span class="note">Shed in C</span><b>1,864 → 1,198</b>shedding alone → all three</div><div><span class="note">Shed/s, first 15 s</span><b>116 → 77</b>fewer retries of rejected requests</div><div><span class="note">Retries denied in C</span><b>774</b>against 27,929 with the budget alone: little left to deny</div></div>
+<p>That is the case for defence in depth. The fix that cuts the loop does the main work; the others reduce what it has to absorb and cover the cases it misses, such as a request that was accepted and then slowed by something other than the queue.</p>
+</div></section>
+
+<style>
+#cost table{border-collapse:collapse;width:100%;margin:14px 0}
+#cost th,#cost td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+<section id="cost" class="band"><div class="wrap">
+<h2>7. Every fix moves the cost to someone else</h2>
+<p>None of these is free. Each one decides who pays when the system can't serve everyone. This is the trade-off section of each ADR.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Fix</th><th>Who pays</th><th>How</th><th>Measured here</th></tr></thead><tbody>
+<tr><td>Load shedding</td><td>The rejected client</td><td>A fast 503 instead of a slow maybe; plus a small rejection rate near capacity even when healthy</td><td>1,864 rejected in C; one late dip with 8/s shed</td></tr>
+<tr><td>Deadline propagation</td><td>Everyone, briefly</td><td>Dropped misses don't refill the cache, so recovery is slower for all users</td><td>105 s to recover against 30 s for shedding</td></tr>
+<tr><td>Retry budget + backoff</td><td>The individual client</td><td>A request that would have succeeded on an immediate retry now waits or fails</td><td>27,929 retries denied in C</td></tr>
+<tr><td>No fix (Session 3)</td><td>The database and its operator</td><td>Minutes of work for no one, a backlog that outlives the clients</td><td>141,778 late completions, 694 s drain</td></tr>
+</tbody></table></div>
+</div></section>
+
+<style>
+#units table{border-collapse:collapse;width:100%;margin:14px 0}
+#units th,#units td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#units{border-top:1px solid var(--line)}
+</style>
+<section id="units" class="band"><div class="wrap">
+<h2>8. Units: the quantities the fixes added</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Quantity</th><th>Unit</th><th>Means</th><th>Example</th></tr></thead><tbody>
+<tr><td>MAX_DB_WAITERS</td><td>requests</td><td>queue cap = throughput × wait budget</td><td>23</td></tr>
+<tr><td>Wait budget</td><td>s</td><td>client timeout − one query</td><td>≈ 0.2</td></tr>
+<tr><td>Shed</td><td>requests/s</td><td>misses rejected at the full queue</td><td>115.56, first 15 s of fix-shed</td></tr>
+<tr><td>Expired</td><td>requests/s</td><td>requests dropped after their client gave up</td><td>329.76, first 15 s of fix-deadline</td></tr>
+<tr><td>Retries denied</td><td>retries/s</td><td>retries the budget refused</td><td>181.53, first 15 s of fix-retry</td></tr>
+<tr><td>Backoff wait</td><td>ms</td><td>random(0, min(1000, 50 × 2ⁿ))</td><td>0–100 before attempt 2, 0–200 before attempt 3</td></tr>
+<tr><td>Recovery time</td><td>s</td><td>flush to goodput ÷ offered ≥ 0.99</td><td>30 to 105, or never</td></tr>
+</tbody></table></div>
+</div></section>
+
+<style>
+#check details{border-top:1px solid var(--line);padding:14px 0;max-width:76ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+details p{margin:10px 0 0}
+</style>
+<section id="check" class="band"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>1. If the client timeout were 100 ms instead of 250, what MAX_DB_WAITERS would you choose?</summary><p>Wait budget = 0.1 − 0.045 ≈ 0.055 s, so 116 × 0.055 ≈ 6 waiters. A tighter deadline means a shorter queue and more shedding. The cap follows the deadline, not the other way round.</p></details>
+<details><summary>2. Deadline propagation and shedding both drop work. Why did one recover in 105 s and the other in 30 s?</summary><p>Shedding drops a miss before it waits, so the pool's time goes only to misses that will arrive in time and refill the cache. Deadline propagation drops a miss after it has waited, so the queue still delays the useful queries and the dropped ones never refill the cache.</p></details>
+<details><summary>3. The retry budget recovered in phase D but trigger-retries didn't. What changed between them?</summary><p>Amplification. With the budget, demand at 280 req/s fell below the pool's capacity and the queue drained. Without it, retries kept demand above capacity at 280. The budget lowered the escape threshold but couldn't stop the failure at 400.</p></details>
+<details><summary>4. Fix-all and fix-shed both recovered in 30 s. Is there any reason to run all three?</summary><p>Yes. All three shed a third fewer requests, because backoff and the budget stopped 503s from being retried at once. And each covers a different failure: shedding a growing queue, deadlines slow work after admission, the budget a retry storm from any cause.</p></details>
+<p class="note" style="margin-top:20px">Next: Lecture 5 turns these results into the ADRs; Lecture 6 builds the reusable measurement protocol and the annotated dashboard.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const R={shed:{n:'Load shedding',pts:[.51,.73,.77,.79,.80],tail:.79,rec:30,peak:29,late:49},all:{n:'All three',pts:[.55,.72,.76,.79],tail:.79,rec:30,peak:29,late:54},dead:{n:'Deadline propagation',pts:[.38,.51,.57,.60,.63,.71,.80],tail:.795,rec:105,peak:142,late:9734},retry:{n:'Retry budget + backoff',pts:[.48,.62,.67,.70,.71,.73,.74],tail:.73,rec:null,peak:3222,late:44706}};
+let cur='shed';
+function figs(){const r=R[cur];$('figs').innerHTML=[[r.rec===null?'never':r.rec+' s','recovery in C'],[r.peak.toLocaleString('en-US'),'peak in flight'],[r.late.toLocaleString('en-US'),'late completions'],[r.tail.toFixed(2),'hit ratio, end of C']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}
+function chart(){const svg=$('hr'),W=svg.clientWidth,H=svg.clientHeight,L=44,Rr=12,T=16,B=36,pw=W-L-Rr,ph=H-T-B,X=t=>L+t/300*pw,Y=v=>T+ph-(v-.3)/.55*ph;
+ let s='';for(const v of [.3,.4,.5,.6,.7,.8])s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="12" fill="var(--soft)" text-anchor="end">${v.toFixed(1)}</text>`;
+ for(const t of [0,60,120,180,240,300])s+=`<text x="${X(t)}" y="${T+ph+18}" font-size="12" fill="var(--soft)" text-anchor="middle">${t}s</text>`;
+ s+=`<text x="${L+pw/2}" y="${H-2}" font-size="13" fill="var(--soft)" text-anchor="middle">seconds after the flush (phase C)</text>`;
+ s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(.8)}" y2="${Y(.8)}" stroke="var(--ink)" stroke-dasharray="2 4"/><text x="${L+pw-4}" y="${Y(.8)-6}" font-size="12" fill="var(--ink)" text-anchor="end">pre-flush 0.80</text>`;
+ const order=Object.keys(R).filter(k=>k!==cur).concat(cur);
+ for(const k of order){const r=R[k],on=k===cur,pts=r.pts.map((v,i)=>[15*(i+1),v]),last=pts[pts.length-1];
+  const col=on?'var(--ink)':'var(--bar)',w=on?3:1.5;
+  s+=`<polyline fill="none" stroke="${col}" stroke-width="${w}" points="${pts.map(([t,v])=>X(t)+','+Y(v)).join(' ')}"/>`;
+  s+=`<line x1="${X(last[0])}" y1="${Y(last[1])}" x2="${X(300)}" y2="${Y(r.tail)}" stroke="${col}" stroke-width="${w}" stroke-dasharray="5 5"/>`;
+  if(on){pts.forEach(([t,v],i)=>s+=`<circle data-t="${t}" data-v="${v}" cx="${X(t)}" cy="${Y(v)}" r="6" fill="#b8f5d0" stroke="var(--ink)" stroke-width="2"/>`);
+   if(r.rec)s+=`<line x1="${X(r.rec)}" x2="${X(r.rec)}" y1="${T}" y2="${T+ph}" stroke="var(--ink)"/><text x="${X(r.rec)+6}" y="${T+ph-8}" font-size="13" font-weight="600" fill="var(--ink)">goodput ≥ 0.99 at ${r.rec} s</text>`;
+   else s+=`<text x="${X(150)}" y="${Y(r.tail)+22}" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="middle">stalls at 0.72–0.74: never recovers in C</text>`;
+   s+=`<text x="${X(300)-4}" y="${Y(r.tail)+(k==='retry'?-10:18)}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="end">${r.n}</text>`}}
+ svg.innerHTML=s}
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('pick').children)x.setAttribute('aria-pressed',x===b);cur=b.dataset.v;figs();chart()});
+const tip=$('tip');
+$('hr').addEventListener('pointermove',e=>{const c=e.target.closest('circle');if(!c){tip.style.display='none';return}const rc=$('hr').getBoundingClientRect();tip.textContent=`${R[cur].n}: hit ratio ${(+c.dataset.v).toFixed(2)} at ${c.dataset.t} s`;tip.style.display='block';tip.style.left=Math.max(0,Math.min(e.clientX-rc.left-tip.offsetWidth/2,rc.width-tip.offsetWidth))+'px';tip.style.top=(e.clientY-rc.top-40)+'px'});
+$('hr').addEventListener('pointerleave',()=>tip.style.display='none');
+
+const S=[['No retries',90,996,7698],['3 attempts',null,66885,141778],['Deadline',105,142,9734],['Retry budget',null,3222,44706],['Shedding',30,29,49],['All three',30,29,54]];
+const fix=i=>i>=2?'f':'';
+$('b1').innerHTML=S.map(([n,r],i)=>`<div class="${r===null?'n':fix(i)}"><span>${n}</span><i style="width:${r===null?100:(r/120*100).toFixed(1)}%"></i><b>${r===null?'never':r+' s'}</b></div>`).join('');
+const lg=(v,mx)=>(Math.log10(Math.max(v,1))/Math.log10(mx)*100).toFixed(1);
+$('b2').innerHTML=S.map(([n,,p],i)=>`<div class="${fix(i)}"><span>${n}</span><i style="width:${lg(p,70000)}%"></i><b>${p.toLocaleString('en-US')}</b></div>`).join('');
+$('b3').innerHTML=S.map(([n,,,l],i)=>`<div class="${fix(i)}"><span>${n}</span><i style="width:${lg(l,150000)}%"></i><b>${l.toLocaleString('en-US')}</b></div>`).join('');
+
+const E=[[15,329.76],[30,202.34],[45,146.71],[60,119.00],[75,91.36],[90,40.93],[105,0]];
+$('dk').innerHTML=E.map(([t,v])=>`<div><span>${t} s</span><i style="width:${(v/340*100).toFixed(1)}%"></i><b>${v.toFixed(0)}/s</b></div>`).join('');
+
+figs();chart();
+const ro=new ResizeObserver(chart);ro.observe($('hr'));
+}
+</script>
+</body>
+</html>

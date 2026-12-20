@@ -40,6 +40,11 @@ type Config struct {
 	// MaxDBWaiters requests are already waiting for a pool connection.
 	LoadShedding bool
 	MaxDBWaiters int
+
+	// SLOTarget is the user contract: the share of logical requests that must
+	// be goodput (SLI = goodput ÷ offered). Exported as the gauge slo_target
+	// for the dashboard's SLO line and burn rate; the service does not act on it.
+	SLOTarget float64
 }
 
 func loadConfig() Config {
@@ -58,6 +63,8 @@ func loadConfig() Config {
 		// Little's Law: pool throughput ≈ 116/s × wait budget ≈ 0.2 s
 		// (client timeout 250 ms − one query ≈ 45 ms) ≈ 23 waiters.
 		MaxDBWaiters: envInt("MAX_DB_WAITERS", 23),
+
+		SLOTarget: envFloat("SLO_TARGET", 0.99),
 	}
 }
 
@@ -76,6 +83,7 @@ func (c Config) Attrs() [][2]string {
 		{"deadline_propagation", strconv.FormatBool(c.DeadlinePropagation)},
 		{"load_shedding", strconv.FormatBool(c.LoadShedding)},
 		{"max_db_waiters", strconv.Itoa(c.MaxDBWaiters)},
+		{"slo_target", strconv.FormatFloat(c.SLOTarget, 'f', -1, 64)},
 	}
 }
 
@@ -98,6 +106,15 @@ func envInt(key string, def int) int {
 	v, err := strconv.Atoi(env(key, strconv.Itoa(def)))
 	if err != nil {
 		slog.Error("invalid integer flag, using default", "key", key, "default", def)
+		return def
+	}
+	return v
+}
+
+func envFloat(key string, def float64) float64 {
+	v, err := strconv.ParseFloat(env(key, strconv.FormatFloat(def, 'f', -1, 64)), 64)
+	if err != nil || v <= 0 || v >= 1 {
+		slog.Error("invalid fraction flag (0 < v < 1), using default", "key", key, "default", def)
 		return def
 	}
 	return v

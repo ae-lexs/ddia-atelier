@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 3 retries and the trigger</title>
+<meta name="claude:search" content="An interactive lecture on retries, amplification and metastable failure, built from two real load-test runs: a cache flush with retries off and the same flush with three immediate retries. A feedback-loop diagram updates per phase, followed by a phase timeline, demand-versus-capacity bars, a backlog drain chart and a units recap. Like a university lecture handout with live figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0d2a1b);--mintink:light-dark(#0a0a0a,#b8f5d0);--bar:light-dark(#9a9a9a,#5e5e5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{max-width:68ch;margin:0 0 1em}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}html{scroll-padding-top:24px}
+small,.note{font-size:13px;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+.eq{border:2px solid var(--ink);background:var(--mint);color:var(--mintink);padding:16px 18px;margin:16px 0;font:500 16px/1.7 "Space Grotesk",sans-serif;overflow-x:auto}.eq div{white-space:nowrap}.eq .big{font-size:clamp(20px,2.6vw,28px);font-weight:700;line-height:1.3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{background:var(--mint);color:var(--mintink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:980px){.hgrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.kicker{font-size:15px;font-weight:600;margin-bottom:10px}
+.lead{font-size:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.seg button{min-height:44px;padding:0 14px;font:600 15px Inter,sans-serif;border:2px solid var(--mintink);background:transparent;color:var(--mintink);border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--mintink);color:var(--mint)}
+.seg button:focus-visible{outline:2px solid var(--mintink);outline-offset:3px}
+.lbl{font-weight:600;font-size:15px;margin-top:14px}
+.plot{background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:8px}
+#loop{width:100%;height:440px;display:block}
+</style>
+<header id="hero" class="band">
+<div class="wrap hgrid">
+<div>
+<div class="kicker">DDIA Chapter 2 · metastable-lab · Lecture 3 of 6</div>
+<h1>The same 1 ms cache flush cost 90 seconds without retries and over 20 minutes with them</h1>
+<p class="lead">Session 3 changed one setting between two runs: how many times a client tries again after a timeout. Retries turned a brief dip into a loop that kept itself going after the cache came back, through a load cut, and until every client had gone home.</p>
+<div class="lbl">Run</div>
+<div class="seg" id="runs"><button type="button" data-v="ret" aria-pressed="true">3 attempts</button><button type="button" data-v="ctl" aria-pressed="false">No retries (control)</button></div>
+<div class="lbl">Phase</div>
+<div class="seg" id="phs"><button type="button" data-v="B" aria-pressed="false">B 400 req/s, before</button><button type="button" data-v="C" aria-pressed="true">C 400, after flush</button><button type="button" data-v="D" aria-pressed="false">D cut to 280</button><button type="button" data-v="E" aria-pressed="false">E cut to 150</button></div>
+<p class="note" style="margin-top:10px">Measured: last 60 s of each phase, trigger-control and trigger-retries runs. Pool capacity 5 ÷ 0.04325 s ≈ 116 queries/s.</p>
+</div>
+<div class="plot"><svg id="loop" role="img" aria-label="The retry feedback loop with the measured numbers for the selected run and phase"></svg></div>
+</div>
+</header>
+
+<style>
+nav.scroll{display:flex;gap:18px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#timeline">1 Two runs</a><a href="#loopx">2 The loop</a><a href="#amp">3 Why 1.4, not 3</a><a href="#hyst">4 Getting out</a><a href="#drain">5 The drain</a><a href="#waste">6 Work for nobody</a><a href="#units">7 Units</a><a href="#fixes">8 Where the fixes cut</a><a href="#check">Check yourself</a></nav>
+
+<style>
+.tl{display:grid;gap:14px;margin:18px 0}
+.tl>div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.strip{display:flex;height:40px;border:2px solid var(--ink)}
+.strip i{display:block;height:100%;border-right:1px solid var(--bg)}
+.ok{background:var(--bar)}.bad{background:var(--ink)}.srv{background:repeating-linear-gradient(135deg,var(--ink) 0 4px,var(--bg) 4px 8px)}.rec{background:#b8f5d0}
+.axis{display:flex;font-size:12px;color:var(--soft);margin-left:calc(8.5em + 10px)}
+.axis span{border-left:1px solid var(--line);padding-left:4px;white-space:nowrap;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-top:6px}
+.key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;border:1px solid var(--ink)}
+</style>
+<section id="timeline" class="band"><div class="wrap">
+<h2>1. One flag apart: the same trigger, two different outcomes</h2>
+<p>Both runs followed the same script: 280 req/s, then 400, then a cache flush at the start of phase C, then cuts to 280 and to 150. The strips show whether each moment was healthy, measured as goodput ÷ offered of at least 0.99.</p>
+<div class="tl" id="tl"></div>
+<div class="axis" id="ax"></div>
+<div class="key"><span><i class="ok"></i>healthy (≥ 0.99)</span><span><i class="bad"></i>failing (0.78 to 0.80)</span><span><i class="rec"></i>control recovering</span><span><i class="srv"></i>clients gone, server still busy</span></div>
+<p style="margin-top:18px">Without retries the flush hurt for 90 seconds, while the cache refilled. With retries it never stopped hurting during the run, and after the run the server spent another 694 seconds (about 540 of them awake) finishing requests nobody was waiting for.</p>
+<p class="note">Control's exact goodput during its first 90 s of C is not in the report, only that it was below 0.99. The drain strip is wall-clock time and includes 156 s of host sleep.</p>
+</div></section>
+
+<style>
+#loopx{background:var(--ink);color:var(--bg)}
+#loopx .note{color:light-dark(#b5b5b5,#555)}
+.steps4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;background:var(--bg);border:2px solid var(--bg);margin:18px 0}
+.steps4 div{background:var(--ink);color:var(--bg);padding:14px}
+.steps4 b{display:block;font:700 18px/1.2 "Space Grotesk",sans-serif;margin-bottom:6px}
+</style>
+<section id="loopx" class="band"><div class="wrap">
+<h2>2. The loop that keeps the failure alive after the trigger is gone</h2>
+<p>The metastability paper separates the <b>trigger</b>, which starts the failure, from the <b>sustaining effect</b>, which keeps it going. Your trigger lasted 1 ms. Your sustaining effect is four steps that feed each other:</p>
+<div class="steps4">
+<div><b>Misses queue</b>more misses than the pool can serve, so the queue grows</div>
+<div><b>Waits pass 250 ms</b>every miss in that queue times out at the client</div>
+<div><b>Clients retry</b>each timeout sends a new attempt: amplification above 1</div>
+<div><b>Retries miss too</b>the key isn't cached yet, so the retry joins the same queue</div>
+</div>
+<p>The loop is closed when step four puts more demand on the pool than it can serve. Then the queue grows, which keeps step two true, which keeps the retries coming. Use the buttons at the top: in the control run, amplification stays at 1.00, so step three never happens and the loop is open.</p>
+<p class="note">The flush only had to push the queue past 250 ms once. After that the loop no longer needs the trigger.</p>
+</div></section>
+
+<style>
+.cmp{border-collapse:collapse;width:100%;margin:14px 0;font-variant-numeric:tabular-nums}
+.cmp th,.cmp td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp td.x{background:var(--mint);color:var(--mintink);font-weight:600}
+</style>
+<section id="amp" class="band"><div class="wrap two">
+<div>
+<h2>3. Lecture 2's calculator got the right answer for partly wrong reasons</h2>
+<p>The calculator assumed every miss would use all 3 attempts and that the cache would refill to 0.80. Both assumptions failed, in opposite directions.</p>
+<p><b>Amplification was 1.40, not 3.</b> Only a request that misses and then times out is retried. Hits are never retried, and a retry sometimes finds its key cached by then. So 3 is the ceiling, not the typical value.</p>
+<p><b>The hit ratio stayed at 0.54 to 0.57, not 0.80.</b> A key is written to the cache only when its query finishes, and that query waits behind minutes of backlog: pool wait p99 reached 430 s. Meanwhile every retry for that key misses again. The cache is starved by the queue it is supposed to relieve.</p>
+<p>Fewer attempts pushed demand down, and a worse hit ratio pushed it up. They partly cancelled, so the verdict held. The lesson: check a model's assumptions against the measurements, not only its verdict.</p>
+</div>
+<div class="scroll"><table class="cmp"><thead><tr><th>Phase C, 400 req/s</th><th>Calculator</th><th>Measured</th></tr></thead><tbody>
+<tr><td>Attempts per original request</td><td>3 per miss</td><td class="x">1.40 overall</td></tr>
+<tr><td>Hit ratio after the flush</td><td>0.79</td><td class="x">0.57</td></tr>
+<tr><td>Demand on the pool</td><td>249 q/s</td><td>562.53 × 0.43 ≈ 242 q/s</td></tr>
+<tr><td>Pool capacity</td><td>116 q/s</td><td>≈ 117 q/s (drain rate)</td></tr>
+<tr><td>Verdict</td><td>stuck</td><td>stuck</td></tr>
+</tbody></table>
+<div class="eq"><div class="big">demand on pool = attempts/s × miss ratio</div><div>queries/s = attempts/s × (queries per attempt) ✓</div></div>
+</div>
+</div></section>
+
+<style>
+#hyst{background:var(--mint);color:var(--mintink)}
+.dem{display:grid;gap:10px;margin:16px 0;background:var(--bg);color:var(--ink);border:2px solid var(--mintink);padding:16px;position:relative}
+.dem div{display:grid;grid-template-columns:9em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.dem i{display:block;height:24px;background:var(--ink);border-radius:0 4px 4px 0}
+.dem div.c i{background:var(--bar)}
+.dem b{text-align:right}
+.cap{font-size:13px;font-weight:600}
+@media(max-width:600px){.dem div{grid-template-columns:minmax(0,1fr) 6.5em}.dem div i{grid-column:1/-1;grid-row:2}}
+</style>
+<section id="hyst" class="band"><div class="wrap two">
+<div>
+<h2>4. Getting in took 400 req/s; getting out needed far less than 150</h2>
+<p>Concept six said recovery needs load cut well below the level that caused the failure. Your run measured it. The bars compare the demand on the pool in each phase with what the pool can serve.</p>
+<p>In D, at 280 req/s, demand was still above capacity and the backlog grew from about 55,000 to 65,000 in flight. In E, at 150 req/s, demand finally fell below capacity and the backlog started to shrink, but only by about 17 per second. At that rate, clearing 63,000 requests takes over an hour.</p>
+<p>So the system was "recovering" at 150 req/s in the sense that the trend reversed, and failing in every sense a user notices. A load this system handled at 27% of its capacity before the flush now left one in five users failing.</p>
+<p>This asymmetry is called <b>hysteresis</b>: the state depends on history, not only on the current load. The same 280 req/s was healthy in phase A and broken in phase D.</p>
+</div>
+<div>
+<div class="dem" id="dem"></div>
+<p class="note">Demand = attempts/s × miss ratio, last 60 s of each retries phase. Capacity line from the drain: about 117 queries/s. Control phase C shown for comparison.</p>
+</div>
+</div></section>
+
+<style>
+#dch{width:100%;height:320px;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:4px;display:none;white-space:nowrap}
+.rel{position:relative}
+</style>
+<section id="drain" class="band"><div class="wrap two">
+<div>
+<h2>5. With nobody left, the backlog emptied at exactly the pool's capacity</h2>
+<p>When the run ended there were 62,682 requests still inside the service. No new work was arriving, so the only thing setting the pace was the pool. Between 240 s and 660 s the count fell by 49,326 in 420 s: about 117 per second. The capacity formula predicted 5 ÷ 0.04325 s ≈ 116.</p>
+<div class="eq"><div class="big">drain time = backlog ÷ pool capacity</div><div>seconds = requests ÷ (requests per second) ✓</div><div>62,682 ÷ 116 ≈ 540 s · measured ≈ 538 s without host sleep</div></div>
+<p>The flat part near the start is the Mac asleep for 153 s, not the system. The rest is a straight line, because a queue with no arrivals drains at a constant rate.</p>
+</div>
+<div class="rel"><svg id="dch" role="img" aria-label="Requests in flight after phase E, falling from 62,682 to zero over 694 seconds"></svg><div class="tip" id="tip"></div>
+<p class="note">Measured, 60 s samples. Dashed line: 116 requests/s from the formula, aligned at 240 s.</p></div>
+</div></section>
+
+<style>
+#waste{background:var(--ink);color:var(--bg)}
+.w3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;background:var(--bg);border:2px solid var(--bg);margin:16px 0}
+.w3 div{background:var(--ink);padding:14px}
+.w3 b{display:block;font:700 34px/1.1 "Space Grotesk",sans-serif}
+#waste .note{color:light-dark(#b5b5b5,#555)}
+</style>
+<section id="waste" class="band"><div class="wrap">
+<h2>6. Retries are counterproductive because each one is reasonable on its own</h2>
+<p>From one client's point of view a retry is sensible: the request failed, try again. From the system's point of view every client did that at once, and the retries landed on the one resource that was already full. This is why the paper treats retry policy as one of the most common sustaining effects.</p>
+<div class="w3">
+<div><span class="note">Late completions during C, D and E</span><b>≈ 79,000</b>about 120/s for 660 s</div>
+<div><span class="note">Completions in the drain</span><b>≈ 62,700</b>after every client had stopped</div>
+<div><span class="note">Total served to nobody</span><b>≈ 142,000</b>queries at 43 ms each ≈ 100 connection-minutes</div>
+</div>
+<p>The same holds for operators. The paper notes that ordinary responses to an incident, like restarting servers, also empty their caches, so a well-meant fix can act as a fresh trigger. We'll check its specific incident examples when writing the ADRs.</p>
+<p class="note">Estimates from the phase averages and the drain table, not a single exact counter. The exact count after phase E is in the follow-up report.</p>
+</div></section>
+
+<style>
+#units table{border-collapse:collapse;width:100%;margin:14px 0}
+#units th,#units td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+<section id="units" class="band"><div class="wrap">
+<h2>7. Units: the quantities this lecture added</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Quantity</th><th>Unit</th><th>Means</th><th>Retries run, phase C</th></tr></thead><tbody>
+<tr><td>Attempts</td><td>attempts/s</td><td>every HTTP try, originals and retries</td><td>562.53</td></tr>
+<tr><td>Amplification</td><td>attempts per original request</td><td>attempts ÷ offered</td><td>1.40</td></tr>
+<tr><td>Demand on pool</td><td>queries/s</td><td>attempts/s × miss ratio</td><td>≈ 242</td></tr>
+<tr><td>Backlog</td><td>requests</td><td>in flight, mostly waiting for a connection</td><td>54,695 avg</td></tr>
+<tr><td>Backlog growth</td><td>requests/s</td><td>demand − capacity, while positive</td><td>≈ +125</td></tr>
+<tr><td>Drain time</td><td>s</td><td>backlog ÷ (capacity − demand)</td><td>never, while growth is positive</td></tr>
+<tr><td>Late completions</td><td>requests/s</td><td>finished after the client gave up</td><td>120.19</td></tr>
+</tbody></table></div>
+<p>The drain time row generalises section 5: with demand still arriving, the backlog shrinks only at capacity minus demand. In phase E that was 117 − 100 ≈ 17 requests/s, which is why 63,000 requests would have taken about an hour.</p>
+</div></section>
+
+<style>
+#fixes{background:var(--mint);color:var(--mintink)}
+.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px;background:var(--mintink);border:2px solid var(--mintink);margin:16px 0}
+.fx div{background:var(--bg);color:var(--ink);padding:16px}
+.fx b{display:block;font:700 20px/1.2 "Space Grotesk",sans-serif;margin-bottom:6px}
+</style>
+<section id="fixes" class="band"><div class="wrap">
+<h2>8. Each fix cuts the loop at a different step</h2>
+<p>The three mitigations reserved as flags since Session 1 map onto the loop in section 2. Session 4 turns them on one at a time with the same phase script.</p>
+<div class="fx">
+<div><b>Deadline propagation</b>Cuts step one. The server drops requests whose client already gave up, so expired work leaves the queue instead of using a connection. Cost: a dropped miss no longer writes its key into the cache.</div>
+<div><b>Retry budget with backoff and jitter</b>Cuts step three. Clients retry less and later, so amplification falls back toward 1. Cost: the client that could have succeeded on an immediate retry now waits or fails.</div>
+<div><b>Load shedding with a bounded queue</b>Cuts step two. The server rejects work it cannot finish in time, so the queue never holds minutes of backlog. Cost: rejected requests fail fast instead of maybe succeeding.</div>
+</div>
+<p>Before Session 4, commit to a prediction: which single fix, on its own, gets the retries run back to ≥ 0.99 during phase C? The drain in section 5 is a clue: one of these fixes would have deleted those 62,682 requests almost at once.</p>
+</div></section>
+
+<style>
+#check details{border-top:1px solid var(--line);padding:14px 0;max-width:76ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+details p{margin:10px 0 0}
+</style>
+<section id="check" class="band"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>1. In phase E goodput ÷ offered was 0.78, close to the 0.79 plateau past the knee in Session 2. Is that a coincidence?</summary><p>Not really. In both cases the requests that succeed are the ones answered by the cache without queueing, and the ones that need the pool are stuck behind a backlog longer than 250 ms. The plateau is the share of requests that can avoid the queue; here a retry that finds its key cached also counts.</p></details>
+<details><summary>2. The control run recovered in 90 s at 400 req/s, which was past the cold-cache capacity. Why didn't it get stuck?</summary><p>Its demand on the pool was misses only, one query each. As the cache refilled, the miss ratio fell, and once 400 × miss ratio dropped below about 116 the backlog drained. Without retries, nothing added load when requests timed out, so the queue could not feed itself.</p></details>
+<details><summary>3. Why is "the trigger is gone" not enough to recover in the retries run?</summary><p>The trigger only emptied the cache. What kept the failure alive was the queue: it made misses time out, timeouts made retries, retries missed and joined the queue. That loop needs no trigger, only demand above capacity, which retries kept true through phase D.</p></details>
+<details><summary>4. Using the units table, how long would the drain have taken if 50 requests/s were still arriving, all of them misses?</summary><p>The backlog shrinks at capacity minus demand: 117 − 50 = 67 requests/s. 62,682 ÷ 67 ≈ 935 s, about 16 minutes, compared with about 9 minutes with no arrivals.</p></details>
+<p class="note" style="margin-top:20px">Next lecture: the fixes, one at a time, measured with the same phase script.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P={ret:{B:{off:401.62,att:401.62,amp:1,good:401.65,hit:.80,pw:35.51,inf:3.97,late:0,to:0},C:{off:401.62,att:562.53,amp:1.40,good:321.63,hit:.57,pw:215186,inf:54695,late:120.19,to:241.73},D:{off:280.92,att:392.90,amp:1.40,good:225.23,hit:.57,pw:361057,inf:65452,late:119.98,to:168.27},E:{off:150.48,att:216.98,amp:1.44,good:117.52,hit:.54,pw:429794,inf:63305,late:119.83,to:99.88}},
+ ctl:{B:{off:400.92,att:400.92,amp:1,good:400.98,hit:.80,pw:37.33,inf:4.07,late:0,to:0},C:{off:400.57,att:400.57,amp:1,good:400.58,hit:.80,pw:29.14,inf:3.90,late:0,to:0},D:{off:280.65,att:280.65,amp:1,good:280.68,hit:.79,pw:11.32,inf:2.40,late:0,to:0},E:{off:150.23,att:150.23,amp:1,good:150.25,hit:.80,pw:43.78,inf:1.48,late:0,to:0}}};
+const CAP=116;let run='ret',ph='C';
+const fmtT=ms=>ms>=60000?(ms/60000).toFixed(1)+' min':ms>=1000?(ms/1000).toFixed(1)+' s':Math.round(ms)+' ms';
+const n0=v=>Math.round(v).toLocaleString('en-US');
+function loop(){const svg=$('loop'),W=svg.clientWidth,H=svg.clientHeight,d=P[run][ph],dem=d.att*(1-d.hit),closed=dem>CAP&&d.amp>1.05,cx=W/2,cy=H/2,rx=Math.min(W*0.33,230),ry=Math.min(H*0.33,140);
+ const nodes=[['Misses queue','pool wait p99',fmtT(d.pw)],['Waits pass 250 ms','client timeouts',d.to.toFixed(0)+'/s'],['Clients retry','amplification',d.amp.toFixed(2)+'×'],['Retries miss too','demand on pool',n0(dem)+' q/s']];
+ const pos=[[cx,cy-ry],[cx+rx,cy],[cx,cy+ry],[cx-rx,cy]];
+ let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>`;
+ s+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--ink)" stroke-width="${closed?3:1.5}" ${closed?'':'stroke-dasharray="6 6"'}/>`;
+ [[.6,.4],[.4,-.6],[-.6,-.4],[-.4,.6]].forEach(([a,b],i)=>{const t=Math.atan2(b*ry,a*rx);const ang=-Math.PI/4+i*Math.PI/2;const x=cx+rx*Math.cos(ang),y=cy+ry*Math.sin(ang);const dx=-Math.sin(ang)*rx,dy=Math.cos(ang)*ry,L=Math.hypot(dx,dy);
+  if(closed||i<2)s+=`<line x1="${x-dx/L*8}" y1="${y-dy/L*8}" x2="${x+dx/L*8}" y2="${y+dy/L*8}" stroke="var(--ink)" stroke-width="2" marker-end="url(#ar)"/>`});
+ nodes.forEach(([t,k,v],i)=>{const [x,y]=pos[i],w=Math.min(190,W*0.4),h=74,live=closed||i===0||i===3;
+  s+=`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6" fill="${live?'#b8f5d0':'var(--bg)'}" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="14" font-weight="600" fill="#0a0a0a" style="fill:${live?'#0a0a0a':'var(--ink)'}">${t}</text><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" style="fill:${live?'#333':'var(--soft)'}">${k}</text><text x="${x}" y="${y+26}" text-anchor="middle" font-size="19" font-weight="700" font-family="Space Grotesk,sans-serif" style="fill:${live?'#0a0a0a':'var(--ink)'}">${v}</text>`});
+ s+=`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="22" font-weight="700" font-family="Space Grotesk,sans-serif" fill="var(--ink)">${closed?'Loop closed':'Loop open'}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="13" fill="var(--soft)">${n0(dem)} vs ${CAP} q/s capacity</text><text x="${cx}" y="${cy+34}" text-anchor="middle" font-size="13" fill="var(--soft)">goodput ÷ offered ${(Math.min(1,d.good/d.off)).toFixed(2)}</text>`;
+ svg.innerHTML=s}
+function seg(id,set){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);set(b.dataset.v);loop()})}
+seg('runs',v=>run=v);seg('phs',v=>ph=v);
+
+const ph5=[['A',120],['B',180],['C',300],['D',180],['E',180]],DR=694,TOT=960+DR,pct=s=>(s/TOT*100).toFixed(3)+'%';
+const ctl=[['ok',120],['ok',180],['rec',90],['ok',210],['ok',180],['ok',180]],ret=[['ok',120],['ok',180],['bad',300],['bad',180],['bad',180],['srv',DR]];
+const row=(n,a)=>`<div><span>${n}</span><div class="strip">${a.map(([c,s])=>`<i class="${c}" style="width:${pct(s)}"></i>`).join('')}</div></div>`;
+$('tl').innerHTML=row('No retries',ctl)+row('3 attempts',ret);
+$('ax').innerHTML=[...ph5,['drain',DR]].map(([n,s])=>`<span style="width:${pct(s)}">${n}</span>`).join('');
+
+const rows=[['C · 400 req/s','ret','C'],['D · 280 req/s','ret','D'],['E · 150 req/s','ret','E'],['Control C · 400','ctl','C']];
+const mx=260;$('dem').innerHTML=rows.map(([n,r,p])=>{const d=P[r][p],v=d.att*(1-d.hit);return `<div class="${r==='ctl'?'c':''}"><span>${n}</span><i style="width:${(v/mx*100).toFixed(1)}%"></i><b>${n0(v)} q/s ${v>CAP?'↑ grows':'↓ drains'}</b></div>`}).join('')+`<div><span class="cap">Pool capacity</span><i style="width:${(CAP/mx*100).toFixed(1)}%;background:#b8f5d0;outline:2px solid var(--ink);outline-offset:-2px"></i><b>116 q/s</b></div>`;
+
+const D=[[0,62682],[60,56386],[120,55868],[180,55868],[240,53193],[300,46101],[360,38963],[420,31916],[480,24826],[540,17856],[600,10799],[660,3867],[694,0]];
+function drain(){const svg=$('dch'),W=svg.clientWidth,H=svg.clientHeight,L=56,R=12,T=14,B=36,pw=W-L-R,ph=H-T-B,X=t=>L+t/700*pw,Y=v=>T+ph-v/65000*ph;
+ let s='';for(const v of [0,20000,40000,60000])s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="12" fill="var(--soft)" text-anchor="end">${v/1000}k</text>`;
+ for(const t of [0,120,240,360,480,600])s+=`<text x="${X(t)}" y="${T+ph+18}" font-size="12" fill="var(--soft)" text-anchor="middle">${t}s</text>`;
+ s+=`<rect x="${X(65)}" y="${T}" width="${X(209)-X(65)}" height="${ph}" fill="var(--line)"/><text x="${(X(65)+X(209))/2}" y="${T+14}" font-size="12" fill="var(--soft)" text-anchor="middle">host asleep</text>`;
+ s+=`<line x1="${X(240)}" y1="${Y(53193)}" x2="${X(240+53193/CAP)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="5 5"/><text x="${X(470)+8}" y="${Y(26000)}" font-size="12" fill="var(--ink)">116 req/s, predicted</text>`;
+ s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${D.map(([t,v])=>X(t)+','+Y(v)).join(' ')}"/>`;
+ D.forEach(([t,v],i)=>s+=`<circle data-i="${i}" cx="${X(t)}" cy="${Y(v)}" r="6" fill="#b8f5d0" stroke="var(--ink)" stroke-width="2"/>`);
+ s+=`<text x="${L+pw/2}" y="${H-2}" font-size="13" fill="var(--soft)" text-anchor="middle">seconds after phase E ended</text>`;
+ svg.innerHTML=s}
+const tip=$('tip');
+$('dch').addEventListener('pointermove',e=>{const c=e.target.closest('circle');if(!c){tip.style.display='none';return}const [t,v]=D[+c.dataset.i],rc=$('dch').getBoundingClientRect();tip.textContent=`${t} s: ${n0(v)} in flight`;tip.style.display='block';tip.style.left=Math.max(0,Math.min(e.clientX-rc.left-tip.offsetWidth/2,rc.width-tip.offsetWidth))+'px';tip.style.top=(e.clientY-rc.top-40)+'px'});
+$('dch').addEventListener('pointerleave',()=>tip.style.display='none');
+
+loop();drain();
+const ro=new ResizeObserver(()=>{loop();drain()});ro.observe($('loop'));ro.observe($('dch'));
+}
+</script>
+</body>
+</html>

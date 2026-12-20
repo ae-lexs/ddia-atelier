@@ -1,0 +1,25 @@
+# The user contract (dashboard row "User contract").
+#
+# SLI = goodput ÷ offered: logical requests answered 2xx before their
+# X-Deadline, over logical requests started, both k6 counters, summed over
+# every k6 series (all runs, all phases). No unit, 0–1. No traffic in the
+# window → no sample (0 ÷ 0), so nothing is drawn between runs.
+#
+# Burn rate = error rate ÷ error budget = (1 − SLI) ÷ (1 − SLO), no unit;
+# 1 = the budget is being spent exactly at the rate that uses it up over
+# the SLO window. SLO comes from the service's SLO_TARGET flag (gauge slo_target).
+groups:
+  - name: user-contract
+    interval: 5s
+    rules:
+      - record: sli:goodput_ratio:rate1m
+        expr: sum(rate(k6_goodput_total[1m])) / sum(rate(k6_original_requests_total[1m]))
+      - record: sli:goodput_ratio:rate5m
+        expr: sum(rate(k6_goodput_total[5m])) / sum(rate(k6_original_requests_total[5m]))
+      # Only for the 1 h burn rate.
+      - record: sli:goodput_ratio:rate1h
+        expr: sum(rate(k6_goodput_total[1h])) / sum(rate(k6_original_requests_total[1h]))
+      - record: slo:burn_rate:5m
+        expr: (1 - sli:goodput_ratio:rate5m) / on() (1 - max(slo_target))
+      - record: slo:burn_rate:1h
+        expr: (1 - sli:goodput_ratio:rate1h) / on() (1 - max(slo_target))

@@ -4,6 +4,10 @@
 global:
   evaluation_interval: 5s
 
+# Recording rules for the SLI and the burn rate (dashboard row "User contract").
+rule_files:
+  - /etc/prometheus/rules.yml
+
 otlp:
   # Keep service.name as the job label; promote nothing else.
   promote_resource_attributes: []
