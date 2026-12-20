@@ -143,7 +143,7 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 <div>
 <h2>4. Getting in took 400 req/s; getting out needed far less than 150</h2>
 <p>Concept six said recovery needs load cut well below the level that caused the failure. Your run measured it. The bars compare the demand on the pool in each phase with what the pool can serve.</p>
-<p>In D, at 280 req/s, demand was still above capacity and the backlog grew from about 55,000 to 65,000 in flight. In E, at 150 req/s, demand finally fell below capacity and the backlog started to shrink, but only by about 17 per second. At that rate, clearing 63,000 requests takes over an hour.</p>
+<p>In D, at 280 req/s, demand was still above capacity and the backlog grew from about 55,000 to 65,000 in flight. In E, at 150 req/s, demand finally fell below capacity and the backlog started to shrink, but only by about 16 per second. At that rate, clearing 63,000 requests takes over an hour.</p>
 <p>So the system was "recovering" at 150 req/s in the sense that the trend reversed, and failing in every sense a user notices. A load this system handled at 27% of its capacity before the flush now left one in five users failing.</p>
 <p>This asymmetry is called <b>hysteresis</b>: the state depends on history, not only on the current load. The same 280 req/s was healthy in phase A and broken in phase D.</p>
 </div>
@@ -199,11 +199,11 @@ nav a{color:var(--ink);font-weight:600;text-decoration-thickness:1px;text-underl
 <tr><td>Amplification</td><td>attempts per original request</td><td>attempts ÷ offered</td><td>1.40</td></tr>
 <tr><td>Demand on pool</td><td>queries/s</td><td>attempts/s × miss ratio</td><td>≈ 242</td></tr>
 <tr><td>Backlog</td><td>requests</td><td>in flight, mostly waiting for a connection</td><td>54,695 avg</td></tr>
-<tr><td>Backlog growth</td><td>requests/s</td><td>demand − capacity, while positive</td><td>≈ +125</td></tr>
+<tr><td>Backlog growth</td><td>requests/s</td><td>demand − capacity, while positive</td><td>≈ +126</td></tr>
 <tr><td>Drain time</td><td>s</td><td>backlog ÷ (capacity − demand)</td><td>never, while growth is positive</td></tr>
 <tr><td>Late completions</td><td>requests/s</td><td>finished after the client gave up</td><td>120.19</td></tr>
 </tbody></table></div>
-<p>The drain time row generalises section 5: with demand still arriving, the backlog shrinks only at capacity minus demand. In phase E that was 117 − 100 ≈ 17 requests/s, which is why 63,000 requests would have taken about an hour.</p>
+<p>The drain time row generalises section 5: with demand still arriving, the backlog shrinks only at capacity minus demand. In phase E that was 116 − 100 ≈ 16 requests/s, which is why 63,000 requests would have taken about an hour.</p>
 </div></section>
 
 <style>
@@ -234,7 +234,7 @@ details p{margin:10px 0 0}
 <details><summary>1. In phase E goodput ÷ offered was 0.78, close to the 0.79 plateau past the knee in Session 2. Is that a coincidence?</summary><p>Not really. In both cases the requests that succeed are the ones answered by the cache without queueing, and the ones that need the pool are stuck behind a backlog longer than 250 ms. The plateau is the share of requests that can avoid the queue; here a retry that finds its key cached also counts.</p></details>
 <details><summary>2. The control run recovered in 90 s at 400 req/s, which was past the cold-cache capacity. Why didn't it get stuck?</summary><p>Its demand on the pool was misses only, one query each. As the cache refilled, the miss ratio fell, and once 400 × miss ratio dropped below about 116 the backlog drained. Without retries, nothing added load when requests timed out, so the queue could not feed itself.</p></details>
 <details><summary>3. Why is "the trigger is gone" not enough to recover in the retries run?</summary><p>The trigger only emptied the cache. What kept the failure alive was the queue: it made misses time out, timeouts made retries, retries missed and joined the queue. That loop needs no trigger, only demand above capacity, which retries kept true through phase D.</p></details>
-<details><summary>4. Using the units table, how long would the drain have taken if 50 requests/s were still arriving, all of them misses?</summary><p>The backlog shrinks at capacity minus demand: 117 − 50 = 67 requests/s. 62,682 ÷ 67 ≈ 935 s, about 16 minutes, compared with about 9 minutes with no arrivals.</p></details>
+<details><summary>4. Using the units table, how long would the drain have taken if 50 requests/s were still arriving, all of them misses?</summary><p>The backlog shrinks at capacity minus demand: 116 − 50 = 66 requests/s. 62,682 ÷ 66 ≈ 950 s, about 16 minutes, compared with about 9 minutes with no arrivals.</p></details>
 <p class="note" style="margin-top:20px">Next lecture: the fixes, one at a time, measured with the same phase script.</p>
 </div></section>
 
