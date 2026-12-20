@@ -188,7 +188,7 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 ├── prometheus/            # prometheus.yml; rules.yml (SLI and burn-rate recording rules)
 ├── grafana/              # datasource, dashboard provider, dashboard JSON
 ├── adr/                  # architecture decision records
-├── docs/                 # concept-map.html, lectures/ (one HTML page per session)
+├── docs/                 # concept-map.html, lectures/ (one HTML page per session), pdf/ (static snapshots of both)
 ├── results/              # one folder per run (git-ignored)
 └── results-archive/      # committed copies of past runs
 ```
@@ -203,13 +203,13 @@ All containers share the Docker Desktop VM (10 CPUs, ≈7.75 GiB on the machine 
 
 ## Lectures
 
-Self-contained HTML pages; open them in a browser.
+Self-contained HTML pages; open them in a browser. Each has a PDF next to it (`docs/pdf/`): the PDFs are static snapshots, and the HTML versions are interactive (sliders, run pickers, hover details).
 
-- [Concept map](docs/concept-map.html): the chapter's six concepts as one chain (load, capacity, queue, tail, retries, metastability), each with its formula, units, dashboard panel and measured number.
-- [Lecture 1: percentiles](docs/lectures/lecture-1-percentiles.html): a percentile as a position in a sorted line of requests; in this lab p50 measures the cache and p99 the database.
-- [Lecture 2: offered load and goodput](docs/lectures/lecture-2-offered-load-and-goodput.html): the knee of the `knee-v1` sweep, and why past it goodput falls to the cache-hit share.
-- [Lecture 3: retries and the trigger](docs/lectures/lecture-3-retries-and-the-trigger.html): the same cache flush with and without retries (`trigger-control`, `trigger-retries`) and the loop that kept the failure alive.
-- [Lecture 4: the fixes](docs/lectures/lecture-4-the-fixes.html): the four Session 4 runs as a race in hit ratio after the flush.
+- [Concept map](docs/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)): the chapter's six concepts as one chain (load, capacity, queue, tail, retries, metastability), each with its formula, units, dashboard panel and measured number.
+- [Lecture 1: percentiles](docs/lectures/lecture-1-percentiles.html) ([PDF](docs/pdf/lecture-1-percentiles.pdf)): a percentile as a position in a sorted line of requests; in this lab p50 measures the cache and p99 the database.
+- [Lecture 2: offered load and goodput](docs/lectures/lecture-2-offered-load-and-goodput.html) ([PDF](docs/pdf/lecture-2-offered-load-and-goodput.pdf)): the knee of the `knee-v1` sweep, and why past it goodput falls to the cache-hit share.
+- [Lecture 3: retries and the trigger](docs/lectures/lecture-3-retries-and-the-trigger.html) ([PDF](docs/pdf/lecture-3-retries-and-the-trigger.pdf)): the same cache flush with and without retries (`trigger-control`, `trigger-retries`) and the loop that kept the failure alive.
+- [Lecture 4: the fixes](docs/lectures/lecture-4-the-fixes.html) ([PDF](docs/pdf/lecture-4-the-fixes.pdf)): the four Session 4 runs as a race in hit ratio after the flush.
 
 ## Appendix — Five Questions
 
@@ -239,6 +239,8 @@ Self-contained HTML pages; open them in a browser.
 - Grafana provisioning: <https://grafana.com/docs/grafana/latest/administration/provisioning/>
 
 ## Changelog
+
+- **2026-12-20**: PDF snapshots of the concept map and the four lectures in `docs/pdf/`, linked from the Lectures section next to each HTML page.
 
 - **2026-12-20**: ADR-001 (`adr/`), the concept map and four lectures (`docs/`). The user contract: flag `SLO_TARGET` (default 0.99, gauge `slo_target`), Prometheus recording rules `sli:goodput_ratio:rate1m`/`rate5m`/`rate1h` and `slo:burn_rate:5m`/`1h` (`prometheus/rules.yml`, mounted by `compose.yaml`), and a new top dashboard row "User contract" with the SLI against the SLO and the burn rate with a reference line at 1. The rules start evaluating when Prometheus loads them; earlier runs have no recorded SLI series, but the same expressions can be evaluated over their raw k6 series.
 
