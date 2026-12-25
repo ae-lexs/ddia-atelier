@@ -6,7 +6,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile lock ps
+.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -44,6 +44,15 @@ load-raw: .env ## Load MetObjects.csv into raw.met_objects (all text) and check 
 
 profile: .env ## Profile the raw files and write PROFILE.md
 	$(TOOLS) python -I tools/lab/profile.py
+
+migrate: .env ## Apply postgres/migrations/*.sql in order, each once (recorded in public.schema_migrations)
+	$(TOOLS) python -I tools/lab/migrate.py
+
+ingest: .env ## Load raw.met_objects into core.* and write INGEST.md (loads the raw table first if it is missing)
+	$(TOOLS) python -I ingest/met_to_core.py
+
+spike: .env ## Re-run the constituent ID spike (cached API answers; fetches only failed ones)
+	$(TOOLS) python -I tools/lab/spike_constituents.py
 
 lock: ## Re-resolve tools/uv.lock after editing tools/pyproject.toml
 	docker run --rm -v "$(CURDIR)/tools:/w" -w /w python:3.15.3-slim-trixie \

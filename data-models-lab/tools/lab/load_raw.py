@@ -29,7 +29,8 @@ def csv_records(path):
         return header, sum(1 for _ in reader)
 
 
-def main():
+def load():
+    """Drop and reload raw.met_objects; return (CSV records, table rows)."""
     header, n_csv = csv_records(CSV_PATH)
     cols = [snake(h) for h in header]
     if len(set(cols)) != len(cols):
@@ -52,8 +53,12 @@ def main():
                 cp.write(block)
         cur.execute(sql.SQL("SELECT count(*) FROM {}").format(table))
         n_table = cur.fetchone()[0]
-
     print(f"raw.met_objects: {len(cols)} text columns + load_row")
+    return n_csv, n_table
+
+
+def main():
+    n_csv, n_table = load()
     print(f"CSV records: {n_csv:,}  table rows: {n_table:,}  {'MATCH' if n_csv == n_table else 'MISMATCH'}")
     sys.exit(0 if n_csv == n_table else 1)
 
