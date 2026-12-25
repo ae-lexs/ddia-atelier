@@ -121,7 +121,14 @@ def write(conn, out_path, st, credit_unparsed, unmatched_segments, times):
           sorted(((k.split("(")[1].rstrip(")"), v) for k, v in st.n.items() if k.startswith("constituents with more than one display name")),
                  key=lambda kv: -kv[1]))
     shared = one("SELECT count(*) FROM (SELECT ulan_uri FROM core.constituent WHERE ulan_uri IS NOT NULL GROUP BY 1 HAVING count(*) > 1) t")
+    nb_match = one(r"""SELECT count(*) FROM core.constituent nb WHERE nb.identity_basis = 'name_bio' AND EXISTS (
+                           SELECT 1 FROM core.constituent u WHERE u.identity_basis = 'ulan'
+                           AND normalize(regexp_replace(u.display_name, '\s+', ' ', 'g'), NFC) = normalize(regexp_replace(nb.display_name, '\s+', ' ', 'g'), NFC))""")
+    nb_total = one("SELECT count(*) FROM core.constituent WHERE identity_basis = 'name_bio'")
     w(f"ULAN URIs on more than one constituent (allowed since 002): {shared:,}.")
+    w("")
+    w(f"`name_bio` constituents whose `display_name` equals the `display_name` of a `ulan` constituent (exact match after collapsing "
+      f"whitespace and NFC normalization): {nb_match:,} of {nb_total:,} ({pct(nb_match, nb_total)}).")
     w("")
 
     # ------------------------------------------------------------------ anonymous
@@ -178,7 +185,7 @@ def write(conn, out_path, st, credit_unparsed, unmatched_segments, times):
     w("")
     g = st.n.get
     K5 = "#5 ULAN placeholder '(not assigned)' -> NULL"
-    K10a, K10b = "#10 counts disagree: relation 'unspecified'", "#10 place but no Geography Type: relation 'unspecified'"
+    K10a, K10b = "#10 counts disagree: row's places skipped (kept in raw)", "#10 place but no Geography Type: relation 'unspecified'"
     K11 = "#11 duplicate (artwork, term, 'subject'): removed"
     multi_rows = one("SELECT count(*) FROM raw.met_objects WHERE artist_display_name LIKE '%|%' AND constituent_id <> ''")
     basis = dict(q("SELECT identity_basis, count(*)::int FROM core.constituent GROUP BY 1"))
@@ -202,8 +209,8 @@ def write(conn, out_path, st, credit_unparsed, unmatched_segments, times):
          f"{g('#8 artist end date 9999 (still living) -> NULL', 0):,} sentinels; "
          f"{g('#8 artist begin date unparsed: NULL', 0) + g('#8 artist end date unparsed: NULL', 0):,} unparsed"],
         ["9", "Accession year as a full date", "Leading 4-digit year (D)", f"{g('#9 accession year: leading year taken from a longer value', 0):,} artworks"],
-        ["10", "Several places per row; no Geography Type", "Split as parallel lists, one chain per position; `unspecified` when counts disagree or the type is missing; type without place skipped (B)",
-         f"{g(K10a, 0):,} rows disagree; {g(K10b, 0):,} rows without type; "
+        ["10", "Several places per row; no Geography Type", "Split as parallel lists, one chain per position; rows whose counts disagree: places skipped, kept in raw; `unspecified` when the type is missing; type without place skipped (B)",
+         f"{g(K10a, 0):,} rows disagree (places skipped); {g(K10b, 0):,} rows without type; "
          f"{g('#10 Geography Type but no place: row skipped', 0):,} rows skipped"],
         ["11", "AAT URI shared by several labels", "Term identity = normalized label; `aat_uri` indexed, not unique (002)",
          f"{g('#11 duplicate (artwork, AAT URI) pairs: AAT identity (001)', 0):,} duplicate pairs under AAT identity; "

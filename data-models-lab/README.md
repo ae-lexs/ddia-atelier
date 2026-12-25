@@ -38,7 +38,7 @@ Chicago's `description` field is excluded from anything loaded or published: `pr
 Everything runs in Docker; nothing is installed on the host.
 
 ```sh
-make up          # Postgres, MongoDB, Neo4j healthy; builds the tools image
+make up          # Postgres, MongoDB, Neo4j healthy; builds the tools image; output in logs/
 make fetch-data  # ~340 MB (Met) + ~125 MB (Chicago) into data/raw/; FORCE=1 downloads again
 make load-raw    # raw.met_objects, fails if its row count differs from the CSV's
 make profile     # writes PROFILE.md
@@ -70,6 +70,7 @@ Only Neo4j's ports (7474, 7687) are published, on 127.0.0.1. Postgres and MongoD
 
 ## Changelog
 
+- **2026-12-25**: Places in the 1,669 rows whose geography counts disagree are skipped, not chained (they stay in `raw.met_objects`). `INGEST.md` §4 counts `name_bio` constituents whose name equals a `ulan` constituent's. `make up` writes its output to `logs/up-<UTC time>.log` (git-ignored) and keeps its exit status.
 - **2026-12-25**: Session 2. Migration `002_profile_corrections.sql` (constituent identity basis and anonymous flag, ULAN/Wikidata no longer unique, `artwork.source_constituent_ids_raw`, places `UNIQUE NULLS NOT DISTINCT`, term identity by label), `make migrate`, `make ingest`, `make spike`, `INGEST.md`, `docs/findings/constituent-id-spike.md`, `queries/`. `load_raw.py` exposes `load()` for the ingest.
 - **2026-12-25**: Relational model v1 added (`postgres/migrations/001_core_schema.sql`, `docs/SCHEMA-DESIGN.md`) and the session briefs (`docs/briefs/`). `PROFILE.md` generated: the Met CSV has 504,013 records and `raw.met_objects` 504,013 rows. `PROFILE.md` counts values of only spaces separately and reports that multi-artist rows join their `Constituent ID`s with no delimiter.
 - **2026-12-23**: Setup session. Compose stack (Postgres 19.0, MongoDB 9.0.9, Neo4j 2026.11.0 Community, tools on Python 3.15.3 and uv 0.14.0), `make` targets, data fetch with provenance manifest, `raw.met_objects` landing, `PROFILE.md`.

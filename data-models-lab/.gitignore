@@ -3,3 +3,5 @@
 data/raw/*
 !data/raw/.gitkeep
 __pycache__/
+logs/*
+!logs/.gitkeep

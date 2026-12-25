@@ -200,12 +200,13 @@ def transform(rows, st):
         if not lv:
             if types:
                 st.add("#10 Geography Type but no place: row skipped", (oid, r["geography_type"]))
+        elif not (agree := all(len(v) == max(len(x) for _, x in lv) for _, v in lv)
+                           and (not types or len(types) == max(len(x) for _, x in lv))):
+            # Counts disagree: no chain can be built without guessing; the row stays only in raw.
+            st.add("#10 counts disagree: row's places skipped (kept in raw)", (oid, r["geography_type"], " / ".join(r[t] for t in LEVELS)))
         else:
             k = max(len(v) for _, v in lv)
-            agree = all(len(v) == k for _, v in lv) and (not types or len(types) == k)
-            if not agree:
-                st.add("#10 counts disagree: relation 'unspecified'", (oid, r["geography_type"], " / ".join(r[t] for t in LEVELS)))
-            elif not types:
+            if not types:
                 st.add("#10 place but no Geography Type: relation 'unspecified'", (oid,))
             for pos in range(k):
                 parent = None
@@ -217,8 +218,8 @@ def transform(rows, st):
                         parent = pid
                 if parent is None:
                     continue
-                rel = clean(types[pos]) if agree and types else None
-                if agree and types and rel is None:
+                rel = clean(types[pos]) if types else None
+                if types and rel is None:
                     st.n["#10 empty Geography Type element: relation 'unspecified'"] += 1
                 link = (aid, parent, rel or "unspecified")
                 if link in ap:

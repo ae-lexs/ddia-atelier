@@ -1,5 +1,6 @@
 # Everything runs in Docker. Nothing is installed on the host.
 
+SHELL := /bin/bash
 COMPOSE := docker compose
 TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 # Credentials for the shells come from .env, read inside each container.
@@ -14,9 +15,10 @@ help: ## List the available commands
 .env:
 	cp .env.example .env
 
-up: .env ## Start Postgres, MongoDB and Neo4j and wait until all three are healthy (Neo4j browser http://127.0.0.1:7474)
-	$(COMPOSE) up -d --wait postgres mongo neo4j
-	$(COMPOSE) build tools
+up: .env ## Start Postgres, MongoDB and Neo4j, wait until healthy (Neo4j browser http://127.0.0.1:7474); output also in logs/up-<UTC time>.log
+	@set -o pipefail; mkdir -p logs; log=logs/up-$$(date -u +%Y%m%dT%H%M%SZ).log; echo "logging to $$log"; \
+	{ $(COMPOSE) up -d --wait postgres mongo neo4j && $(COMPOSE) build tools; } 2>&1 | tee "$$log"; \
+	status=$$?; echo "exit $$status" >> "$$log"; exit $$status
 
 down: ## Stop the databases, keep their volumes
 	$(COMPOSE) down
