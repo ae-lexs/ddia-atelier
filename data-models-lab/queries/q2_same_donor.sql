@@ -10,9 +10,9 @@
 --   "H. O. Havemeyer Collection" and "Mrs. H. O. Havemeyer" one donor or two?
 --
 -- PREDICTIONS (fill in BEFORE running)
---   joins:                ?
---   works returned:       ?
---   time (ms):            ?
+--   joins:                6
+--   works returned:       100
+--   time (ms):            15ms
 --   hardest part:         ?
 --
 -- RESULT

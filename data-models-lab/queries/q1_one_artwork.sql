@@ -6,9 +6,9 @@
 -- Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
 --
 -- PREDICTIONS (fill in BEFORE running)
---   tables touched:                       ?
---   rows from the NAIVE flat join (Q1a):  ?
---   time for Q1b (ms):                    ?
+--   tables touched:                       12
+--   rows from the NAIVE flat join (Q1a):  10
+--   time for Q1b (ms):                    15ms
 --   hardest part to write:                ?
 --
 -- RESULT

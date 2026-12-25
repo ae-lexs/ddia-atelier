@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query
+.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query results-postgres
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -36,6 +36,10 @@ query: ## Run a SQL file as-is with psql in the Postgres container, stopping at 
 	@if [ -z "$(FILE)" ]; then echo "make query: FILE is not set. Usage: make query FILE=queries/<name>.sql" >&2; exit 2; fi
 	@if [ ! -f "$(FILE)" ]; then echo "make query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
 	$(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
+
+results-postgres: ## Run every queries/q*.sql cold and warm (logs/queries/postgres/) and write queries/RESULTS-postgres.md
+	scripts/run-queries.sh postgres
+	$(TOOLS) python -I tools/lab/results_postgres.py
 
 mongosh: ## Open mongosh in the MongoDB container
 	$(DB_EXEC) mongo sh -c 'mongosh -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD"'

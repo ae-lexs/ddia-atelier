@@ -1,0 +1,28 @@
+# Findings backlog
+
+Findings from the relational phase, to address later. Nothing here is fixed yet.
+
+## Migration 003: `artwork.title` is multi-valued
+
+`artwork.title` holds an original-language title and an English one joined by `|`. The pipe is in the Met source, not added by the ingest: object 45434 in `raw.met_objects` reads `「富嶽三十六景　神奈川沖浪裏」|Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, …`. PROFILE.md §1.2 counts 9,579 rows (1.90%) with `|` in `Title`, at most 4 values per cell.
+
+## `period` is free text
+
+`period` has 71 spellings of Edo (Q4c), including typos, embedded line breaks and wrong dates. A future `period` table would use year intervals plus a certainty field.
+
+## The Met CSV header is inconsistent
+
+`AccessionYear` has no spaces while every other header has them (`Object Begin Date`), so snake-casing it gives `accessionyear` in `raw.met_objects`, not `accession_year`.
+
+## Q3 cost scales with the sum of degrees of the frontier
+
+The global edge set (`q3_two_hops.sql`, Q3b) took 2,044 ms, and the indexed local version (`q3_two_hops_local.sql`) 852 ms. In the run recorded in `queries/RESULTS-postgres.md`: Q3b 2,016.8 ms cold and 1,914.3 ms warm; local 647.5 ms cold and 25.7 ms warm. Both return hop 1 = 2,689 and hop 2 = 18,739.
+
+## References
+
+- The Met Open Access CSV: <https://github.com/metmuseum/openaccess>
+- `queries/RESULTS-postgres.md`, `PROFILE.md`
+
+## Changelog
+
+- **2026-12-25**: Created at the close of the relational phase.
