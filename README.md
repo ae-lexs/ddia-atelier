@@ -1,15 +1,28 @@
 # DDIA Atelier
 
-Hands-on experiments with ideas from data-intensive systems, each run against real data in a Docker-only workspace (nothing installed on the host except Docker).
+Hands-on experiments with ideas from data-intensive systems, each run in a Docker-only workspace (nothing installed on the host except Docker).
 
 ## Projects
 
 | Project | Question | Status |
 |---|---|---|
-| [`snowset-cost/`](snowset-cost/) | Do the COST argument (McSherry 2015) and "Big Data Is Dead" (Tigani 2023) hold on Snowflake's Snowset query trace? | Phase 1 (DuckDB): setup |
+| [`snowset-cost/`](snowset-cost/) | Do the COST argument (McSherry 2015) and "Big Data Is Dead" (Tigani 2023) hold on Snowflake's Snowset query trace? | Phase 1 (DuckDB): [Session 1 findings](snowset-cost/docs/findings-session-1.md) |
+| [`metastable-lab/`](metastable-lab/) | Can a metastable failure (Huang et al., OSDI '22) be reproduced in a small cached service, measured, and then removed one mitigation at a time? | Sessions 1–4 done (trigger and mitigation runs archived); [ADR-001](metastable-lab/adr/ADR-001-overload-protection.md), concept map and four lectures in [`docs/`](metastable-lab/docs/) |
+| [`data-models-lab/`](data-models-lab/) | What does each data model (relational in Postgres, document in MongoDB, property graph in Neo4j) make easy, painful or impossible to express for one domain, museum collections, and what does a schema change cost in each? | Setup done: three databases, Met and Chicago raw data, [`PROFILE.md`](data-models-lab/PROFILE.md); relational model v1 in [`docs/SCHEMA-DESIGN.md`](data-models-lab/docs/SCHEMA-DESIGN.md), not yet loaded |
 
-Each project folder is self-contained, with its own `Dockerfile`, `Makefile` and README.
+Each project folder is self-contained, with its own README and Makefile, and runs on Docker or Docker Compose.
+
+## References
+
+- Frank McSherry, Michael Isard, Derek G. Murray, "Scalability! But at what COST?", *HotOS XV*, 2015. <https://www.usenix.org/conference/hotos15/workshop-program/presentation/mcsherry>
+- Jordan Tigani, "Big Data is Dead", MotherDuck blog, 2023. <https://motherduck.com/blog/big-data-is-dead/>
+- Snowset dataset. <https://github.com/resource-disaggregation/snowset>
+- Lexiang Huang et al., "Metastable Failures in the Wild", *OSDI '22*. <https://www.usenix.org/conference/osdi22/presentation/huang-lexiang>
+- The Metropolitan Museum of Art, Open Access CSV. <https://github.com/metmuseum/openaccess>
+- Art Institute of Chicago, API data dump. <https://github.com/art-institute-of-chicago/api-data>
 
 ## Changelog
 
+- **2026-12-25**: Added `data-models-lab`.
+- **2026-12-20**: Added `metastable-lab`; `snowset-cost` status points to its Session 1 findings; References section.
 - **2026-11-21**: Created with `snowset-cost`.

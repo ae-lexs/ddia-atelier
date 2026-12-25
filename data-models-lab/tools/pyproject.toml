@@ -1,0 +1,14 @@
+[project]
+name = "data-models-lab-tools"
+version = "0.1.0"
+description = "Fetching, raw landing and profiling for the data models lab"
+requires-python = ">=3.15"
+dependencies = [
+    "neo4j",
+    "polars",
+    "psycopg[binary]",
+    "pymongo",
+]
+
+[tool.uv]
+package = false

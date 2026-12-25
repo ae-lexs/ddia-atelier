@@ -1,0 +1,50 @@
+# Everything runs in Docker. Nothing is installed on the host.
+
+COMPOSE := docker compose
+TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
+# Credentials for the shells come from .env, read inside each container.
+DB_EXEC := $(COMPOSE) exec
+
+.DEFAULT_GOAL := help
+.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile lock ps
+
+help: ## List the available commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
+
+.env:
+	cp .env.example .env
+
+up: .env ## Start Postgres, MongoDB and Neo4j and wait until all three are healthy (Neo4j browser http://127.0.0.1:7474)
+	$(COMPOSE) up -d --wait postgres mongo neo4j
+	$(COMPOSE) build tools
+
+down: ## Stop the databases, keep their volumes
+	$(COMPOSE) down
+
+reset: ## Stop the databases and delete their volumes
+	$(COMPOSE) down -v
+
+ps: ## Show the services and their health
+	$(COMPOSE) ps
+
+psql: ## Open psql in the Postgres container
+	$(DB_EXEC) postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+mongosh: ## Open mongosh in the MongoDB container
+	$(DB_EXEC) mongo sh -c 'mongosh -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD"'
+
+cypher-shell: ## Open cypher-shell in the Neo4j container
+	$(DB_EXEC) neo4j sh -c 'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}"'
+
+fetch-data: .env ## Download MetObjects.csv and the Chicago dump into data/raw/ (FORCE=1 to download again)
+	$(TOOLS) python -I tools/lab/fetch.py
+
+load-raw: .env ## Load MetObjects.csv into raw.met_objects (all text) and check the row count
+	$(TOOLS) python -I tools/lab/load_raw.py
+
+profile: .env ## Profile the raw files and write PROFILE.md
+	$(TOOLS) python -I tools/lab/profile.py
+
+lock: ## Re-resolve tools/uv.lock after editing tools/pyproject.toml
+	docker run --rm -v "$(CURDIR)/tools:/w" -w /w python:3.15.3-slim-trixie \
+	  sh -c 'pip -q install --root-user-action=ignore uv==0.14.0 && uv lock'

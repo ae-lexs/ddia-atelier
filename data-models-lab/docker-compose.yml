@@ -1,0 +1,72 @@
+# Three databases for one domain (museum collections), plus a tools container
+# for loading and profiling. Credentials come from .env (copied from
+# .env.example by `make up` when missing). Only Neo4j is published to the host,
+# on 127.0.0.1: its browser UI talks to the database over Bolt from the browser.
+
+services:
+  postgres:
+    image: postgres:19.0
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    volumes:
+      # Since the 18 image, PGDATA is a versioned folder under /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo:
+    image: mongo:9.0.9
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?set in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set in .env}
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  neo4j:
+    image: neo4j:2026.11.0-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set in .env}
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512M
+    ports:
+      - "127.0.0.1:7474:7474" # browser UI
+      - "127.0.0.1:7687:7687" # Bolt, used by the browser UI
+    volumes:
+      - neo4jdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' >/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  # Not started by `make up`: `docker compose run --rm tools ...` runs one command.
+  tools:
+    build: tools
+    profiles: [tools]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+    volumes:
+      - .:/lab
+
+volumes:
+  pgdata:
+  mongodata:
+  neo4jdata:
