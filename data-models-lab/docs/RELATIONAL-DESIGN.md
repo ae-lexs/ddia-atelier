@@ -78,7 +78,8 @@ erDiagram
         uuid artwork_id PK
         text source_id FK
         text source_object_id "UNIQUE with source_id"
-        text title
+        text title_display
+        text title_original
         text classification
         text date_display
         int begin_year
@@ -242,7 +243,7 @@ The JSONB read model (migration 005, the absorption test of ADR-001): `q1_jsonb_
 **Migration 003 (fairness indexes).** `artwork(period)` and `artwork(begin_year)`, the indexes Mongo and Neo4j already had for Q4 (`docs/findings/cross-model-consistency.md`). The planner uses the first for Q4b and not the second.
 
 **Backlog** (`docs/backlog.md`, not yet migrated):
-- `title` is multi-valued: an original-language title and an English one, joined by `|` in the source. This is the planned migration 004 (003 is the fairness indexes).
+- `title` was multi-valued: an original-language title and an English one, joined by `|` in the Met's source. Migration 004 (brief 05b, D5) renamed it `title_display` and added `title_original` for every source. Each source's ingest applies its own reader rule: the Met splits at the first `|`; Chicago's title is `title_display` and `title_original` stays NULL. Parentheses are not parsed.
 - `period` should become a table with year intervals and a certainty field.
 - The CSV header itself is inconsistent (`AccessionYear`).
 

@@ -61,6 +61,14 @@ def clean(v):
     return v or None
 
 
+def title_parts(t):
+    """D5, the Met's reader rule: `original|display`, split at the first `|` (migration 004 does the same)."""
+    if t and "|" in t:
+        original, display = t.split("|", 1)
+        return display.strip(" ") or None, original.strip(" ") or None
+    return t, None
+
+
 def norm(v):
     return " ".join(unicodedata.normalize("NFC", v).split())
 
@@ -133,7 +141,7 @@ def transform(rows, st):
         if acc and not re.fullmatch(r"-?\d{4}", acc):
             st.add("#9 accession year: leading year taken from a longer value" if acc_y is not None else "#9 accession year unparsed: NULL", (oid, acc))
         pd = {"True": True, "False": False}.get(clean(r["is_public_domain"]))
-        art.append((aid, "met", oid, clean(r["object_number"]), clean(r["title"]), clean(r["object_name"]), clean(r["classification"]),
+        art.append((aid, "met", oid, clean(r["object_number"]), *title_parts(clean(r["title"])), clean(r["object_name"]), clean(r["classification"]),
                     clean(r["department"]), clean(r["medium"]), clean(r["dimensions"]), clean(r["object_date"]), b, e,
                     clean(r["culture"]), clean(r["period"]), clean(r["dynasty"]), clean(r["reign"]), clean(r["credit_line"]),
                     acc_y, pd, clean(r["constituent_id"])))
@@ -327,7 +335,7 @@ def main():
     with psycopg.connect() as conn, conn.cursor() as cur:  # one transaction per batch
         cur.execute("INSERT INTO core.source VALUES ('met', 'The Metropolitan Museum of Art', 'CC0') "
                     "ON CONFLICT (source_id) DO UPDATE SET name = EXCLUDED.name, license = EXCLUDED.license")
-        copy(cur, "artwork", ["artwork_id", "source_id", "source_object_id", "accession_number", "title", "object_name", "classification",
+        copy(cur, "artwork", ["artwork_id", "source_id", "source_object_id", "accession_number", "title_display", "title_original", "object_name", "classification",
                               "department", "medium_display", "dimensions_display", "date_display", "begin_year", "end_year", "culture",
                               "period", "dynasty", "reign", "credit_line", "accession_year", "is_public_domain", "source_constituent_ids_raw"], art)
     with psycopg.connect() as conn, conn.cursor() as cur:

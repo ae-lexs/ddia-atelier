@@ -4,6 +4,8 @@ Findings from the relational phase, to address later. Nothing here is fixed yet.
 
 ## Migration 004: `artwork.title` is multi-valued
 
+**Applied 2026-12-26** as `postgres/migrations/004_title_split.sql` (brief 05b, D5): `title_display` and `title_original`.
+
 `artwork.title` holds an original-language title and an English one joined by `|`. The pipe is in the Met source, not added by the ingest: object 45434 in `raw.met_objects` reads `「富嶽三十六景　神奈川沖浪裏」|Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, …`. reports/PROFILE.md §1.2 counts 9,579 rows (1.90%) with `|` in `Title`, at most 4 values per cell.
 
 ## `period` is free text
@@ -25,5 +27,6 @@ The global edge set (`q3_two_hops.sql`, Q3b) took 2,044 ms, and the indexed loca
 
 ## Changelog
 
+- **2026-12-26**: Migration 004 applied.
 - **2026-12-25**: The title split renumbered migration 004: 003 is the fairness indexes.
 - **2026-12-25**: Created at the close of the relational phase.

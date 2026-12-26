@@ -6,6 +6,7 @@ with the row that records it, so a failed file leaves nothing behind.
 """
 
 import pathlib
+import time
 
 import psycopg
 
@@ -20,10 +21,11 @@ def main():
         if f.name in done:
             print(f"{f.name}: already applied")
             continue
+        t = time.monotonic()
         with psycopg.connect() as c:
             c.execute(f.read_text())
             c.execute("INSERT INTO public.schema_migrations (name) VALUES (%s)", (f.name,))
-        print(f"{f.name}: applied")
+        print(f"{f.name}: applied in {time.monotonic() - t:.3f} s (connect, run and commit)")
 
 
 if __name__ == "__main__":

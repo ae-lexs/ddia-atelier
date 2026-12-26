@@ -126,7 +126,7 @@ How to read the diagram: `*--` (filled diamond) means embedded, part of the same
 | party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through the multikey index on `acquisition.party_key` (m2: 4,498 keys examined, against 4,503 link rows read in Postgres) |
 | artwork → places | one-to-few | embed the **precomputed path** (one element per level) plus the key of every ancestor | 2 | "within Japan" is an exact array match (253 docs); unindexed; a place rename rewrites every path |
 | artwork → terms | one-to-few | embed | 2 | — |
-| title | 1:2 (original, English) | split into a sub-document | 1 | fixes what Postgres still packs (backlog item 1, the planned migration 004) |
+| title | 1:2 (original, English) | split into a sub-document | 1 | fixed what Postgres packed (backlog item 1); Postgres caught up with migration 004 (2026-12-26), and the projection now reads the split from `core` |
 | constituents, parties | entities | separate collections, for identity and the rename test | 5 | no unique index: a duplicate party would be accepted |
 
 Choices Claude Code made where the brief left room: IDs are stored as strings. `terms` carries both subject and classification rows. `dynasty` and `reign` are included because Q1 reads them. m3a uses `$lookup` rather than `$graphLookup` (the reason is in the file header).

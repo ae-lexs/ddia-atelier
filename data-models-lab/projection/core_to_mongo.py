@@ -25,7 +25,7 @@ BATCH = 5000
 STATS = pathlib.Path("logs/project-mongo.json")
 
 ARTWORKS_SQL = """
-SELECT a.artwork_id::text, a.source_id, a.source_object_id, a.accession_number, a.title, a.object_name,
+SELECT a.artwork_id::text, a.source_id, a.source_object_id, a.accession_number, a.title_display, a.title_original, a.object_name,
        a.department, a.medium_display, a.dimensions_display, a.date_display, a.begin_year, a.end_year,
        a.culture, a.period, a.dynasty, a.reign, a.credit_line, a.accession_year, a.is_public_domain,
   (SELECT coalesce(jsonb_agg(jsonb_build_object(
@@ -68,13 +68,10 @@ def place_paths(conn):
 
 
 def artwork_doc(r, paths, stats):
-    (aid, src, oid, acc, title, obj_name, dept, medium, dims, date_display, begin, end, culture, period, dynasty, reign,
+    (aid, src, oid, acc, title, original, obj_name, dept, medium, dims, date_display, begin, end, culture, period, dynasty, reign,
      credit, acc_year, pd, constituents, acquisition, places, terms) = r
-    if title and "|" in title:
-        original, english = title.split("|", 1)
-        stats["titles_with_pipe"] += 1
-    else:
-        original, english = None, None   # no pipe: no separate English title (display has the full title)
+    english = title if original is not None else None   # migration 004 (D5): core holds the split
+    stats["titles_with_original"] += original is not None
     return {
         "_id": aid,
         "source": {"id": src, "object_id": oid, "accession_number": acc},
@@ -94,7 +91,7 @@ def artwork_doc(r, paths, stats):
 
 def main():
     t0 = time.monotonic()
-    stats = {"titles_with_pipe": 0}
+    stats = {"titles_with_original": 0}
     mongo = MongoClient(os.environ["MONGO_URI"])
     db = mongo[DB]
     for c in ("artworks", "constituents", "parties"):

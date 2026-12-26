@@ -29,8 +29,7 @@ EXPORTS = {
     "artworks.csv": (
         "artwork_id:ID(Artwork),source_id,source_object_id,title_display,title_original,date_display,"
         "begin_year:int,end_year:int,classification,culture,period,department,credit_line,:LABEL",
-        """SELECT artwork_id, source_id, source_object_id, title,
-                  CASE WHEN position('|' IN title) > 0 THEN split_part(title, '|', 1) END,
+        """SELECT artwork_id, source_id, source_object_id, title_display, title_original,
                   date_display, begin_year, end_year, classification, culture, period, department, credit_line,
                   'Artwork'
            FROM core.artwork"""),

@@ -32,7 +32,7 @@ with psycopg.connect() as conn:
         "UNION SELECT d.artwork_id::text, d.doc FROM core.artwork_doc d JOIN core.artwork a USING (artwork_id) "
         "WHERE a.source_id = 'met' AND a.source_object_id IN ('45434', '385517')").fetchall())
     paths = core_to_mongo.place_paths(conn)
-    stats = {"titles_with_pipe": 0}
+    stats = {"titles_with_original": 0}
     rebuilt = {r[0]: core_to_mongo.artwork_doc(r, paths, stats)
                for r in conn.execute(SAMPLE_SQL, [list(stored)])}
 

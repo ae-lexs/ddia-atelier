@@ -25,9 +25,9 @@ SELECT a.artwork_id, jsonb_build_object(
   '_id', a.artwork_id,
   'source', jsonb_build_object('id', a.source_id, 'object_id', a.source_object_id, 'accession_number', a.accession_number),
   'title', jsonb_build_object(
-      'display', a.title,
-      'original', CASE WHEN strpos(a.title, '|') > 0 THEN split_part(a.title, '|', 1) END,
-      'english',  CASE WHEN strpos(a.title, '|') > 0 THEN substr(a.title, strpos(a.title, '|') + 1) END),
+      'display', a.title_display,          -- migration 004 (D5): the reader rule split the title in core
+      'original', a.title_original,
+      'english',  CASE WHEN a.title_original IS NOT NULL THEN a.title_display END),
   'object_name', a.object_name,
   'classification', (SELECT coalesce(jsonb_agg(t.label ORDER BY t.label), '[]')
                      FROM artwork_term at JOIN term t USING (term_id)

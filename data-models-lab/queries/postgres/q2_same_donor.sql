@@ -65,7 +65,8 @@ anchor_parties AS (
     AND p.party_kind IN ('person', 'collection')      -- <- your DECISION
 )
 SELECT DISTINCT a2.source_object_id, a2.classification,
-       split_part(a2.title, '|', 2) AS english_title_if_packed, a2.title
+       CASE WHEN a2.title_original IS NOT NULL THEN a2.title_display ELSE '' END AS english_title_if_packed,
+       a2.title_display AS title   -- migration 004 renamed title (reports/EVOLUTION-LEDGER.md, D5)
 FROM anchor_parties ap
 JOIN artwork_acquisition aq ON aq.party_id   = ap.party_id
 JOIN artwork a2             ON a2.artwork_id = aq.artwork_id

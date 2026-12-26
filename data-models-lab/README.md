@@ -26,7 +26,7 @@
 | `queries/neo4j/` | Graph: `q1_…cypher` … `q6_…cypher`, plus `q3_depth_sweep.cypher`. Every store uses the same file stem per question; `make query FILE=…` picks the store from the extension |
 | `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores (one Python harness, uninstrumented timing runs, a separate profiling run), and `queries/RESULTS-all.md` (`make results-all`) |
 | `data/raw/` | The downloaded files; git-ignored |
-| `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile, `003_fairness_indexes.sql`, `005_artwork_doc.sql` (004 is reserved for the title split) |
+| `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile, `003_fairness_indexes.sql`, `004_title_split.sql` (phase 2), `005_artwork_doc.sql` |
 | `projection/core_to_artwork_doc.sql`, `projection/check_artwork_doc.py` | `core.*` → `core.artwork_doc`, the JSONB read model, and its check against `core.*` (`make project-artwork_doc`); `check_artwork_doc_vs_mongo.py` is the optional Mongo comparison (`make check-artwork_doc-vs-mongo`) |
 | `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only on a measured trigger |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the measurement protocol, the fairness rule, the cross-model comparison |
@@ -36,7 +36,7 @@
 | `reports/` | Generated and hand-written reports, named by role and token: `PROFILE.md` (raw files), `INGEST-met.md` (Met → core), `PROJECTION-mongo.md`, `PROJECTION-neo4j.md`, `PROJECTION-artwork_doc.md` (core → each projection) |
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | One file per finding, append-only; [`docs/findings/README.md`](docs/findings/README.md) indexes them with scope, status and what resolved each |
-| `docs/backlog.md` | Planned schema changes (migration 004, the title split) |
+| `docs/backlog.md` | Planned schema changes |
 | `.env.example` | Local credentials; `make up` copies it to `.env` (git-ignored) when missing |
 
 `docs/RELATIONAL-DESIGN.md` was renamed from the earlier schema-design file on 2026-12-25. Briefs are historical records, so only their real links were updated. A repo-wide grep for the old file name is expected to find one line, line 7 of `docs/briefs/BRIEF-02-core-schema.md`, which quotes the name as it was pasted.
@@ -166,6 +166,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: Migration 004, the title split (brief 05b, D5).
 - **2026-12-26**: Chicago profiled against the schema: `reports/PROFILE-aic.md`, finding `aic-profile-vs-schema.md`.
 - **2026-12-26**: Chicago lands raw: `make ingest-aic-raw`, 11 `raw.aic_*` tables.
 - **2026-12-26**: The ingest is scoped by source (`ingest/scoped.py`): `make ingest-met` replaces only the Met's rows. Expected counts move to `reports/expected-counts.json`, per source.
