@@ -25,6 +25,7 @@
 | `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores (one Python harness, uninstrumented timing runs, a separate profiling run), and `queries/RESULTS-all.md` (`make results-all`) |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
+| `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres as the system of record, Mongo as the page's read model, Neo4j for traversals of three hops or more |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the measurement protocol, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
@@ -113,7 +114,7 @@ Copies the file into the Neo4j container and runs it with `cypher-shell --fail-f
 | Merge (keep the larger) | 1.1 / 1.8 · 7 · 3 | 19.2 / 24.9 · 2,213 / 2,215 · 9 | 10.2 / 24.1 · 24 · 10 | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
 | Merge (keep the smaller) | 12.1 / 18.7 · 2,214 · 2 (rolled back) | 26.6 / 32.8 · 2,211 / 2,211 · 7 (reverted) | not written | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js) |
 
-The machine: a Docker VM with 7.8 GiB and 10 CPUs. **One memory budget for every store:** a 3 GiB container limit and a 1 GiB database cache (Postgres `shared_buffers`, Mongo's WiredTiger cache, Neo4j's page cache; Neo4j's heap fixed at 1 GiB). Postgres also reads through the OS page cache inside its limit, a structural difference the budget bounds but can't remove.
+The machine: a Docker VM with 7.8 GiB and 10 CPUs. **One memory budget for every store:** a 3 GiB container limit and a 1 GiB database cache (Postgres `shared_buffers`, Mongo's WiredTiger cache, Neo4j's page cache; Neo4j's heap fixed at 1 GiB). Postgres also reads through the OS page cache inside its limit, a structural difference the budget bounds but can't remove. The decision these numbers support, and the two-to-three-hop crossover it rests on, is [ADR-001](adr/ADR-001-data-model-selection.md).
 
 **Superseded:** two earlier versions of this table, kept in §6 of each design doc: commit 40feea3 timed each store with its own server-side instrument; commit 790f6b0's run used the uniform harness but each store's default cache and no Q4 indexes in Postgres.
 
@@ -161,6 +162,7 @@ The graph is a projection of `core.*` too: `make neo4j-load` exports one CSV per
 
 ## Changelog
 
+- **2026-12-25**: ADR-001, data model selection, from the final run.
 - **2026-12-25**: Fairness fixes and one rerun: migration `003_fairness_indexes.sql` (Q4), a 3 GiB / 1 GiB memory budget for every store, m6 (b′) timed in Mongo, m3b timed end to end. The results table and every design doc §5 regenerated; 790f6b0's numbers superseded.
 - **2026-12-25**: SQL queries moved into `queries/sql/` (the Postgres side of m6 is now `queries/sql/q6_rename_party.sql`). The session 3 harness (`make results-postgres`, `make results-mongo`, `scripts/run-queries.sh`, `tools/lab/results_postgres.py`, `tools/lab/results_mongo.py`) retired: `make results-all` replaces it, and its two reports stay as archives. README brought up to date: the graph model, `make neo4j-load` and `make results-all` in Run it, Q5 in the results table. `docs/findings/cross-model-consistency.md` added. No result changed.
 - **2026-12-25**: Measurement fix. Timing and profiling are separate runs; times come from one uninstrumented Python harness for all three stores (the Mongo scripts print their operations with `LAB_SPEC=1`). `:Party(name)` indexed in Neo4j as a fairness fix. The results table and every design doc §5 regenerated; the instrumented numbers are superseded.
