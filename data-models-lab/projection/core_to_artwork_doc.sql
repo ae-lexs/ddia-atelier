@@ -55,7 +55,11 @@ SELECT a.artwork_id, jsonb_build_object(
   'terms', (SELECT coalesce(jsonb_agg(jsonb_build_object('key', t.term_id, 'label', t.label, 'kind', at.term_kind, 'aat', t.aat_uri)
                ORDER BY at.term_kind, t.label), '[]')
             FROM artwork_term at JOIN term t USING (term_id)
-            WHERE at.artwork_id = a.artwork_id))
+            WHERE at.artwork_id = a.artwork_id),
+  'provenance', (SELECT coalesce(jsonb_agg(jsonb_build_object(   -- D7: one-to-few and ordered, embedded
+                    'seq', pe.seq, 'owner_text', pe.owner_text, 'start_year', pe.start_year, 'end_year', pe.end_year,
+                    'party_key', pe.party_id) ORDER BY pe.seq), '[]')
+                 FROM provenance_event pe WHERE pe.artwork_id = a.artwork_id))
   || coalesce(a.extra, '{}')   -- D6: a source's extra fields as plain top-level fields (the ingest rejects a clash)
 FROM artwork a;
 COMMIT;

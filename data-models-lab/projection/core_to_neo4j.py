@@ -56,6 +56,17 @@ EXPORTS = {
                    "SELECT place_id, parent_place_id, 'WITHIN' FROM core.place WHERE parent_place_id IS NOT NULL"),
     "tagged.csv": (":START_ID(Artwork),:END_ID(Term),kind,:TYPE",
                    "SELECT artwork_id, term_id, term_kind, 'TAGGED' FROM core.artwork_term"),
+    # D7: an ownership event is a node, so Q5 can walk the chain. event_id is the import key.
+    "ownership_events.csv": ("event_id:ID(OwnershipEvent),seq:int,owner_text,start_year:int,end_year:int,:LABEL",
+                             "SELECT artwork_id::text || ':' || seq, seq, owner_text, start_year, end_year, 'OwnershipEvent' "
+                             "FROM core.provenance_event"),
+    "of.csv": (":START_ID(OwnershipEvent),:END_ID(Artwork),:TYPE",
+               "SELECT artwork_id::text || ':' || seq, artwork_id, 'OF' FROM core.provenance_event"),
+    "by.csv": (":START_ID(OwnershipEvent),:END_ID(Party),:TYPE",
+               "SELECT artwork_id::text || ':' || seq, party_id, 'BY' FROM core.provenance_event WHERE party_id IS NOT NULL"),
+    "next.csv": (":START_ID(OwnershipEvent),:END_ID(OwnershipEvent),:TYPE",
+                 "SELECT p.artwork_id::text || ':' || p.seq, n.artwork_id::text || ':' || n.seq, 'NEXT' "
+                 "FROM core.provenance_event p JOIN core.provenance_event n ON n.artwork_id = p.artwork_id AND n.seq = p.seq + 1"),
 }
 
 SCHEMA = [
@@ -64,6 +75,7 @@ SCHEMA = [
     "CREATE CONSTRAINT party_id IF NOT EXISTS FOR (n:Party) REQUIRE n.party_id IS UNIQUE",
     "CREATE CONSTRAINT place_id IF NOT EXISTS FOR (n:Place) REQUIRE n.place_id IS UNIQUE",
     "CREATE CONSTRAINT term_id IF NOT EXISTS FOR (n:Term) REQUIRE n.term_id IS UNIQUE",
+    "CREATE CONSTRAINT event_id IF NOT EXISTS FOR (n:OwnershipEvent) REQUIRE n.event_id IS UNIQUE",
     "CREATE INDEX artwork_source IF NOT EXISTS FOR (n:Artwork) ON (n.source_id, n.source_object_id)",
     "CREATE INDEX artwork_period IF NOT EXISTS FOR (n:Artwork) ON (n.period)",
     "CREATE INDEX artwork_begin_year IF NOT EXISTS FOR (n:Artwork) ON (n.begin_year)",
@@ -86,6 +98,11 @@ COUNTS = {
     "LOCATED": ("MATCH ()-[r:LOCATED]->() RETURN count(r)", "SELECT count(*) FROM core.artwork_place"),
     "TAGGED": ("MATCH ()-[r:TAGGED]->() RETURN count(r)", "SELECT count(*) FROM core.artwork_term"),
     "WITHIN": ("MATCH ()-[r:WITHIN]->() RETURN count(r)", "SELECT count(*) FROM core.place WHERE parent_place_id IS NOT NULL"),
+    ":OwnershipEvent": ("MATCH (n:OwnershipEvent) RETURN count(n)", "SELECT count(*) FROM core.provenance_event"),
+    "OF": ("MATCH ()-[r:OF]->() RETURN count(r)", "SELECT count(*) FROM core.provenance_event"),
+    "BY": ("MATCH ()-[r:BY]->() RETURN count(r)", "SELECT count(*) FROM core.provenance_event WHERE party_id IS NOT NULL"),
+    "NEXT": ("MATCH ()-[r:NEXT]->() RETURN count(r)",
+             "SELECT count(*) FROM core.provenance_event p JOIN core.provenance_event n ON n.artwork_id = p.artwork_id AND n.seq = p.seq + 1"),
 }
 # the brief's expected numbers (WITHIN: "places with a parent", taken from core.place)
 EXPECTED = {":Artwork": 504013, ":Constituent": 63076, ":Anonymous": 245, ":Party": 17932, ":Place": 7491,

@@ -14,9 +14,10 @@ start=$(date +%s)
 docker compose run --rm --no-deps -T -v "$PWD/data/neo4j-import:/import:ro" neo4j \
   neo4j-admin database import full neo4j --overwrite-destination=true --multiline-fields=true \
     --nodes=/import/artworks.csv --nodes=/import/constituents.csv --nodes=/import/parties.csv \
-    --nodes=/import/places.csv --nodes=/import/terms.csv \
+    --nodes=/import/places.csv --nodes=/import/terms.csv --nodes=/import/ownership_events.csv \
     --relationships=/import/made_by.csv --relationships=/import/acquired_from.csv \
     --relationships=/import/located.csv --relationships=/import/within.csv --relationships=/import/tagged.csv \
+    --relationships=/import/of.csv --relationships=/import/by.csv --relationships=/import/next.csv \
   | tee logs/neo4j-import.log | grep -E 'IMPORT DONE|Imported|nodes|relationships|properties|ERROR|rror' || true
 import_s=$(( $(date +%s) - start ))
 docker compose up -d --wait neo4j >/dev/null

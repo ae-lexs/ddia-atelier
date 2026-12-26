@@ -51,6 +51,17 @@ The fields of a source that no question reads go in one `jsonb` object per artwo
 | Mongo | [`core_to_mongo.py`](../projection/core_to_mongo.py): extra keys merged as plain fields; a clash with a modelled field stops the projection | projection +7/−3 | Code only | Code only | **Store:** nothing had to change to accept the new fields; the collection takes any shape. **Unchecked:** names, types and presence, for every reader to cope with | None |
 | Neo4j | [`core_to_neo4j.py`](../projection/core_to_neo4j.py) `with_extra`: one `Artwork` property per extra key, the header built from the keys present | projection +16 | Code only | Code only | **Store:** nothing had to change; properties are schemaless. **But:** a property holds only a scalar or a list of scalars, and the bulk importer's header must name every column. So the code exports every extra value as text, and a nested value as its JSON. **Unchecked:** the types (all strings) and the names. The code checks that the names are valid property names and don't clash | None |
 
+## Change 4 · D7: provenance as ordered events
+
+Each `;`-separated segment of a provenance text becomes one event. [`ingest/provenance.py`](../ingest/provenance.py) holds the rules: `seq`; `owner_text` always kept; years taken from outside parentheses and brackets; and a party only on an exact match of the segment's leading name with exactly one party. Chicago's texts are parsed in change 5; the Met has none.
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| Postgres core | No DDL: `provenance_event` (seq, owner_text, start_year, end_year, nullable party_id) has been in the schema since 001, designed ahead for this. The parser module is new | ingest +42 | — (filled in change 5) | — | **Store:** order unique per artwork (primary key `artwork_id, seq`); `owner_text` NOT NULL; `party_id` must exist. **Code:** what a segment is, which year counts, what "the owner" is, and that a resolved name is unambiguous | None: `q5_provenance.sql` was written against this table |
+| `artwork_doc` | `provenance[]`, embedded and ordered by `seq` | projection +5/−1 | Code only | Code only | **Store:** nothing. **Code:** the order (the array's), and that `party_key` points at a party | None |
+| Mongo | `provenance[]`, as `artwork_doc` | projection +6/−2 | Code only | Code only | **Store:** nothing. **Code:** as `artwork_doc` | None: `q5_provenance.js` was written for `provenance[]` |
+| Neo4j | `:OwnershipEvent` nodes with `OF`, `BY` (when resolved) and `NEXT`; a uniqueness constraint on `event_id`; four new import files; counts checked against `core` | projection +19/−1 | Code only | Code only | **Store:** `event_id` unique. **Code:** that `NEXT` follows `seq` with no gaps or forks, and that each event has exactly one `OF`. Nothing in the store stops two `NEXT`s leaving one event | **`queries/neo4j/q5_provenance.cypher`:** it read `OWNED_BY`, a placeholder type that never existed. Fix: both statements now read `(a)<-[:OF]-(e:OwnershipEvent)`, with `OPTIONAL MATCH (e)-[:BY]->(p)` for the owner. The header comment was updated; PREDICTIONS untouched |
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., ch. 2 (schema-on-read against schema-on-write) and ch. 5 (encoding and evolution).
@@ -60,6 +71,7 @@ The fields of a source that no question reads go in one `jsonb` object per artwo
 
 ## Changelog
 
+- **2026-12-26**: Change 4 (D7, provenance).
 - **2026-12-26**: Change 3 (D6, migration 007).
 - **2026-12-26**: Change 2 (D2, migration 006).
 - **2026-12-26**: Change 1 (D5, migration 004).

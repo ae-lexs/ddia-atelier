@@ -35,6 +35,7 @@ flowchart LR
     P[":Party<br/>party_id (unique)<br/>name, party_kind"]
     L[":Place<br/>place_id (unique)<br/>name, place_type"]
     T[":Term<br/>term_id (unique)<br/>label, aat_uri"]
+    E[":OwnershipEvent<br/>event_id (unique)<br/>seq, owner_text<br/>start_year, end_year"]
 
     A -->|"MADE_BY<br/>role, qualifier, order"| C
     A -->|"MADE_BY"| N
@@ -42,6 +43,9 @@ flowchart LR
     A -->|"LOCATED<br/>relation"| L
     L -->|"WITHIN"| L
     A -->|"TAGGED<br/>kind"| T
+    E -->|"OF"| A
+    E -->|"BY<br/>(when resolved)"| P
+    E -->|"NEXT"| E
 ```
 
 How to read the diagram: boxes are node labels with their properties. Arrows are relationship types with their properties. The `WITHIN` self-loop is the place hierarchy, the same structure as `place.parent_place_id` in Postgres. Here it is traversed natively, with `-[:WITHIN*0..]->` instead of `WITH RECURSIVE`.
@@ -54,7 +58,9 @@ How to read the diagram: boxes are node labels with their properties. Arrows are
 | artwork → constituent | `MADE_BY` with `role`, `qualifier`, `order` on the relationship | 2, 4 | Q1 without a link table; a rename touches 1 node |
 | artwork → party | `ACQUIRED_FROM` with `seq`, `mode`, `year` | 2, 4 | Q2 as one pattern |
 | artwork → place | `LOCATED` with `relation`, plus `WITHIN` between places | 3 | "within Japan" with no recursion code |
-| artwork → term (subject and classification) | `TAGGED` with `kind` | 3 | — |
+| artwork → term | `TAGGED` with `kind`: subject and classification, and from Chicago also style, material and technique (brief 05b, D4) | 3 | — |
+| provenance (brief 05b, D7) | each ownership event a node: `(:OwnershipEvent {seq, owner_text, start_year, end_year})-[:OF]->(:Artwork)`, `-[:BY]->(:Party)` when the owner resolved, `-[:NEXT]->` between consecutive events; `event_id` (artwork id and seq) is the import key | 2, 4 | Q5 walks the chain; an unresolved owner keeps its text and has no `BY` |
+| a source's extra fields (brief 05b, D6) | `:Artwork` properties, one per key, all strings; a nested value is its JSON text | 3 | no store change; types and names unchecked |
 | period, culture, department | properties on `:Artwork` | 3 | Q4 is a property scan, expected to be the graph's weakest question |
 | title | `title_display` plus `title_original` (split as in Mongo, after the loader fix) | 2 | — |
 | anonymous constituents | extra label `:Anonymous` | 5 | Q3 excludes them with `NOT x:Anonymous` |
@@ -114,6 +120,8 @@ Counts agree across the three stores: 49 of 49 checks in `queries/RESULTS-all.md
 - **`:Anonymous` is set at import, not after it.** The diagram has no `is_anonymous` property to set the label from, so the loader reads `core.constituent.is_anonymous` and writes the label in the CSV's `:LABEL` column.
 - **Loaded with `neo4j-admin database import full`**, as recommended; it needed no fallback (`reports/PROJECTION-neo4j.md`).
 - **The naive single MATCH drops the artwork.** c1's naive version, every relationship type in one `MATCH`, returns 0 rows: a comma pattern is all-or-nothing, and the anchor has no place, so the artwork disappears from the result rather than being multiplied as in SQL's join chain. The SQL analogue is one `OPTIONAL MATCH` per relationship type, which gives SQL's 6 rows. Both are in `q1_one_artwork.cypher`.
+- **Provenance designed (brief 05b, D7), superseding the next bullet.** Ownership events are nodes, because Q5 walks the chain: an event carries `seq`, the owner's text and its years; `OF` ties it to its artwork, `BY` to a party when the owner resolved, `NEXT` to the following event. `q5_provenance.cypher` reads `OF` and `BY`; the `OWNED_BY` placeholder is gone.
+- **Chicago's extra fields are properties (brief 05b, D6).** Neo4j accepted them with no schema change. A property can't hold a map, and the bulk importer's header names every column, so the projection writes one text property per key, a nested value as JSON. Nothing checks the names or the types.
 - **Provenance is undesigned.** The model has no provenance relationship; it is phase 2. `OWNED_BY` in `q5_provenance.cypher` is a placeholder for it, a type that doesn't exist in the database, so c5 returns 0 rows, matching Q5, and Neo4j warns that the type is unknown.
 - **Fairness fix: an index on `:Party(name)`.** Postgres finds a party by name through its `UNIQUE (name, party_kind)` index; the brief's Neo4j indexes had none on the name, so c6 scanned all 17,932 `:Party` nodes (33,724 db hits) to find one. With the index the rename costs 4 db hits. It is an index, not a uniqueness constraint.
 - **Equal memory budget.** Every store now runs in a 3 GiB container with a 1 GiB database cache: Neo4j's page cache went from 512 MiB, smaller than its 540 MiB store, to 1 GiB, and its heap is fixed at 1 GiB initial and max. Postgres also uses the OS page cache inside its limit, a difference the budget bounds but doesn't remove.

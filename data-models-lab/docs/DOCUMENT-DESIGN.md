@@ -81,6 +81,13 @@ classDiagram
         string kind
         string aat
     }
+    class provenance_entry {
+        int seq
+        string owner_text
+        int start_year
+        int end_year
+        string party_key
+    }
     class constituents {
         string _id
         string display_name
@@ -106,6 +113,8 @@ classDiagram
     artworks *-- "0..n" acquisition_ref : embedded
     artworks *-- "0..n" place_entry : embedded
     artworks *-- "0..n" term_ref : embedded
+    artworks *-- "0..n" provenance_entry : embedded, ordered
+    provenance_entry ..> parties : party_key when resolved
     constituent_ref ..> constituents : key plus copied fields
     acquisition_ref ..> parties : party_key plus copied fields
 ```
@@ -174,6 +183,8 @@ An audit of the built collections against this document found 14 differences (`d
 - **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
 - **No m5:** added. `q5_provenance.js` returns nothing for the Met, matching Q5.
 - **Both merge directions are timed.** m6 (b′) keeps the smaller party's key, rewriting the 2,210 artworks that cite the larger one, and is reverted by hand; and m3b is timed end to end, its client work included, beside its round trips alone.
+- **Provenance: an embedded, ordered `provenance[]` (brief 05b, D7).** One-to-few and ordered, read whole with its artwork: the document model's strength (DDIA's reorderable list: the order is the array's, and reordering rewrites one document). `party_key` is set only when the owner resolved to a party. This supersedes the next bullet.
+- **A source's extra fields are plain top-level fields (brief 05b, D6).** Chicago's fields that no question reads (`artwork.extra` in Postgres) are merged into the document as they are. Mongo needed no change to accept them; nothing checks their names or types, and the projection refuses only a clash with a modelled field.
 - **Provenance is undesigned in the document model.** The diagram has no provenance; `provenance` in `q5_provenance.js` is a placeholder array for phase 2, absent from every document, as `OWNED_BY` is in the graph (`GRAPH-DESIGN.md` §6). Only the relational model designs it (`provenance_event`).
 
 **Superseded: single-run numbers (session 3, `queries/RESULTS-mongo.md`).** Before the graph phase, §5 reported one warm run per query. They are kept here and replaced above by the shared protocol:

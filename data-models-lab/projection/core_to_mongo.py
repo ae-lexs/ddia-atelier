@@ -45,7 +45,10 @@ SELECT a.artwork_id::text, a.source_id, a.source_object_id, a.accession_number, 
      FROM core.artwork_place ap WHERE ap.artwork_id = a.artwork_id),
   (SELECT coalesce(jsonb_agg(jsonb_build_object('key', t.term_id, 'label', t.label, 'kind', at.term_kind, 'aat', t.aat_uri)
           ORDER BY at.term_kind, t.label), '[]')
-     FROM core.artwork_term at JOIN core.term t USING (term_id) WHERE at.artwork_id = a.artwork_id)
+     FROM core.artwork_term at JOIN core.term t USING (term_id) WHERE at.artwork_id = a.artwork_id),
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('seq', pe.seq, 'owner_text', pe.owner_text, 'start_year', pe.start_year,
+            'end_year', pe.end_year, 'party_key', pe.party_id) ORDER BY pe.seq), '[]')
+     FROM core.provenance_event pe WHERE pe.artwork_id = a.artwork_id)
 FROM core.artwork a
 ORDER BY a.artwork_id
 """
@@ -69,7 +72,7 @@ def place_paths(conn):
 
 def artwork_doc(r, paths, stats):
     (aid, src, oid, acc, title, original, obj_name, dept, medium, dims, date_display, begin, end, culture, period, dynasty, reign,
-     credit, acc_year, pd, extra, constituents, acquisition, places, terms) = r
+     credit, acc_year, pd, extra, constituents, acquisition, places, terms, provenance) = r
     english = title if original is not None else None   # migration 004 (D5): core holds the split
     stats["titles_with_original"] += original is not None
     doc = {
@@ -86,6 +89,7 @@ def artwork_doc(r, paths, stats):
         "acquisition": acquisition,
         "places": [{"relation": p["relation"], "path": paths[p["place"]][0], "keys": paths[p["place"]][1]} for p in places],
         "terms": terms,
+        "provenance": provenance,   # D7: the ordered chain, embedded
     }
     clash = set(extra or {}) & set(doc)   # D6: extra fields are plain fields; one may not replace a modelled one
     if clash:
