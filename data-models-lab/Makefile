@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
+.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -81,13 +81,16 @@ profile-aic: .env ## Profile raw.aic_* against core.* and write reports/PROFILE-
 migrate: .env ## Apply postgres/migrations/*.sql in order, each once (recorded in public.schema_migrations)
 	$(TOOLS) python -I tools/lab/migrate.py
 
-ingest: ingest-met ## Load every source into core.* (today: the Met)
+ingest: ingest-met ingest-aic ## Load every source into core.*: the Met, then Chicago
 
 ingest-met-raw: .env ## Land MetObjects.csv in raw.met_objects (all text) and check the row count
 	$(TOOLS) python -I ingest/met_to_raw.py
 
 ingest-aic-raw: .env ## Land the Chicago dump in raw.aic_* (one jsonb per record, no description, no places); record counts in data/raw/MANIFEST.json
 	$(TOOLS) python -I ingest/aic_to_raw.py
+
+ingest-aic: .env ## Replace Chicago's rows in core.* from raw.aic_* (brief 05b, D1-D7); write reports/INGEST-aic.md (needs make ingest-aic-raw)
+	$(TOOLS) python -I ingest/aic_to_core.py
 
 ingest-met: .env ## Replace the Met's rows in core.* from raw.met_objects (other sources untouched); write reports/INGEST-met.md (lands the raw table first if it is missing)
 	$(TOOLS) python -I ingest/met_to_core.py

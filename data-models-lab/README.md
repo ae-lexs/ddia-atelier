@@ -18,6 +18,7 @@
 | `ingest/aic_to_raw.py` | The Chicago dump → `raw.aic_*`, one `jsonb` document per record (`make ingest-aic-raw`). `description` (CC BY 4.0) and the `places` endpoint (CC BY 4.0, Getty data under ODC-By) are never loaded |
 | `ingest/aic_profile.py` | `raw.aic_*` against `core.*` → `reports/PROFILE-aic.md` (`make profile-aic`) |
 | `ingest/met_to_core.py`, `ingest/scoped.py`, `ingest/ingest_report.py` | `raw.met_objects` → `core.*` (replaces the Met's rows only; shared constituents, parties, places and terms are deleted only when no other source references them), and `reports/INGEST-met.md` |
+| `ingest/aic_to_core.py`, `ingest/provenance.py` | `raw.aic_*` → `core.*` by brief 05b's decisions (D1 places, D2 identity crosswalk, D4 terms, D6 `extra`, D7 provenance events); replaces Chicago's rows only, writes `reports/INGEST-aic.md` (`make ingest-aic`) |
 | `projection/core_to_mongo.py` | `core.*` → MongoDB `artworks`, `constituents`, `parties` (drop and reload), and the indexes (`make project-mongo`) |
 | `projection/core_to_neo4j.py`, `projection/core_to_neo4j.sh` | `core.*` → CSV → `neo4j-admin database import`, then the constraints, indexes and count checks (`make project-neo4j`) |
 | `queries/` | The experiment's questions, written by hand, one folder per store; [`queries/README.md`](queries/README.md) maps each question to its three files. `RESULTS-all.md` is generated; `RESULTS-postgres.md` and `RESULTS-mongo.md` are archived session 3 reports |
@@ -33,7 +34,7 @@
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
 | `docs/GRAPH-DESIGN.md` | The same for the graph model (Neo4j), with its diagram and the results of all three stores |
-| `reports/` | Generated and hand-written reports, named by role and token: `PROFILE.md` (raw files), `INGEST-met.md` (Met → core), `PROJECTION-mongo.md`, `PROJECTION-neo4j.md`, `PROJECTION-artwork_doc.md` (core → each projection) |
+| `reports/` | Generated and hand-written reports, named by role and token: `PROFILE.md` (raw files), `INGEST-met.md` (Met → core), `INGEST-aic.md` (Chicago → core), `PROJECTION-mongo.md`, `PROJECTION-neo4j.md`, `PROJECTION-artwork_doc.md` (core → each projection) |
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | One file per finding, append-only; [`docs/findings/README.md`](docs/findings/README.md) indexes them with scope, status and what resolved each |
 | `docs/backlog.md` | Planned schema changes |
@@ -59,7 +60,7 @@ make up          # Postgres, MongoDB, Neo4j healthy; builds the tools image; out
 make fetch-data  # ~340 MB (Met) + ~125 MB (Chicago) into data/raw/; FORCE=1 downloads again
 make profile     # writes reports/PROFILE.md
 make migrate     # applies postgres/migrations/*.sql, each once
-make ingest      # every source -> core.* (today ingest-met: raw.met_objects -> core.*, writes reports/INGEST-met.md, ~45 s)
+make ingest      # every source -> core.*: ingest-met (writes reports/INGEST-met.md), then ingest-aic (raw.aic_* -> core.*, writes reports/INGEST-aic.md, ~1 min)
 make project     # core.* -> every projection: project-mongo, project-neo4j, project-artwork_doc (~2 min)
 make results-all # every query in all three stores under one protocol -> queries/RESULTS-all.md (about 25 min)
 ```
@@ -166,6 +167,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: Chicago into `core`: `make ingest-aic` (`ingest/aic_to_core.py`, `ingest/provenance.py`), finding `aic-ingest-decisions.md`.
 - **2026-12-26**: Migration 004, the title split (brief 05b, D5).
 - **2026-12-26**: Chicago profiled against the schema: `reports/PROFILE-aic.md`, finding `aic-profile-vs-schema.md`.
 - **2026-12-26**: Chicago lands raw: `make ingest-aic-raw`, 11 `raw.aic_*` tables.

@@ -62,6 +62,19 @@ Each `;`-separated segment of a provenance text becomes one event. [`ingest/prov
 | Mongo | `provenance[]`, as `artwork_doc` | projection +6/−2 | Code only | Code only | **Store:** nothing. **Code:** as `artwork_doc` | None: `q5_provenance.js` was written for `provenance[]` |
 | Neo4j | `:OwnershipEvent` nodes with `OF`, `BY` (when resolved) and `NEXT`; a uniqueness constraint on `event_id`; four new import files; counts checked against `core` | projection +19/−1 | Code only | Code only | **Store:** `event_id` unique. **Code:** that `NEXT` follows `seq` with no gaps or forks, and that each event has exactly one `OF`. Nothing in the store stops two `NEXT`s leaving one event | **`queries/neo4j/q5_provenance.cypher`:** it read `OWNED_BY`, a placeholder type that never existed. Fix: both statements now read `(a)<-[:OF]-(e:OwnershipEvent)`, with `OPTIONAL MATCH (e)-[:BY]->(p)` for the owner. The header comment was updated; PREDICTIONS untouched |
 
+## Change 5 · The Chicago ingest: `raw.aic_*` → `core.*`
+
+[`ingest/aic_to_core.py`](../ingest/aic_to_core.py) (`make ingest-aic`, now part of `make ingest`) applies D1, D2, D4, D6 and D7 and uses the shared v0 credit-line parser. It writes [`reports/INGEST-aic.md`](INGEST-aic.md), and the numbers are read in the finding [`aic-ingest-decisions.md`](../docs/findings/aic-ingest-decisions.md). The run loaded 140,380 artworks, 17,047 crosswalk rows (2,696 merged, 14,351 `source_key`), 122,233 artist links, 135,955 place links, 909,316 term links, 114,283 acquisitions and 108,609 provenance events.
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| Postgres core | Ingest only, no DDL. The Makefile has the target, and the `ingest` umbrella now runs Met then Chicago | ingest +327; harness +5/−2; report +159/−5 (`INGEST-aic.md` new, `INGEST-met.md` timings); docs +44/−2 | **206.8 s** (231.6 s wall, container start included) with the committed code, at a host load average of ≈11. A first run at low load took 54.9 s (69.9 s wall). It differed only in normalizing whitespace inside stored text, which was reverted (finding, item 6) | Committed code: `pg_doc` 2,266 reads, slowest 115.2 ms; `pg_core` 2,263 reads, slowest 114.8 ms. First run: 690 reads each, slowest 51.3 and 78.6 ms. Both runs: 0 over 1 s, 0 failed, 0 empty. Met reads ran throughout: the load is COPY in short transactions, and no lock outlived a batch | **Store:** `identity_basis` and `match_basis` within their six values (006); one crosswalk row per source key; every link, event and crosswalk row points at a row that exists; `seq` unique per artwork. **Code:** the merge rule itself (name and both years, exactly one candidate), what counts as ambiguous, the kind of a label, which fields go to `extra` and that none clashes, and the provenance rules | None. The query files anchor on the Met's work, so Chicago only adds rows to the sweeps (Q2–Q4, Q6); their counts change in the rerun |
+| `artwork_doc` | Nothing yet: it still holds the Met. Rebuilt in change 7 | — | — | — | — | — |
+| Mongo | Nothing yet: change 7 | — | — | — | — | — |
+| Neo4j | Nothing yet: change 7 | — | — | — | — | — |
+
+**Reload independence, checked:** a Met reload (`make ingest-met`, 106.9 s under the same host load) left Chicago's crosswalk, artist links and provenance parties byte-identical (md5 of the ordered rows). This is what migration 006's crosswalk guard in `scoped.py` exists for. A second Chicago ingest reproduced them after its scoped delete removed every Chicago row (provenance 108,609; terms 909,316; and 14,351 `source_key` constituents, 7,595 parties, 5,944 terms and 1,643 places left orphaned).
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., ch. 2 (schema-on-read against schema-on-write) and ch. 5 (encoding and evolution).
@@ -71,6 +84,7 @@ Each `;`-separated segment of a provenance text becomes one event. [`ingest/prov
 
 ## Changelog
 
+- **2026-12-26**: Change 5 (the Chicago ingest).
 - **2026-12-26**: Change 4 (D7, provenance).
 - **2026-12-26**: Change 3 (D6, migration 007).
 - **2026-12-26**: Change 2 (D2, migration 006).
