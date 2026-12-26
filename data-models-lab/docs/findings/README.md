@@ -10,7 +10,8 @@ One file per finding. Findings are append-only records, like ADRs: a later findi
 | [`mongo-design-vs-implementation.md`](mongo-design-vs-implementation.md) | 2026-12-25 | `mongo` | 14 differences between `docs/DOCUMENT-DESIGN.md` and the loaded collections | resolved | the design doc (9 corrected, 3 kept by decision, 1 added) and the loader (the title fix) |
 | [`cross-model-consistency.md`](cross-model-consistency.md) | 2026-12-25 | cross-model | 10 setup differences between the three stores that weren't part of the model being tested (layout, harnesses, Q4 indexes, cache sizes, untimed steps) | resolved | items 1–6 in layout and docs; items 7–10 by migration [`003_fairness_indexes.sql`](../../postgres/migrations/003_fairness_indexes.sql), the memory budget in `docker-compose.yml`, and a rerun |
 | [`postgres-sql-pgq.md`](postgres-sql-pgq.md) | 2026-12-25 | `postgres` | SQL/PGQ (`CREATE PROPERTY GRAPH`, `GRAPH_TABLE`) is not in Postgres 19.0: reverted before release | open (until a Postgres release ships it) | recorded as risk 10 in [ADR-001](../../adr/ADR-001-data-model-selection.md) |
-| [`lab-structure-audit.md`](lab-structure-audit.md) | 2026-12-25 | `lab` | The lab's names disagreed by role (projection code in `ingest/`, three reports with unrelated names, `q1c`/`q6c` letter suffixes) and six would collide with Chicago | resolved | the naming scheme (commit "structure: one naming scheme"), applied as this index's rule |
+| [`postgres-q3-depth-explain.md`](postgres-q3-depth-explain.md) | 2026-12-25 | `postgres` | `EXPLAIN (ANALYZE, BUFFERS)` of the three-hop sweep: per-entity index probes and a HashAggregate spill (597 temp blocks, 5 batches) at `work_mem` 4 MB | open (the spill's share of the 11× is not isolated) | cited in [ADR-001](../../adr/ADR-001-data-model-selection.md) §3 |
+| [`lab-structure-audit.md`](lab-structure-audit.md) | 2026-12-25 | `lab` | The lab's names disagreed by role (projection code in `ingest/`, three reports with unrelated names, `q1c`/`q6c` letter suffixes) and six would collide with Chicago | resolved | the naming scheme, commit ba4290a, applied as this index's rule |
 
 `docs/backlog.md` (planned schema changes) used to sit here. It lists work to do, not something found, so it moved up to `docs/`.
 
@@ -35,4 +36,5 @@ Add a row to the index above in the same commit as the finding.
 
 ## Changelog
 
+- **2026-12-25**: `postgres-q3-depth-explain.md` added.
 - **2026-12-25**: Created with the naming scheme: five findings renamed to `<scope>-<topic>.md`, `backlog.md` moved to `docs/`.

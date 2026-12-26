@@ -13,18 +13,18 @@ For one museum collection, use **Postgres alone**:
 - **The normalized core (`core.*`) is the system of record.** Every write goes there: renames, identity merges, new works. It answers the many-to-many lookup (Q2), the aggregates (Q4) and traversals of up to three hops, with the hand-planned frontier query.
 - **The catalogue page (Q1) is read from a JSONB read model, `core.artwork_doc`.** One document per artwork, the same shape as the Mongo document, derived from `core.*` and kept in step **in the writer's transaction**, so a rename changes the fact and every copy of it atomically.
 
-**One cost test decides every specialized store.** A specialized store earns its place only when a hot path has a latency budget that Postgres misses and the specialized store meets, measured at p95. Postgres's measured p95 is the threshold.
+**One cost test decides every specialized store.** A specialized store earns its place only when a hot path has a latency budget that Postgres misses and the specialized store meets, measured at p95. Postgres's measured p95 is the threshold. Each threshold below is the range across the two equal-budget runs (P3 and P4), not one number: run-to-run variance on this machine is as large as that range. Before either trigger is acted on, both stores must be re-measured on the production machine, with the production data, under this protocol.
 
-- **MongoDB, for the page: not added.** Postgres's page p95 is **1.4 ms** from `core.artwork_doc` (median 0.9). Mongo's is 0.3 ms (median 0.1). MongoDB would be added only for a page budget below 1.4 ms at p95. No question in the lab has one.
+- **MongoDB, for the page: not added.** Postgres's page p95 from `core.artwork_doc` is **1.4–1.7 ms** (1.7 in the absorption test, under P3's setup; 1.4 in P4). Mongo's is 0.3–0.5 ms (0.5 in P3, 0.3 in P4). MongoDB would be added only for a page budget below Postgres's re-measured p95, which on this machine falls in 1.4–1.7 ms. No question in the lab has one.
 - **Neo4j, for deep traversals: conditional.** Add the graph projection (§6, "Postgres + Neo4j") when either trigger fires:
-  1. **Three-hop traversals become an interactive feature with a p95 budget below 364.3 ms**, Postgres's measured three-hop p95 (`q3_depth_sweep.sql`, median 250.2 ms). Neo4j's measured p95 is **161.4 ms** (median 118.0), so it meets any budget from 161.4 ms upwards. A budget below 161.4 ms is met by neither store on this machine, and the trigger then calls for a new measurement, not for Neo4j.
+  1. **Three-hop traversals become an interactive feature with a p95 budget below Postgres's three-hop p95, measured at 364–402 ms** (`q3_depth_sweep.sql`: 401.6 in P3, 364.3 in P4; medians 239.0 and 250.2). Neo4j's measured p95 is **143–161 ms** (142.6 in P3, 161.4 in P4; medians 89.5 and 118.0). A budget inside 143–402 ms is the band where the trigger can fire, and the band's edges are themselves uncertain by the ranges given. A budget below about 143 ms is met by neither store on this machine, and the trigger then calls for a new measurement, not for Neo4j.
   2. **Traversals of four or more hops are required.** Not measured. At three hops the frontier already reaches 175,625 works, 35 % of the collection, and the third hop grew Postgres's time 11.0 times against Neo4j's 2.3 times. A fourth hop is a new measurement, not an extrapolation.
 
 **What changed.**
 
 - **First draft:** three stores. MongoDB was the page's read model, on a 2.7 ms gap between its document read and the normalized join. Neo4j handled traversals of depth 3 or more, on a 2.7× gap at three hops.
 - **Absorption test:** the same document, stored in Postgres, read within 0.2 ms of Mongo's in that run (0.6 against 0.4 ms), so MongoDB left the decision. The page's gap was the join's, not the store's.
-- **This revision:** the same test applied to Neo4j. Postgres's three-hop p95 is 364.3 ms. Nothing in the lab says a traversal has to be interactive, and a 364.3 ms p95 is not obviously a failure for a feature no one has asked for. A second database and a CDC pipeline are a standing cost, paid before any reader benefits. The graph is therefore a trigger, not a component. The rerun also weakened the two-hop parity the draft relied on (§ Measurement history).
+- **This revision:** the same test applied to Neo4j. Postgres's three-hop p95 is 364–402 ms. Nothing in the lab says a traversal has to be interactive, and a p95 of about 400 ms is not obviously a failure for a feature no one has asked for. A second database and a CDC pipeline are a standing cost, paid before any reader benefits. The graph is therefore a trigger, not a component. The rerun also weakened the two-hop parity the draft relied on (§ Measurement history).
 
 Writers pay for the decision: a rename that keeps every copy in step costs **47.6 ms and 2,211 rows**, against 0.5 ms and 1 row without the copies. Renames and merges are rare corrections; page reads are the traffic. If a party's copies grow by orders of magnitude, or renames become frequent, the copies move out of the transaction into an asynchronous projection inside Postgres, and readers pay with lag instead.
 
@@ -43,8 +43,8 @@ One domain, the Met's collection loaded into `core.*`. The experiment asks six q
 
 No single model is the fastest for all of them:
 
-- **Q1 goes to the document shape.** Mongo's document is 17 times faster than the normalized join (0.1 against 1.7 ms). The same document as a JSONB row in Postgres is 1.9 times faster than the join (0.9 ms).
-- **Q2, Q4 and the writes go to the normalized relational model.** Q2 is 1.7 times faster than in Neo4j and 2.0 times faster than in Mongo. Q4 is 2.0 times faster than in Neo4j and 5.2 times faster than in Mongo.
+- **Q1 goes to the document shape.** Mongo's document is 1.6 ms faster than the normalized join (0.1 against 1.7 ms; 17×). The same document as a JSONB row in Postgres is 0.8 ms faster than the join (0.9 against 1.7 ms; 1.9×).
+- **Q2, Q4 and the writes go to the normalized relational model.** Q2 is 2.8 ms faster than in Neo4j (4.1 against 6.9; 1.7×) and 3.9 ms faster than in Mongo (against 8.0; 2.0×). Q4 is 2.0 times faster than in Neo4j and 5.2 times faster than in Mongo.
 - **Q3 at three hops goes to the graph:** 2.1 times faster at the median and 2.3 times at p95.
 
 The question this ADR answers is therefore not "which model is fastest" but "which of these gaps is worth a second database". Measured at p95 against a budget, none of them is yet.
@@ -61,7 +61,12 @@ The question this ADR answers is therefore not "which model is fastest" but "whi
 
 - **The frontiers:** 2,689 new works at k = 1, 18,739 at k = 2, 154,197 at k = 3.
 - **Neo4j's work for the third hop** grows 9.2 times (109,220 to 1,000,945 db hits), and Postgres's 9.3 times (47,103 to 435,851 rows read).
-- **The work is the same in both stores; what differs is the cost per unit.** Neo4j's time grows 2.3 times and Postgres's 11.0 times. A hash join over a growing frontier, plus the `NOT IN` set difference, costs more per row as the frontier grows. Following adjacency doesn't.
+- **The work is the same in both stores; what differs is the cost per unit.** Neo4j's time grows 2.3 times and Postgres's 11.0 times. `EXPLAIN (ANALYZE, BUFFERS)` of `q3_depth_sweep.sql` (warm, 358 ms instrumented; `work_mem` 4 MB; [finding](../docs/findings/postgres-q3-depth-explain.md)) shows where Postgres's third hop goes:
+  - **Index probes, not a hash join.** The hop is two nested loops that probe the link tables' indexes once per frontier entity: 4,789 constituents (131,412 rows) and 688 parties (143,748 rows), 428,640 buffer hits.
+  - **A spill.** The HashAggregate that deduplicates those 275,160 rows into 175,626 works runs in 5 batches and writes **597 temp blocks** (3,376 kB on disk, 247 read back). The planner expected 1,825 rows, 150 times too few, so it sized the hash for memory.
+  - **The set difference** (`NOT IN` hop 2, a hashed subplan) is the smallest step.
+
+  The third hop, from the end of the second-hop frontier (143 ms) to the final count (314 ms), takes about 171 ms of the 358. The spill is a measured part of the per-row cost; how much of the 11× it explains is not isolated. Following adjacency has neither the per-entity index probe nor the spill.
 - **The declarative SQL query pays the whole edge set instead of the frontier:** 1,615,978 rows read for two hops. It is the cost model ignored, not refuted.
 
 The cost model explains why Neo4j's lead grows with depth. It does not decide whether that lead is needed. That depends on a budget, which is why the graph is a trigger in §1.
@@ -100,19 +105,19 @@ Measured on the same data, under the same protocol. Warm median ms (p95 where it
 
 | Alternative | Q1 point read | Q2 lookup | Q3 two hops | Q3 three hops | Q4 aggregate | Writes |
 |---|---|---|---|---|---|---|
-| **Postgres only, normalized** (no read model) | loses: 1.7 against 0.1 (p95 2.6 against 0.3), 55 lines against 2 | best (4.1) | best, hand-planned (22.8); declarative 2,065 | loses: 250.2 against 118.0 (2.1×) | best (267.2) | best (0.5 / 1.8) |
-| **Postgres only (absorption): the decision** | close: 0.9 against 0.1 (p95 1.4 against 0.3), 4 lines against 2 | best (4.1) | best, hand-planned (22.8) | loses: 250.2 against 118.0 (2.1×); p95 364.3 against 161.4. SQL/PGQ isn't in Postgres 19.0; recursive CTE not measured | best (267.2) | rename with every copy: 47.6, against 0.5 without copies and Mongo's 16.2 (2.9×); 2,211 rows, **atomic** |
+| **Postgres only, normalized** (no read model) | loses: 1.7 against 0.1 (+1.6 ms; p95 2.6 against 0.3, +2.3 ms), 55 lines against 2 | best (4.1) | best, hand-planned (22.8); declarative 2,065 | loses: 250.2 against 118.0 (2.1×) | best (267.2) | best (0.5 / 1.8) |
+| **Postgres only (absorption): the decision** | close: 0.9 against 0.1 (+0.8 ms; p95 1.4 against 0.3, +1.1 ms), 4 lines against 2 | best (4.1) | best, hand-planned (22.8) | loses: 250.2 against 118.0 (2.1×); p95 364.3 against 161.4. SQL/PGQ isn't in Postgres 19.0; recursive CTE not measured | best (267.2) | rename with every copy: 47.6, +47.1 ms against 0.5 without copies and +31.4 ms against Mongo's 16.2 (2.9×); 2,211 rows, **atomic** |
 | **Postgres + Neo4j (conditional: §1's trigger)** | as the decision | as the decision | as the decision | **best: 118.0, p95 161.4**, 24 lines | as the decision | as the decision in Postgres, plus the projection's apply: 4.7 per rename, 7.4 per merge in Neo4j, behind a pipeline |
 | **Postgres + Mongo + Neo4j (the first draft)** | best (0.1) | as the decision | as the decision | best (118.0) | as the decision | Postgres's 0.5 / 1.8, plus 2,210 Mongo documents per rename (16.2), not atomic, plus the graph's apply |
-| **Mongo only** | best (0.1) | loses: 8.0 against 4.1 (2.0×) | loses: 48.0 app-side, end to end, against 22.8 (2.1×); 123.8 in one pipeline | not written; `$graphLookup` untested | loses: 1,388.4 against 267.2 (5.2×) | loses: rename 16.2 against 0.5 (32×), 2,210 documents against 1 row, not atomic |
-| **Neo4j only** | loses: 3.4 against 0.1 | loses: 6.9 against 4.1 (1.7×) | loses: 51.1 against 22.8 (2.2×), in 15 lines | best (118.0) | loses: 528.6 against 267.2 (2.0×) | loses: rename 4.7 against 0.5 (9.4×), merge 7.4 against 1.8 (4.1×) |
+| **Mongo only** | best (0.1) | loses: 8.0 against 4.1 (+3.9 ms; 2.0×) | loses: 48.0 app-side, end to end, against 22.8 (2.1×); 123.8 in one pipeline | not written; `$graphLookup` untested | loses: 1,388.4 against 267.2 (5.2×) | loses: rename 16.2 against 0.5 (+15.7 ms; 32×), 2,210 documents against 1 row, not atomic |
+| **Neo4j only** | loses: 3.4 against 0.1 (+3.3 ms) | loses: 6.9 against 4.1 (+2.8 ms; 1.7×) | loses: 51.1 against 22.8 (2.2×), in 15 lines | best (118.0) | loses: 528.6 against 267.2 (2.0×) | loses: rename 4.7 against 0.5 (+4.2 ms; 9.4×), merge 7.4 against 1.8 (+5.6 ms; 4.1×) |
 
 - **Postgres only, normalized.** It loses the page by 1.6 ms at the median (2.3 at p95) and three hops by 132 ms. Both losses are latency, not correctness. Adding the JSONB table moves the page to 0.9 ms for 753 MB and a slower rename, which is the decision.
 - **Postgres only (absorption).** The decision. Measured: `core.artwork_doc` (migration 005) holds the Mongo document for all 504,013 works, 753 MB, identical to Mongo's in a sample of about 5,000 documents, rechecked against `core.*` on every build. The page read is sub-millisecond. The rename with every copy is the price: 47.6 ms, 2,210 documents, atomic. The graph half of absorption couldn't be tested, because SQL/PGQ was reverted from Postgres 19.
 - **Postgres + Neo4j (the conditional alternative).** What the decision becomes when §1's trigger fires. It halves three-hop latency at the median, 250.2 → 118.0 ms (p95 364.3 → 161.4), with a 24-line pattern. In exchange it adds a second database, a CDC or outbox pipeline to a second consumer, projection lag for deep-traversal readers, and 0.4–2.5 s cold starts. Neo4j's cold three-hop run (2,006 ms) is slower than Postgres's (1,494 ms), so its advantage is a warm one, and the operator must keep it warm. The loaders already derive the graph from `core.*`, so the step is additive: no change to the write side.
 - **Postgres + Mongo + Neo4j (the first draft).** Rejected by the absorption test. Mongo's only win, the page, is 0.8 ms ahead of the JSONB row at the median and 1.1 ms at p95, against a second store and a 2,210-document non-atomic rename.
 - **Mongo only.** It loses four of the six: Q2, Q3, Q4 and the writes. It has no store-side unique constraint, so it would have accepted the duplicate party that Postgres refused (`reports/PROJECTION-mongo.md`, M6). Rejected: the cheapest read is paid for with the most expensive and least safe write.
-- **Neo4j only.** It wins three hops. It loses the page, the lookup, two hops, the aggregate and both writes, and it pays 0.4–2.5 s cold on every query. Rejected as the system of record: its writes are 4–9 times slower than Postgres's, and its schema is unchecked.
+- **Neo4j only.** It wins three hops. It loses the page, the lookup, two hops, the aggregate and both writes, and it pays 0.4–2.5 s cold on every query. Rejected as the system of record: its writes are 4.2–5.6 ms slower than Postgres's (4–9×), and its schema is unchecked.
 
 Q5 is excluded from every comparison. Only the relational model designs provenance, the Met has none, and Neo4j's Q5 (140.2 ms) checks a relationship type that doesn't exist.
 
@@ -139,10 +144,10 @@ Final run: `make migrate && make project-artwork_doc && make results-all`, with 
 
 | Depth | New works | Postgres (hand-planned) | Neo4j (pattern) | Ratio (median / p95) |
 |---|---|---|---|---|
-| k ≤ 2 | 2,689 + 18,739 | 22.8 / 28.1 ms · 47,103 rows · 45 lines | 51.1 / 72.3 ms · 109,220 db hits · 15 lines | 0.45 / 0.39 (Postgres faster) |
+| k ≤ 2 | 2,689 + 18,739 | 22.8 / 28.1 ms · 47,103 rows · 45 lines | 51.1 / 72.3 ms · 109,220 db hits · 15 lines | 0.45 / 0.39 (Postgres faster). **Not robust across runs (P1–P4 flipped):** graph faster in P1, SQL in P2, level in P3, SQL in P4 |
 | k ≤ 3 | + 154,197 | 250.2 / 364.3 ms · 435,851 rows · 62 lines | 118.0 / 161.4 ms · 1,000,945 db hits · 24 lines | 2.1 / 2.3 (graph faster) |
 
-Both stores do about nine times more work for the third hop. Postgres's time grows 11.0 times and Neo4j's 2.3 times. Below three hops the graph's advantage is the query's length, not its speed. In this run Postgres is 2.2 times faster at two hops, where the previous run had the two level. At three hops the graph is faster in every protocol the lab has run. The lead is real and it grows with depth. §1 turns it into a trigger instead of a component, because no measured question carries a budget that Postgres's 364.3 ms p95 misses.
+Both stores do about nine times more work for the third hop. Postgres's time grows 11.0 times and Neo4j's 2.3 times. Below three hops the graph's advantage is the query's length, not its speed. In this run Postgres is 2.2 times faster at two hops, where the previous run had the two level. At three hops the graph is faster in every protocol the lab has run. The lead is real and it grows with depth. §1 turns it into a trigger instead of a component, because no measured question carries a budget that Postgres's 364–402 ms p95 misses.
 
 ### Measurement history: which claims flipped, and why
 
@@ -171,7 +176,7 @@ Both stores do about nine times more work for the third hop. Postgres's time gro
 - who merges fastest;
 - who is second on Q2.
 
-The method is part of the evidence. A ranking decided by a few milliseconds is a claim about the harness until it survives a rerun. The decision's triggers are therefore stated as p95 budgets against measured p95s, with a margin, not as rankings.
+The method is part of the evidence. A ranking decided by a few milliseconds is a claim about the harness until it survives a rerun. The decision's triggers are therefore stated as p95 budgets against the range of measured p95s across P3 and P4 (Postgres three hops 364–402 ms, Neo4j 143–161 ms; the page 1.4–1.7 ms against 0.3–0.5 ms), not as rankings, and they hold only after a re-measurement on the production machine.
 
 ## 7. Residual risk
 
@@ -190,6 +195,7 @@ The method is part of the evidence. A ranking decided by a few milliseconds is a
 8. **The recursive CTE is unmeasured.** Postgres's other way to express k hops, `WITH RECURSIVE` over the edge set, was not built. It could move Postgres's three-hop p95, and with it the threshold in §1's first trigger, in either direction. The trigger is stated against the hand-planned frontier, the best in-Postgres query the lab has.
 9. **Four or more hops are unmeasured.** The second trigger rests on the third hop's growth rates (11.0× for Postgres, 2.3× for Neo4j) and on a frontier that already covers 35 % of the collection. At four hops both stores may simply read most of the graph, and the gap may narrow rather than widen.
 10. **Graph absorption is pending, not refuted.** SQL/PGQ (ISO/IEC 9075-16) was reverted from Postgres 19 and may arrive in Postgres 20. If it does, the first trigger should be measured against it before the graph projection is built.
+11. **The cost allocation assumes a read-heavy workload, and the mix is unmeasured.** §5 puts the bill on writers because renames and merges are rare corrections and page reads are the traffic. No read or write rate was measured. A bulk correction, such as an identity-resolution pass that renames or merges hundreds of parties (risk 1), inverts who pays. Each rename of a large party costs about 47.6 ms and 2,210 row versions in one transaction, so 500 Havemeyer-sized renames are about 24 s of writes, 1.1 million dead tuples and their vacuum. Readers would see locks and bloat during the batch. The fallback in §1, an asynchronous copy, then moves the bill to readers as lag.
 
 ## References
 
@@ -206,11 +212,13 @@ The method is part of the evidence. A ranking decided by a few milliseconds is a
 - Martin Fowler, "CQRS". <https://martinfowler.com/bliki/CQRS.html>
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., O'Reilly: ch. 3 (data models, derived data) and ch. 12 (change data capture, event sourcing).
 - IFLA Study Group, *Functional Requirements for Bibliographic Records: Final Report*, K. G. Saur, 1998. <https://repository.ifla.org/handle/20.500.14598/811>
+- PostgreSQL 19 documentation, "Using EXPLAIN" (`BUFFERS`, temp blocks) and "Resource Consumption" (`work_mem`, hash spilling). <https://www.postgresql.org/docs/19/using-explain.html>, <https://www.postgresql.org/docs/19/runtime-config-resource.html>
 - PostgreSQL 19 documentation, "JSON Types" (jsonb, GIN `jsonb_path_ops`) and "Concurrency Control" (MVCC). <https://www.postgresql.org/docs/19/datatype-json.html>, <https://www.postgresql.org/docs/19/mvcc.html>
 - Neon, "PostgreSQL 19: SQL/PGQ Property Graph Queries" (the 2026-09-07 revert). <https://neon.com/postgresql/postgresql-19/sql-pgq-graph-queries>
 
 ## Changelog
 
+- **2026-12-25**: precision pass. Both thresholds stated as the range across P3 and P4 (Postgres three-hop p95 364–402 ms, Neo4j 143–161 ms; the page 1.4–1.7 ms against 0.3–0.5 ms), with re-measurement on the production machine required. The k ≤ 2 row marked not robust across runs. The per-row cost claim replaced with `EXPLAIN (ANALYZE, BUFFERS)`'s mechanism: index probes per frontier entity and a HashAggregate spill of 597 temp blocks. Risk 11 added (the read-heavy assumption). Sub-10 ms differences given in ms before any ratio in §2 and §6.
 - **2026-12-25**: Neo4j made conditional; the same cost test applied to both specialized stores. Decision: Postgres alone (normalized core plus the JSONB read model). The graph projection is added only when three-hop traversals become interactive with a p95 budget below Postgres's measured 364.3 ms (Neo4j: 161.4 ms), or when four or more hops are required. "Postgres + Neo4j" moved to §6 as the conditional alternative. Every number re-measured in one run with `core.artwork_doc` in Postgres's cache (P4); the recursive CTE stays a risk.
 - **2026-12-25**: Revised and accepted after the absorption test: the page's read model moved from MongoDB to `core.artwork_doc` in Postgres; SQL/PGQ found absent from Postgres 19.0.
 - **2026-12-25**: First draft, from P3 (commit 79d8e82): MongoDB as the page's read model, Neo4j for traversals of depth 3 or more.
