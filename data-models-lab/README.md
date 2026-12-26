@@ -15,6 +15,7 @@
 | `ingest/profile.py` | Reads the raw files (no database needed) and writes `reports/PROFILE.md` |
 | `tools/lab/migrate.py` | Applies `postgres/migrations/*.sql` in order, each once (`public.schema_migrations`) |
 | `tools/lab/met_constituent_id_spike.py` | The Constituent ID spike: 320 objects from the Met API, cached in `data/raw/met-api-spike.json` |
+| `ingest/aic_to_raw.py` | The Chicago dump → `raw.aic_*`, one `jsonb` document per record (`make ingest-aic-raw`). `description` (CC BY 4.0) and the `places` endpoint (CC BY 4.0, Getty data under ODC-By) are never loaded |
 | `ingest/met_to_core.py`, `ingest/scoped.py`, `ingest/ingest_report.py` | `raw.met_objects` → `core.*` (replaces the Met's rows only; shared constituents, parties, places and terms are deleted only when no other source references them), and `reports/INGEST-met.md` |
 | `projection/core_to_mongo.py` | `core.*` → MongoDB `artworks`, `constituents`, `parties` (drop and reload), and the indexes (`make project-mongo`) |
 | `projection/core_to_neo4j.py`, `projection/core_to_neo4j.sh` | `core.*` → CSV → `neo4j-admin database import`, then the constraints, indexes and count checks (`make project-neo4j`) |
@@ -164,6 +165,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: Chicago lands raw: `make ingest-aic-raw`, 11 `raw.aic_*` tables.
 - **2026-12-26**: The ingest is scoped by source (`ingest/scoped.py`): `make ingest-met` replaces only the Met's rows. Expected counts move to `reports/expected-counts.json`, per source.
 - **2026-12-25**: `core.artwork_doc`'s check compares with `core.*`, not Mongo (`make check-artwork_doc-vs-mongo` keeps the Mongo comparison).
 - **2026-12-25**: One naming scheme (`docs/findings/lab-structure-audit.md`): `ingest/` (source → core), `projection/` (core → each projection), `reports/`, queries in `queries/postgres|mongo|neo4j/` with one stem per question, one `make query`, `make ingest` and `make project` umbrellas; findings renamed `<scope>-<topic>.md` and indexed.
