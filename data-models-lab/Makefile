@@ -46,9 +46,10 @@ query: ## Run one query file in its store, chosen by extension (.sql psql, .js m
 
 project: project-mongo project-neo4j project-artwork_doc ## Rebuild every projection of core.*: MongoDB, Neo4j, core.artwork_doc
 
-project-artwork_doc: .env ## Rebuild core.artwork_doc, the JSONB read model (migration 005), from core.*, and check it against core.* (no other store); output in logs/project-artwork_doc.log
+project-artwork_doc: .env ## Rebuild core.artwork_doc (migration 005) shadow-then-swap (ADR-002): build artwork_doc_new beside it, check it against core.*, rename it into place; output in logs/project-artwork_doc.log
 	@set -o pipefail; mkdir -p logs; $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < projection/core_to_artwork_doc.sql | tee logs/project-artwork_doc.log
-	$(TOOLS) python -I projection/check_artwork_doc.py
+	$(TOOLS) python -I projection/check_artwork_doc.py artwork_doc_new
+	@set -o pipefail; mkdir -p logs; $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < projection/artwork_doc_swap.sql | tee -a logs/project-artwork_doc.log
 
 check-artwork_doc-vs-mongo: .env ## Optional: compare core.artwork_doc with Mongo's artworks (needs make project-mongo)
 	$(TOOLS) python -I projection/check_artwork_doc_vs_mongo.py

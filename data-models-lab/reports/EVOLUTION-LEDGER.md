@@ -14,7 +14,7 @@ Seven changes, seven commits. 140,380 Chicago artworks joined 504,013 from the M
 | 4 · D7 provenance | no DDL (table since 001) | code | code | code + 4 import files | `q5_provenance.cypher` (`OWNED_BY` placeholder) |
 | 5 · Chicago ingest | 206.8 s at host load ≈11 (54.9 s quiet), slowest read 115 ms | — | — | — | — |
 | 6 · D3 parser v1 + reparse | 17.8 s in one transaction, slowest read 20.8 ms | — | — | — | — |
-| 7 · Re-projection | — | **readers blocked 96.6 s** (`TRUNCATE` lock) | **299 empty reads**, unindexed until rebuilt | **offline**; a 93.8 s read that failed (`BookmarkTimeout`) | the hardcoded Met totals in `core_to_neo4j.py` |
+| 7 · Re-projection | — | **readers blocked 96.6 s** (`TRUNCATE` lock); **7b shadow swap: slowest read 34.1 ms, +1,341 MB at peak** | **299 empty reads**, unindexed until rebuilt | **offline**; a 93.8 s read that failed (`BookmarkTimeout`) | the hardcoded Met totals in `core_to_neo4j.py` |
 | The rerun (below) | — | — | — | — | `q6_rename_party.sql` (FK), `q3_two_hops.js` (hardcoded totals) |
 
 What it shows:
@@ -129,6 +129,16 @@ The Chicago anchor's chain, as each store holds it (aic 111442, *The Child's Bat
 - **The chain:** 9 events. `artwork_doc` and Mongo hold `provenance[]` of length 9; Neo4j has `NEXT` 1→9, with `BY` on events 8 (Durand-Ruel) and 9 (the Art Institute).
 - **Rule artifact, kept as specified:** the `;` split cuts its bracketed notes. Events 4 and 7 are note fragments (`copy in curatorial object file]`), and event 6 takes `end_year` 2026 from a note dated "Mar. 23, 2026". Across Chicago, 5,513 events end in 2020 or later and 13 after 2026.
 
+## Change 7b · `artwork_doc` shadow swap: the fix change 7 points to
+
+Change 7's `TRUNCATE` held an ACCESS EXCLUSIVE lock for the whole 96.6 s build. Now [`core_to_artwork_doc.sql`](../projection/core_to_artwork_doc.sql) builds `core.artwork_doc_new` beside the live table (no indexes during the load, then the primary key and GIN index), and [`check_artwork_doc.py`](../projection/check_artwork_doc.py) `artwork_doc_new` checks it against `core.*`: the row count, plus a 1 % sample and three anchors. [`artwork_doc_swap.sql`](../projection/artwork_doc_swap.sql) then checks that the shadow's index definitions equal the live table's, and renames both tables and both indexes in one transaction (`lock_timeout` 2 s). Last, it drops the old table. This is the gh-ost / pgroll pattern: build aside, then swap names. Same reader loop, same 100 ms rate, same `make project-artwork_doc`.
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| `artwork_doc` | **7b · artwork_doc shadow swap.** Build `artwork_doc_new` → check it → rename swap → drop the old table. 644,393 documents; the check compared 5,992 with `core.*`, 0 differ | projection +68/−15 (the build file, the swap file and the check's table argument); harness +3/−2 (the Make target) | **141.2 s** wall: INSERT 121.4 s, indexes 3.2 + 0.3 s, ANALYZE 3.5 s; the rest is the check and three container starts (not timed separately). **The swap transaction itself: ≈7 ms** (six renames and the commit); the drop 44 ms. Host load 4–7 | **`pg_doc`: 1,392 reads, slowest 34.1 ms** (it was 96,626 ms), **0 over 1 s, 0 failed, 0 empty.** `pg_core` slowest 108.0 ms. **Peak extra disk: 1,341 MB**, the whole shadow (765 MB heap, the rest TOAST, 30 MB indexes) beside the live table, released at the drop | **Store:** the swap is atomic: readers see the old table or the new, never neither. **Code:** that the shadow matches the live table's definition (the swap checks index definitions; columns come from `LIKE`), and that it is complete before the swap | None |
+
+The fix moves the cost from readers to disk and to time. The rebuild takes longer and needs twice the table's space for its duration. The page reads straight through it.
+
 ## The rerun: Q1–Q6 with both sources
 
 `make results-all`: the one protocol (1 cold and 10 warm runs per file, the container restarted before each), now also over the Chicago anchor. Results are in [`queries/RESULTS-all.md`](../queries/RESULTS-all.md), with a before/after-Chicago median column; the before medians are fixed in [`medians-before-aic.json`](medians-before-aic.json). The host's load average was about 5 during the run, against an unrecorded load for the run before.
@@ -166,6 +176,7 @@ The largest before/after changes in warm medians:
 
 ## Changelog
 
+- **2026-12-26**: Change 7b, the `artwork_doc` shadow swap.
 - **2026-12-26**: The rerun, the two query-file fixes, and the summary.
 - **2026-12-26**: Change 7 (the re-projection).
 - **2026-12-26**: Change 6 (D3, parser v1 and the reparse).

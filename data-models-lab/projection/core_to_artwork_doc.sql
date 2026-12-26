@@ -1,13 +1,18 @@
 -- =====================================================================
 -- Build core.artwork_doc from core.*: one jsonb document per artwork, the
 -- shape of the Mongo `artworks` document (projection/core_to_mongo.py), from Q1b's
--- assembly (queries/postgres/q1_one_artwork.sql). Truncate and rebuild, one
--- transaction. Run with `make project-artwork_doc`.
+-- assembly (queries/postgres/q1_one_artwork.sql). Run with `make project-artwork_doc`.
+-- Shadow build (ADR-002): this file fills core.artwork_doc_new beside the live
+-- table, which readers keep using; check_artwork_doc.py checks it, and
+-- artwork_doc_swap.sql renames it into place. Until brief 05b's ledger (change 7)
+-- it was TRUNCATE and refill, which blocked readers for the whole build.
 -- =====================================================================
 \timing on
 SET search_path = core;
+SELECT pg_database_size(current_database()) AS db_bytes_before \gset
+DROP TABLE IF EXISTS artwork_doc_new;
+CREATE TABLE artwork_doc_new (LIKE artwork_doc INCLUDING DEFAULTS INCLUDING CONSTRAINTS);   -- columns from migration 005
 BEGIN;
-TRUNCATE artwork_doc;
 
 -- every place's path, from the place up to its root
 CREATE TEMP TABLE place_path ON COMMIT DROP AS
@@ -20,7 +25,7 @@ WITH RECURSIVE up AS (
 SELECT start_id AS place_id, jsonb_agg(name ORDER BY depth) AS path, jsonb_agg(place_id ORDER BY depth) AS keys
 FROM up GROUP BY start_id;
 
-INSERT INTO artwork_doc (artwork_id, doc)
+INSERT INTO artwork_doc_new (artwork_id, doc)
 SELECT a.artwork_id, jsonb_build_object(
   '_id', a.artwork_id,
   'source', jsonb_build_object('id', a.source_id, 'object_id', a.source_object_id, 'accession_number', a.accession_number),
@@ -63,12 +68,19 @@ SELECT a.artwork_id, jsonb_build_object(
   || coalesce(a.extra, '{}')   -- D6: a source's extra fields as plain top-level fields (the ingest rejects a clash)
 FROM artwork a;
 COMMIT;
-ANALYZE artwork_doc;
+-- the live table's indexes (migration 005), built after the load; the swap checks they match
+ALTER TABLE artwork_doc_new ADD CONSTRAINT artwork_doc_new_pkey PRIMARY KEY (artwork_id);
+CREATE INDEX artwork_doc_new_acquisition_idx ON artwork_doc_new USING gin ((doc -> 'acquisition') jsonb_path_ops);
+ANALYZE artwork_doc_new;
 
 SELECT count(*) AS documents,
-       pg_size_pretty(pg_table_size('artwork_doc'))   AS table_with_toast,
-       pg_size_pretty(pg_relation_size('artwork_doc')) AS heap,
-       pg_size_pretty(pg_indexes_size('artwork_doc'))  AS indexes,
-       round(avg(pg_column_size(doc)))                 AS avg_doc_bytes_stored,
-       round(avg(octet_length(doc::text)))             AS avg_doc_bytes_as_text
-FROM artwork_doc;
+       pg_size_pretty(pg_table_size('artwork_doc_new'))   AS table_with_toast,
+       pg_size_pretty(pg_relation_size('artwork_doc_new')) AS heap,
+       pg_size_pretty(pg_indexes_size('artwork_doc_new'))  AS indexes,
+       round(avg(pg_column_size(doc)))                     AS avg_doc_bytes_stored,
+       round(avg(octet_length(doc::text)))                 AS avg_doc_bytes_as_text
+FROM artwork_doc_new;
+-- the peak extra disk: both tables exist now
+SELECT pg_size_pretty(pg_database_size(current_database()) - :db_bytes_before) AS extra_disk_at_peak,
+       pg_database_size(current_database()) - :db_bytes_before AS extra_disk_bytes,
+       pg_total_relation_size('artwork_doc_new') AS shadow_total_bytes;

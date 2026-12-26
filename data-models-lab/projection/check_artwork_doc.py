@@ -26,11 +26,17 @@ TAIL = "FROM core.artwork a\nORDER BY a.artwork_id"
 assert core_to_mongo.ARTWORKS_SQL.count(TAIL) == 1
 SAMPLE_SQL = core_to_mongo.ARTWORKS_SQL.replace(TAIL, "FROM core.artwork a\nWHERE a.artwork_id = ANY(%s::uuid[])\nORDER BY a.artwork_id")
 
+TABLE = sys.argv[1] if len(sys.argv) > 1 else "artwork_doc"   # artwork_doc_new: the shadow build, before the swap
+assert TABLE in ("artwork_doc", "artwork_doc_new")
+
 with psycopg.connect() as conn:
+    n_doc, n_art = conn.execute(f"SELECT (SELECT count(*) FROM core.{TABLE}), (SELECT count(*) FROM core.artwork)").fetchone()
+    if n_doc != n_art:
+        raise SystemExit(f"core.{TABLE} has {n_doc} documents, core.artwork {n_art} rows")
     stored = dict(conn.execute(
-        "SELECT artwork_id::text, doc FROM core.artwork_doc TABLESAMPLE SYSTEM (1) "
-        "UNION SELECT d.artwork_id::text, d.doc FROM core.artwork_doc d JOIN core.artwork a USING (artwork_id) "
-        "WHERE a.source_id = 'met' AND a.source_object_id IN ('45434', '385517')").fetchall())
+        f"SELECT artwork_id::text, doc FROM core.{TABLE} TABLESAMPLE SYSTEM (1) "
+        f"UNION SELECT d.artwork_id::text, d.doc FROM core.{TABLE} d JOIN core.artwork a USING (artwork_id) "
+        "WHERE (a.source_id, a.source_object_id) IN (('met', '45434'), ('met', '385517'), ('aic', '111442'))").fetchall())
     paths = core_to_mongo.place_paths(conn)
     stats = {"titles_with_original": 0}
     rebuilt = {r[0]: core_to_mongo.artwork_doc(r, paths, stats)
@@ -46,4 +52,4 @@ for aid, doc in stored.items():
             print("DIFF", aid, [k for k in keys if (again or {}).get(k) != doc.get(k)])
 if diff:
     raise SystemExit(f"{diff} of {len(stored)} documents differ from core.*")
-print(f"compared {len(stored)} documents with core.*, 0 differ")
+print(f"core.{TABLE}: {n_doc} documents; compared {len(stored)} with core.*, 0 differ")
