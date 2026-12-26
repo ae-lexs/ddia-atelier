@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 3: five concepts, measured</title>
+<meta name="claude:search" content="An interactive lecture page summarizing a data-models lab: five concepts from the chapter's readings, each tied to measurements from one museum collection modeled in Postgres, MongoDB and Neo4j. Readers toggle query forms, drag latency budgets and step through traversal depth and schema changes to see each concept at work. Black and white with a mint accent, in the style of a university lecture handout with simulators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d0c);--ink:light-dark(#0b0d0c,#f2f4f3);--mute:light-dark(#5b625f,#9aa39f);--line:light-dark(#d9dedc,#2a302d);--mint:#3ee8b0;--mintfield:light-dark(#c9f7e6,#0f3a2c);--mintink:light-dark(#0b4d37,#8ff5d0);--panel:light-dark(#f4f6f5,#141816)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:19px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+p{max-width:68ch}.mute{color:var(--mute)}.num{font-family:"Space Grotesk";font-variant-numeric:tabular-nums}
+button,input{font:inherit}button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--mint);height:44px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--mintfield);color:var(--ink);padding:48px 0 40px}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero p{font-size:17px}
+.verdict{display:grid;gap:10px}
+.verdict div{background:var(--bg);border-radius:14px;padding:14px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}
+.verdict b{font-family:"Space Grotesk";font-size:30px;line-height:1}
+.verdict span{font-size:15px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.toc a{color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 14px;font-size:14px}
+@media(max-width:820px){.hero .grid{grid-template-columns:1fr}}
+</style>
+<header class="hero">
+ <div class="wrap grid">
+  <div>
+   <p class="mute" style="margin:0 0 10px">DDIA chapter 3 · data-models-lab · one museum collection, three models</p>
+   <h1>Relational absorbed the document, not yet the graph, and schema change costs in the copies</h1>
+   <p>644,393 artworks from the Met and the Art Institute of Chicago, modeled as Postgres tables, MongoDB documents and a Neo4j property graph, asked the same six questions. Five concepts from the readings, each shown where the lab measured it.</p>
+   <nav class="toc" aria-label="Sections">
+    <a href="#independence">Data independence</a><a href="#ownership">Schema ownership</a><a href="#absorption">Absorption</a><a href="#surface">Narrow query surface</a><a href="#evolution">Cost of evolution</a><a href="#units">Units</a>
+   </nav>
+  </div>
+  <div class="verdict" aria-label="The three results the chapter rests on">
+   <div><b class="num">0.9 ms</b><span>page read from a JSONB row inside Postgres, against Mongo's 0.1 ms. MongoDB left the decision.</span></div>
+   <div><b class="num">2.1×</b><span>Neo4j's lead at three hops (118 against 250 ms median). It is a trigger, not a component.</span></div>
+   <div><b class="num">96,626 → 34 ms</b><span>slowest page read while rebuilding derived data: truncate in place, then shadow and swap.</span></div>
+  </div>
+ </div>
+</header>
+
+<style>
+section{padding:56px 0;border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px;align-items:start}
+.src{display:inline-block;background:var(--mintfield);color:var(--mintink);border-radius:999px;padding:3px 12px;font-size:13.5px;font-weight:600;margin-bottom:12px}
+.fig{background:var(--panel);border-radius:18px;padding:22px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;margin:8px 0;font-size:14.5px}
+.bar i{display:block;height:22px;border-radius:5px;background:var(--ink);transition:width .4s}
+.bar i.m{background:var(--mint)}
+.bar .v{text-align:right;font-family:"Space Grotesk";font-variant-numeric:tabular-nums}
+.cap{font-size:14px;color:var(--mute);margin-top:12px}
+.take{border-left:4px solid var(--mint);padding:4px 0 4px 14px;margin:18px 0 0}
+@media(max-width:820px){.two{grid-template-columns:1fr}.bar{grid-template-columns:7em minmax(0,1fr) 6.5em}}
+</style>
+
+<section id="independence"><div class="wrap two">
+ <div>
+  <span class="src">Codd 1970 · Bachman 1973</span>
+  <h2>Data independence holds until the planner's estimate breaks</h2>
+  <p>Codd's promise: say what you want, and the system finds the path. For the two-hop question (works linked to the <em>Great Wave</em> through a shared artist or donor) the declarative SQL edge view read the whole edge set. The fast SQL had to spell out the access path hop by hop: navigation, the thing Codd argued against, back inside SQL.</p>
+  <p>At three hops the planner expected <b class="num">1,825</b> rows and got <b class="num">275,160</b>, about 150 times too few. Estimation errors compound with every join, and a traversal is all joins. Neo4j doesn't plan the frontier; it discovers it by following adjacency.</p>
+ </div>
+ <div class="fig">
+  <div class="ctrls" role="group" aria-label="Measure">
+   <button id="ind-t" aria-pressed="true">Time (ms)</button><button id="ind-w" aria-pressed="false">Work examined</button><button id="ind-l" aria-pressed="false">Lines of query</button>
+  </div>
+  <div id="ind-bars"></div>
+  <p class="cap" id="ind-cap"></p>
+  <p class="take">Declarative is a contract with the optimizer. The hand-planned query wins by doing the optimizer's job by hand, for 45 lines against Cypher's 15.</p>
+ </div>
+</div></section>
+
+<style>
+.ledger{width:100%;border-collapse:collapse;font-size:14px}
+.ledger th,.ledger td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ledger th{font-weight:600}
+.ledger td.n{white-space:nowrap}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600}
+.tag.e{background:var(--ink);color:var(--bg)}.tag.c{border:1.5px dashed var(--mute);color:var(--mute)}.tag.x{background:var(--mintfield);color:var(--mintink)}
+.ledger tr{cursor:pointer}.ledger tr[aria-selected=true] td{background:var(--mintfield)}
+</style>
+<section id="ownership"><div class="wrap">
+ <span class="src">Fowler 2013 · Kleppmann, ch. 3</span>
+ <h2>There is always a schema; the ledger shows who owns it</h2>
+ <p>Seven changes arrived with the second museum. Postgres applied each one as a checked migration. MongoDB and Neo4j accepted every new field with no change, and every one of those rows is code: the schema moved into the projection scripts, where nothing checks it. Select a change to read its row.</p>
+ <div class="fig" style="margin-top:18px">
+  <div class="scroll"><table class="ledger" id="led"><thead><tr><th>Change</th><th>Postgres core</th><th>artwork_doc</th><th>MongoDB</th><th>Neo4j</th></tr></thead><tbody></tbody></table></div>
+  <p class="take" id="led-note"></p>
+ </div>
+ <p class="cap"><span class="tag e">store</span> the database applied and enforces it · <span class="tag c">code</span> only loader or projection code changed, nothing enforced · <span class="tag x">cost</span> the change's main measured cost</p>
+</div></section>
+
+<style>
+.budget{display:grid;gap:22px}
+.zone{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:baseline}
+.zone output{font-family:"Space Grotesk";font-size:22px}
+.track{position:relative;height:46px;border-radius:8px;background:var(--bg);border:1px solid var(--line);overflow:hidden;grid-column:1/-1}
+.track span{position:absolute;top:0;bottom:0;opacity:.9}
+.track b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.track em{position:absolute;bottom:3px;font-size:11.5px;font-style:normal;padding:0 4px;white-space:nowrap}
+.res{grid-column:1/-1;font-weight:600}
+.writes .bar{grid-template-columns:11em minmax(0,1fr) 9em}
+@media(max-width:600px){.writes .bar{grid-template-columns:7.5em minmax(0,1fr) 7em}}
+</style>
+<section id="absorption"><div class="wrap two">
+ <div>
+  <span class="src">Stonebraker &amp; Pavlo 2024</span>
+  <h2>A specialized store earns its place only against a budget</h2>
+  <p>The first ADR draft kept three stores because each won one question. The absorption test stored Mongo's document as a JSONB row in Postgres, and the page's gap shrank from 2.7 ms to under 1 ms. The decision became one rule, applied to both specialized stores: add one only when a hot path's p95 budget is one that Postgres misses and the other store meets.</p>
+  <p>Drag a budget. The ranges are measured p95s across protocol runs, because a single number moved 2.5 times between sessions on this machine.</p>
+  <div class="fig writes" style="margin-top:18px">
+   <h3>What absorption costs: renaming one donor (Mrs. H. O. Havemeyer)</h3>
+   <div id="wr-bars"></div>
+   <p class="cap">Absorption doesn't remove the copies. It makes them atomic with the fact and moves the bill from the operator's pipeline to the writer.</p>
+  </div>
+ </div>
+ <div class="fig budget">
+  <div class="zone">
+   <label for="b-page"><h3 style="margin:0">Catalogue page, p95 budget</h3></label><output id="o-page" class="num"></output>
+   <input id="b-page" type="range" min="0.1" max="3" step="0.1" value="2">
+   <div class="track" id="t-page"></div>
+   <div class="res" id="r-page"></div>
+  </div>
+  <div class="zone">
+   <label for="b-deep"><h3 style="margin:0">Three-hop traversal, p95 budget</h3></label><output id="o-deep" class="num"></output>
+   <input id="b-deep" type="range" min="100" max="700" step="5" value="400">
+   <div class="track" id="t-deep"></div>
+   <div class="res" id="r-deep"></div>
+  </div>
+  <p class="take">Without a stated SLO, no benchmark can justify a second database. Chapter 2's budget is what decides chapter 3's architecture.</p>
+ </div>
+</div></section>
+
+<style>
+.depth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.depth div{background:var(--bg);border-radius:12px;padding:12px}
+.depth b{display:block;font-family:"Space Grotesk";font-size:26px}
+.depth div.on{outline:2.5px solid var(--mint)}
+.cover{height:14px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.cover i{display:block;height:100%;background:var(--mint);transition:width .4s}
+</style>
+<section id="surface"><div class="wrap two">
+ <div>
+  <span class="src">Bronson et al., TAO 2013</span>
+  <h2>Traversal cost is the sum of degrees at the frontier, so dense nodes set the price</h2>
+  <p>Facebook kept its graph in MySQL behind a deliberately narrow API: one-hop lookups from an anchor, because a few dense nodes make general traversals unpredictable. The lab met the same nodes. One donor (the H. O. Havemeyer collection, 2,285 works) carries most of hop one, and "Unknown" (4,787 works) had to be excluded or it would connect almost everything.</p>
+  <p>Both stores do about nine times more work for the third hop. Postgres's time grows 11.0 times, Neo4j's 2.3 times. The difference is cost per unit of work, not the work.</p>
+ </div>
+ <div class="fig">
+  <label for="k"><h3>Depth k = <span id="k-o" class="num">2</span></h3></label>
+  <input id="k" type="range" min="1" max="3" step="1" value="2">
+  <div class="depth" id="k-cards"></div>
+  <p style="margin:8px 0 6px;font-size:14.5px">Share of the 644k-work graph reached from one print (Met only: 504,013)</p>
+  <div class="cover"><i id="k-cov"></i></div>
+  <div id="k-bars" style="margin-top:16px"></div>
+  <p class="cap" id="k-cap"></p>
+ </div>
+</div></section>
+
+<style>
+.swap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.steps{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 7.5em;gap:12px;align-items:center;font-size:14.5px}
+.step i{display:block;height:20px;border-radius:5px;background:var(--ink);transition:width .4s}
+.step i.bad{background:#e5484d}.step i.m{background:var(--mint)}
+.step .v{text-align:right;font-family:"Space Grotesk";font-variant-numeric:tabular-nums}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr) 6.5em}.step i{grid-column:1/-1;order:3}}
+</style>
+<section id="evolution"><div class="wrap two">
+ <div>
+  <span class="src">gh-ost 2016 · pgroll 2023 · DDIA ch. 5, 12</span>
+  <h2>Schema evolution costs in the derived data, not in the DDL</h2>
+  <p>The folk argument says rigid schemas make change expensive. Here the DDL-only migrations took 6 to 39 ms and blocked no reader. The one migration with a backfill under its lock held readers for 0.81 s, hence ADR-002's rule: migrations hold DDL only, backfills run outside the lock (expand, then contract).</p>
+  <p>Rebuilding the copies was the real bill, and each store failed differently while it happened. Building the new copy beside the old one and swapping names in one transaction moved that bill from readers' availability to disk.</p>
+ </div>
+ <div class="fig">
+  <div class="swap" role="group" aria-label="Rebuild method">
+   <button id="ev-trunc" aria-pressed="true">Truncate and reload</button><button id="ev-swap" aria-pressed="false">Shadow, then swap</button>
+  </div>
+  <p style="margin:0 0 10px;font-size:14.5px">Slowest reader wait during each change (log scale)</p>
+  <div class="steps" id="ev-steps"></div>
+  <p class="cap" id="ev-cap"></p>
+  <p class="take">Codd's data independence protected the base tables. Derived data has none: every copy is a promise someone has to keep during the change.</p>
+ </div>
+</div></section>
+
+<style>
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.units div{background:var(--panel);border-radius:14px;padding:16px}
+.units b{font-family:"Space Grotesk";font-size:20px;display:block;margin-bottom:4px}
+.units p{margin:0;font-size:14.5px}
+footer{padding:36px 0 56px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+</style>
+<section id="units"><div class="wrap">
+ <h2>Units</h2>
+ <p>Every number on this page is one of these. Each measures a different party's bill.</p>
+ <div class="units">
+  <div><b>ms, warm median and p95</b><p>Latency per question, client wall time in one uninstrumented harness, 1 cold then 10 warm runs, 3 GiB container and 1 GiB cache per store. A p95 of 10 runs is close to the maximum, so tail claims are given as ranges across runs. The reader's bill.</p></div>
+  <div><b>rows · documents · db hits</b><p>Work examined: rows read in Postgres, documents and keys in MongoDB, database hits in Neo4j. Different units for the same idea; compare growth within a store, not counts across stores.</p></div>
+  <div><b>lines of query</b><p>Authoring cost, excluding comments and headers: 45 lines of hand-planned SQL against 15 of Cypher for two hops. The query author's bill.</p></div>
+  <div><b>rows or documents changed</b><p>Write amplification: 1 row for a rename in the normalized core, 2,211 when every copy follows. The writer's bill, and the reason ADR-001 sends every write to Postgres.</p></div>
+  <div><b>works at the frontier</b><p>The traversal's state: 2,689, then 18,739, then 154,197 new works. Cost is proportional to the sum of degrees across it, not to the collection's size.</p></div>
+  <div><b>MB of disk</b><p>Space: 753 MB for the JSONB read model, 1,341 MB peak extra during a shadow swap. The operator's bill for absorbing a model, and for changing it safely.</p></div>
+ </div>
+</div></section>
+
+<footer><div class="wrap">Numbers from <code>data-models-lab</code>: ADR-001 (data model selection) and ADR-002 (schema evolution), the evolution ledger and RESULTS-all, on one laptop with Docker Compose. Absolute times belong to that machine; the claims are about ratios, ranges and who pays. Sources: Codd 1970; Bachman 1973; Fowler, "Schemaless Data Structures" 2013; Stonebraker &amp; Pavlo 2024; Bronson et al. 2013; GitHub gh-ost 2016; Xata pgroll 2023; Kleppmann &amp; Riccomini, DDIA 2nd ed.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:0}):(+n).toLocaleString('en-US',{maximumFractionDigits:1});
+const logw=(v,max)=>Math.max(2,100*Math.log10(1+v)/Math.log10(1+max));
+
+/* 1. data independence */
+const Q=[
+ {n:'SQL, declarative',t:2065,w:1615978,l:36,c:''},
+ {n:'SQL, hand-planned',t:22.8,w:47103,l:45,c:''},
+ {n:'Cypher pattern',t:51.1,w:109220,l:15,c:'m'}];
+const capI={t:'Two hops, warm median, final run. Log scale: the declarative query is about 90 times slower than the hand-planned one. Neo4j and hand-planned SQL swapped places across runs; only the declarative gap is robust.',w:'Rows read (SQL) and db hits (Neo4j). The edge view reads 1.6 million rows to answer a question about 21,000 works. Log scale.',l:'Lines of query, excluding comments. The fastest SQL is the longest: speed bought by writing the access path yourself.'};
+let mI='t';
+function drawI(){const max=Math.max(...Q.map(q=>q[mI]));const lin=mI==='l';
+ $('ind-bars').innerHTML=Q.map(q=>`<div class="bar"><span>${q.n}</span><i class="${q.c}" style="width:${lin?100*q[mI]/max:logw(q[mI],max)}%"></i><span class="v">${fmt(q[mI])}${mI==='t'?' ms':''}</span></div>`).join('');
+ $('ind-cap').textContent=capI[mI];
+ ['t','w','l'].forEach(k=>$('ind-'+k).setAttribute('aria-pressed',k===mI));}
+['t','w','l'].forEach(k=>$('ind-'+k).addEventListener('click',()=>{mI=k;drawI();}));
+drawI();
+
+/* 2. ledger */
+const L=[
+ {c:'Title split (migration 004)',p:['e','0.81 s readers blocked: backfill under the lock'],d:['c'],m:['c'],g:['c'],note:'The only migration that blocked readers, because it backfilled 9,579 rows inside the same lock. It broke q2_same_donor.sql, which read the old column.'},
+ {c:'Identity crosswalk (006)',p:['e','39 ms, no reads blocked'],d:['-'],m:['-'],g:['-'],note:'2,696 Chicago agents merged into Met constituents by name, birth and death year. A false merge would corrupt traversals silently; a miss only fragments them.'},
+ {c:'artwork.extra jsonb (007)',p:['e','6 ms'],d:['c'],m:['c','no store change'],g:['c','nested values stored as JSON text'],note:'74 of Chicago\'s 100 artwork fields have no column. They live in a schema-on-read column inside a schema-on-write table: the relational–document hybrid.'},
+ {c:'Provenance as a new entity',p:['e','table existed; foreign keys checked'],d:['c'],m:['c'],g:['c','4 import files, event nodes with NEXT'],note:'Q5 came alive: an ordered chain of owners. Only 16.7% of owners resolved to a known party, and the parser dated 13 events after 2026.'},
+ {c:'Chicago ingest',p:['x','54.9 s quiet host; slowest read 115 ms'],d:['-'],m:['-'],g:['-'],note:'A Chicago provenance names Mrs. H. O. Havemeyer and resolved to the Met\'s party. Later, the foreign key refused a merge that ignored it. MongoDB would have kept a dangling key.'},
+ {c:'Credit parser v1 + reparse',p:['x','17.8 s, one transaction; slowest read 21 ms'],d:['-'],m:['-'],g:['-'],note:'The reader-side schema changed and the old data had to follow: v1 fixed Chicago phrasings and regressed 12 Met artworks. Reader logic needs versions and diffs, like a migration.'},
+ {c:'Re-projection',p:['-'],d:['x','readers blocked 96.6 s'],m:['x','299 empty reads'],g:['x','offline; 93.8 s failed read'],note:'The expensive change of all. Three stores, three failure modes: blocking, silently empty results, and unavailability, with a stale client failing for about 37 s after Neo4j returned.'}];
+const cell=a=>a[0]==='-'?'<span class="mute">—</span>':`<span class="tag ${a[0]}">${a[0]==='e'?'store':a[0]==='c'?'code':'cost'}</span>${a[1]?'<br><span class="mute">'+a[1]+'</span>':''}`;
+const tb=document.querySelector('#led tbody');
+tb.innerHTML=L.map((r,i)=>`<tr tabindex="0" data-i="${i}"><td class="n"><b>${r.c}</b></td><td>${cell(r.p)}</td><td>${cell(r.d)}</td><td>${cell(r.m)}</td><td>${cell(r.g)}</td></tr>`).join('');
+function selL(i){[...tb.rows].forEach((tr,j)=>tr.setAttribute('aria-selected',j===i));$('led-note').textContent=L[i].note;}
+tb.addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr)selL(+tr.dataset.i);});
+tb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const tr=e.target.closest('tr');if(tr)selL(+tr.dataset.i);}});
+selL(6);
+
+/* 3. absorption budgets */
+function track(el,max,ranges,b,ticks){
+ el.innerHTML=ranges.map(r=>`<span style="left:${100*r[0]/max}%;width:${Math.max(1,100*(r[1]-r[0])/max)}%;background:${r[2]}"></span><em style="left:${100*r[0]/max}%">${r[3]}</em>`).join('')+`<b style="left:calc(${Math.min(100,100*b/max)}% - 1px)"></b>`;}
+function drawB(){
+ const bp=+$('b-page').value,bd=+$('b-deep').value;
+ $('o-page').textContent=bp.toFixed(1)+' ms';$('o-deep').textContent=bd+' ms';
+ track($('t-page'),3,[[0.3,0.5,'var(--mint)','Mongo 0.3–0.5'],[1.4,1.7,'var(--mute)','Postgres JSONB 1.4–1.7']],bp);
+ track($('t-deep'),700,[[143,161,'var(--mint)','Neo4j 143–161'],[244,546,'var(--mute)','Postgres 244–546']],bd);
+ $('r-page').textContent=bp<0.5?'Below Mongo\'s range too: no store reliably meets it. Measure again.':bp<1.7?'Postgres can miss this and Mongo meets it. If the page really is the hot path, MongoDB earns its place.':'Postgres alone meets it. No second database.';
+ $('r-deep').textContent=bd<161?'Below 161 ms: no store reliably meets it. Measure again.':bd<244?'Neo4j meets it in every run and Postgres in none: add the graph projection.':bd<=546?'Indeterminate on this machine: Postgres sometimes meets it. Measure on the production machine before deciding.':'Postgres alone meets it. The graph stays a trigger.';}
+['b-page','b-deep'].forEach(i=>$(i).addEventListener('input',drawB));drawB();
+const W=[{n:'Postgres, normalized',v:0.5,s:'1 row',c:''},{n:'Postgres + JSONB copies',v:47.6,s:'2,211 rows, atomic',c:'m'},{n:'MongoDB',v:16.2,s:'2,211 docs, not atomic',c:''},{n:'Neo4j',v:4.7,s:'4 db hits',c:''}];
+$('wr-bars').innerHTML=W.map(w=>`<div class="bar"><span>${w.n}<br><span class="mute" style="font-size:12.5px">${w.s}</span></span><i class="${w.c}" style="width:${100*w.v/47.6}%"></i><span class="v">${w.v} ms</span></div>`).join('');
+
+/* 4. depth */
+const K=[{k:1,f:2689,cum:2689},{k:2,f:18739,cum:21428,pg:22.8,neo:51.1,pw:47103,nw:109220},{k:3,f:154197,cum:175625,pg:250.2,neo:118.0,pw:435851,nw:1000945}];
+function drawK(){const k=+$('k').value,r=K[k-1];$('k-o').textContent=k;
+ $('k-cards').innerHTML=K.map(x=>`<div class="${x.k<=k?'on':''}"><span class="mute" style="font-size:13px">new at hop ${x.k}</span><b>${fmt(x.f)}</b></div>`).join('');
+ $('k-cov').style.width=(100*r.cum/504013)+'%';
+ if(k===1){$('k-bars').innerHTML='<p class="mute" style="margin:0">One hop: the anchor\'s artist (Katsushika Hokusai, 427 works) and its donors (Havemeyer, 2,285 and 2,209). Timed only as part of the deeper sweeps.</p>';$('k-cap').textContent='';return;}
+ const max=Math.max(K[2].pg,K[2].neo);
+ $('k-bars').innerHTML=[['Postgres, hand-planned',r.pg,r.pw,'rows',''],['Neo4j pattern',r.neo,r.nw,'db hits','m']].map(b=>`<div class="bar"><span>${b[0]}<br><span class="mute" style="font-size:12.5px">${fmt(b[2])} ${b[3]}</span></span><i class="${b[4]}" style="width:${100*b[1]/max}%"></i><span class="v">${fmt(b[1])} ms</span></div>`).join('');
+ $('k-cap').textContent=k===2?'Two hops: no robust winner. The order flipped four times across protocols; this run has Postgres ahead.':'Three hops: '+fmt(r.cum)+' works, '+Math.round(100*r.cum/504013)+'% of the Met collection, reached from one print. Neo4j ahead in every protocol run.';}
+$('k').addEventListener('input',drawK);drawK();
+
+/* 5. evolution */
+const E=[{n:'Migration 006 (DDL only)',v:39},{n:'Migration 007 (DDL only)',v:6},{n:'Migration 004 (DDL + backfill)',v:810,bad:1},{n:'Parser v1 reparse',v:20.8},{n:'artwork_doc rebuild',v:96626,s:34.1,bad:1}];
+let sw=false;
+function drawE(){const max=96626;
+ $('ev-steps').innerHTML=E.map(e=>{const v=sw&&e.s?e.s:e.v,cls=sw&&e.s?'m':e.bad?'bad':'';return `<div class="step"><span>${e.n}</span><i class="${cls}" style="width:${logw(v,max)}%"></i><span class="v">${fmt(v)} ms</span></div>`}).join('');
+ $('ev-cap').textContent=sw?'Shadow then swap: 1,392 reads, none over 1 s, none failed or empty. The swap transaction took about 7 ms. Price: 1,341 MB of extra disk until the old table is dropped.':'Truncate in place: one reader blocked for the whole 96.6 s rebuild. MongoDB returned 299 empty reads in its rebuild; Neo4j went offline. Log scale.';
+ $('ev-trunc').setAttribute('aria-pressed',!sw);$('ev-swap').setAttribute('aria-pressed',sw);}
+$('ev-trunc').addEventListener('click',()=>{sw=false;drawE();});$('ev-swap').addEventListener('click',()=>{sw=true;drawE();});drawE();
+}
+</script>
+</body>
+</html>

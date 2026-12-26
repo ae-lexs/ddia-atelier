@@ -42,6 +42,7 @@
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | One file per finding, append-only; [`docs/findings/README.md`](docs/findings/README.md) indexes them with scope, status and what resolved each |
 | `docs/backlog.md` | Planned schema changes |
+| `docs/lectures/`, `docs/pdf/` | The chapter 3 concepts page (HTML) and its PDF snapshot (`make lecture-pdf`); see [Lecture](#lecture) |
 | `.env.example` | Local credentials; `make up` copies it to `.env` (git-ignored) when missing |
 
 `docs/RELATIONAL-DESIGN.md` was renamed from the earlier schema-design file on 2026-12-25. Briefs are historical records, so only their real links were updated. A repo-wide grep for the old file name is expected to find one line, line 7 of `docs/briefs/BRIEF-02-core-schema.md`, which quotes the name as it was pasted.
@@ -77,6 +78,7 @@ make results-all # every query in all three stores under one protocol -> queries
 | Neo4j browser | <http://127.0.0.1:7474>, user `neo4j`, password from `.env` |
 | `make down` / `make reset` | Stop; `reset` also deletes the three volumes |
 | `make lock` | Re-resolve `tools/uv.lock` after editing `tools/pyproject.toml` |
+| `make lecture-pdf` | Print every page in `docs/lectures/` to `docs/pdf/` with headless Chromium (`mcr.microsoft.com/playwright/python:v1.66.1-noble`) |
 
 Only Neo4j's ports (7474, 7687) are published, on 127.0.0.1. Postgres and MongoDB are reached through the `make` shells or the `tools` container.
 
@@ -159,6 +161,12 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 `raw.met_objects` is the schema-on-read zone: column names are the CSV header snake_cased (`Object ID` → `object_id`), every value is `text` exactly as in the file (empty fields stay `''`, not `NULL`), and the only key is `load_row`, the record's position in the file. `make ingest-met-raw` drops and reloads it.
 
+## Lecture
+
+- [Chapter 3: five concepts, measured](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)): data independence, schema ownership, absorption, a narrow query surface and the cost of evolution, each with a figure drawn from this lab's measurements.
+
+GitHub shows the PDF, a static snapshot in the page's default state. It doesn't render the HTML: to use the interactive figures (toggles, budget sliders, the depth stepper), clone the repo and open the HTML file in a browser.
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., O'Reilly, Chapter 3.
@@ -171,6 +179,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: Chapter 3 concepts lecture: `docs/lectures/ch3-five-concepts.html` and its PDF, `make lecture-pdf`.
 - **2026-12-26**: ADR-002, schema evolution; `artwork_doc` rebuilt shadow-then-swap (ledger 7b).
 - **2026-12-26**: Q1–Q6 rerun with both sources and a Chicago anchor; per-source expected counts; ledger summary.
 - **2026-12-26**: Credit-line parser v1 (brief 05b, D3): `ingest/credit_line.py`, `make reparse-credit`.
