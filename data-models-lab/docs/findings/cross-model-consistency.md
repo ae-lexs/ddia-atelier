@@ -1,8 +1,8 @@
 # Cross-model consistency: what differs between the three setups
 
-A review of the three models' files, loaders, indexes and measurements, after the graph phase (2026-12-25), looking for differences that aren't part of the model being tested. Each item is either **fixed** (layout and documentation only, no result changed) or **open**. Open items would change a measured number if fixed, so each one waits for a decision and a rerun.
+A review of the three models' files, loaders, indexes and measurements, after the graph phase (2026-12-25), looking for differences that aren't part of the model being tested. Items 1–6 were fixed in layout and documentation only, with no result changed. Items 7–10 changed measured numbers, so they were fixed together and measured once.
 
-The check that nothing moved: `queries/RESULTS-all.md` was regenerated from the existing protocol logs after the fixes, and every number in it is identical to the previous version. Only file names and links changed.
+For items 1–6, the check that nothing moved: `queries/RESULTS-all.md` was regenerated from the existing protocol logs after the fixes, and every number in it is identical to the previous version. Only file names and links changed.
 
 ## Fixed
 
@@ -15,15 +15,16 @@ The check that nothing moved: `queries/RESULTS-all.md` was regenerated from the 
 | 5 | The lab README's "Run it" had no `make neo4j-load` or `make results-all`; its file table listed the retired harness; the results table had no Q5. | Updated. |
 | 6 | The method headings numbered the moves "(0–7)" and "(0–6)" in two docs, and not at all in the document doc. | `DOCUMENT-DESIGN.md` §1 now says "six moves, in order (0–5)". |
 
-## Open (fixing them would change results)
+## Resolved by the rerun (changes results)
 
-| Question | Options | Evidence | Recommendation | What changes if yes |
-|---|---|---|---|---|
-| Should Postgres index `artwork.period` and `artwork.begin_year`? | Add both indexes (migration 003), or leave Postgres without them. | Mongo indexes `{period: 1}` and `{date.begin: 1}` ([`ingest/core_to_mongo.py`](../../ingest/core_to_mongo.py)); Neo4j indexes `:Artwork(period)` and `:Artwork(begin_year)` (BRIEF-04); `postgres/migrations/` has no index on either column. | Add them, by the same fairness rule as `:Party(name)`. Q4 aggregates over all Met works, so a scan may still win, and the planner should be the one to decide. | Q4's Postgres numbers, after a rerun. |
-| Should the three caches be the same size? | Leave the defaults, or give all three the same memory. | Postgres `shared_buffers` 128 MB, Mongo's WiredTiger cache 3.4 GiB (its default), Neo4j's page cache 512 MiB, which is smaller than its 540 MiB store (`queries/RESULTS-all.md`, "Machine and memory"). | Report the difference now, and decide before any result is read as "store X is faster". | Every warm time, mostly the full scans (Q4, Q5). |
-| Should Mongo time the smaller-party merge? | Measure it (rolled back), or keep its cost as a count. | Postgres measures both directions of the merge (16.0 ms keeping the smaller id); Mongo gives only the count, 2,210 documents to rewrite ([`DOCUMENTS.md`](../../DOCUMENTS.md), M6). | Measure it, and revert it by hand like the other Mongo writes (a standalone server has no transaction to roll back). | A new row, Mongo only. |
-| Should m3b's client-side set work be timed? | Replay the three finds only (now), or port the edge-set code into the harness. | The replay times m3b's three round trips with their keys already computed (`queries/RESULTS-all.md`, "Time"). | Keep it, as stated, unless the app-side cost becomes the question. | Mongo's Q3 hand-planned time would rise by the client work. |
-| Should `make mongo-query` measure like the protocol? | Leave each `.js` file's own passes (explain first, then a timed run), or remove them. | Interactive runs print `RESULT` lines with explain's `executionTimeMillis`; the protocol replays the operations without explain. | Leave them, labelled in `queries/README.md` as a quick look, not the protocol. | Nothing measured; the scripts get shorter. |
+These were open after the first review because fixing them changes measured numbers. All four were fixed together, then measured once (`make results-all`, the numbers in every design doc's §5; the previous ones are in §6, superseded).
+
+| # | Inconsistency | Fix | What it changed |
+|---|---|---|---|
+| 7 | Mongo and Neo4j indexed `period` and the begin year for Q4; Postgres didn't. | `postgres/migrations/003_fairness_indexes.sql`: `artwork(period)`, `artwork(begin_year)`. The title split becomes migration 004. | Q4b reads 91,589 rows through the period index instead of 504,014; Q4's total work falls from 2,016,052 to 1,603,627 rows, its median from 297.6 to 273.5 ms. The planner doesn't use the begin-year index (Q4d still scans). |
+| 8 | The caches differed: Postgres `shared_buffers` 128 MB, Mongo 3.4 GiB, Neo4j 512 MiB (smaller than its 540 MiB store); no container limits. | One budget: a 3 GiB container limit and a 1 GiB database cache for every store; Neo4j's heap fixed at 1 GiB. Postgres also uses the OS page cache inside its limit, a structural difference the budget bounds but can't remove. | Two rankings changed: Q2 (Mongo now second, 5.6 against Neo4j's 8.3 ms) and the larger-party merge (Postgres now first, 1.1 against Neo4j's 10.2 ms). |
+| 9 | Mongo's smaller-party merge was counted, not timed. | m6 (b′) timed like Postgres's, and reverted by hand. | 26.6 ms in Mongo against 12.1 in Postgres; in Mongo both directions rewrite about 2,211 documents. |
+| 10 | m3b's client work between round trips was not timed. | Timed end to end in the harness's Python replay; the round-trips-only number kept, labelled. | 37.8 ms end to end against 33.6 round trips only: the client work is 4.2 ms. |
 
 ## Deliberate differences (not inconsistencies)
 
@@ -41,4 +42,5 @@ The check that nothing moved: `queries/RESULTS-all.md` was regenerated from the 
 
 ## Changelog
 
+- **2026-12-25**: The four open items fixed and measured (items 7–10).
 - **2026-12-25**: First version.

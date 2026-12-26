@@ -29,6 +29,7 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 - **Runs:** restart the database container, then 1 cold run and 10 warm runs; report the cold time and the warm median, p95 and max.
 - **Time:** client wall time from one Python harness (`tools/lab/protocol.py`), around sending the query through the store's driver and reading every row. No instrumentation: plain SQL, plain find / aggregate / update, Cypher without PROFILE. Writes include their commit.
 - **Work:** a separate profiling run: rows read (Postgres `EXPLAIN (ANALYZE, BUFFERS)`), documents and keys examined (Mongo explain), db hits (Neo4j `PROFILE`).
+- **Memory:** every store in a 3 GiB container with a 1 GiB database cache; Postgres also uses the OS page cache inside its limit.
 - **Lines:** non-comment lines of query code.
 
 ## Fairness rule for the comparison
@@ -36,7 +37,7 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 - Each store is designed with its own method.
 - No store gets precomputed answers. No materialized counts, no cached hop sets. Postgres has no materialized views, so Mongo gets no computed-pattern fields either.
 - All stores load the same cleaned facts (`core.*`), so the identity work is identical, and only the model differs.
-- A lookup one store gets from an index, the others get too: Neo4j's `:Party(name)` index matches Postgres's `UNIQUE (name, party_kind)` (`GRAPH-DESIGN.md` §6). The open asymmetries are listed in [`findings/cross-model-consistency.md`](findings/cross-model-consistency.md).
+- A lookup one store gets from an index, the others get too: Neo4j's `:Party(name)` index matches Postgres's `UNIQUE (name, party_kind)` (`GRAPH-DESIGN.md` §6). So do Postgres's Q4 indexes on `period` and `begin_year` (migration 003). The review of what differs between the setups is [`findings/cross-model-consistency.md`](findings/cross-model-consistency.md).
 
 ## The three models compared
 
@@ -45,10 +46,11 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 | Design starts from | entities and functional dependencies | access patterns and aggregates | entities and the paths between them |
 | Unit of consistency | the transaction, across any rows | the document (multi-document needs a transaction and a replica set) | the transaction, across any nodes and relationships |
 | Redundancy | eliminated (normal forms) | chosen deliberately (extended reference) | none: a relationship is stored once, readable from both ends |
-| Cost of reading the page (Q1) | 13 rows, 55 lines of SQL, 1.2 ms warm | 1 document, 2 lines, 0.2 ms warm | 65 db hits, 25 lines of Cypher, 4.2 ms warm |
-| Cost of two hops (Q3) | 2,309 ms declarative, 24.8 ms hand-planned (45 lines) | 146.4 ms in one pipeline, 48.1 ms app-side | 36.0 ms, one pattern (15 lines) |
-| Cost of a rename | 1 row, 1.2 ms warm | 1 party + 2,210 documents, 21.5 ms warm, not atomic across documents | 1 node, 5.2 ms warm, 4 db hits |
-| Cost of an identity merge | depends on which ID survives: 7.0 ms (keep the larger) vs 16.0 ms (keep the smaller) | keep the larger: 2,211 documents, 21.1 ms; the other direction would rewrite 2,210 by count (not timed) | 1 node removed, 1 renamed, 1 relationship recreated (a relationship can't be repointed), 6.3 ms, one statement |
+| Cost of reading the page (Q1) | 13 rows, 55 lines of SQL, 3.1 ms warm | 1 document, 2 lines, 0.4 ms warm | 65 db hits, 25 lines of Cypher, 3.4 ms warm |
+| Cost of two hops (Q3) | 1,913 ms declarative, 19.4 ms hand-planned (45 lines) | 115.3 ms in one pipeline, 37.8 ms app-side end to end | 20.3 ms, one pattern (15 lines) |
+| Cost of three hops | 239.0 ms (62 lines) | not written | 89.5 ms (24 lines) |
+| Cost of a rename | 1 row, 0.7 ms warm | 1 party + 2,210 documents, 17.2 ms warm, not atomic across documents | 1 node, 7.1 ms warm, 4 db hits |
+| Cost of an identity merge | depends on which ID survives: 1.1 ms (keep the larger) vs 12.1 ms (keep the smaller) | 2,211 documents either way: 19.2 ms (keep the larger) vs 26.6 ms (keep the smaller) | 1 node removed, 1 renamed, 1 relationship recreated (a relationship can't be repointed), 10.2 ms, one statement |
 | Provenance (Q5) | designed (`provenance_event`), empty for the Met | not designed; `m5` reads a placeholder `provenance` array | not designed; `c5` reads a placeholder `OWNED_BY` type |
 | Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added | the loader, plus constraints and indexes; no property is required |
 
@@ -66,6 +68,7 @@ Note: the Met CSV's pipe-packed columns are what you get when you force a docume
 
 ## Changelog
 
+- **2026-12-25**: Numbers from the equal memory budget; three-hop row; both merge directions in Mongo.
 - **2026-12-25**: Brought up to date with the graph phase: the graph row, the stores' versions and reports, the measurement protocol, the `:Party(name)` fairness fix, the provenance row, links to each doc.
 - **2026-12-25**: Graph column added to the comparison; numbers from the shared protocol.
 - **2026-12-25**: First version: the shared skeleton, the fairness rule, relational against document.

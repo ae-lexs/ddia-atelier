@@ -64,6 +64,10 @@ def lines(store, name, refs, block=None):
                for u in pick(store, name, refs) if not TXN.match(u["text"]))
 
 
+def gib(b):
+    return "none" if b == "0" else f"{int(b) / 2**30:.0f} GiB"
+
+
 def f1(x):
     return f"{x:,.1f}"
 
@@ -74,7 +78,8 @@ QUESTIONS = [
     ("Q2 same donor", ("q2_same_donor.sql", [2]), ("m2_same_donor.js", ["m2 works per shared party"]), ("c2_same_donor.cypher", [0])),
     ("Q3 declarative", ("q3_two_hops.sql", [2]), ("m3_two_hops.js", ["m3a one pipeline ($lookup)"], "(a)"),
      ("c3_two_hops.cypher", [0])),
-    ("Q3 hand-planned", ("q3_two_hops_local.sql", [1]), ("m3_two_hops.js", ["m3b application-side (3 queries)"], "(b)"), None),
+    ("Q3 hand-planned", ("q3_two_hops_local.sql", [1]), ("m3_two_hops.js", ["m3b end to end (3 queries + client work)"], "(b)"), None),
+    ("Q3 hand-planned, Mongo round trips only", None, ("m3_two_hops.js", ["m3b round trips only (3 queries, keys precomputed)"], "(b)"), None),
     ("Q3 depth k = 1..3", ("q3_depth_sweep.sql", [1]), None, ("c3_depth_sweep.cypher", [0])),
     ("Q4 per period (a-d)", ("q4_per_period.sql", [1, 2, 3, 4]),
      ("m4_per_period.js", ["m4a coverage", "m4b top 30 periods", "m4c Edo spellings", "m4d works per century"]),
@@ -85,7 +90,8 @@ QUESTIONS = [
     ("Rename a party", ("q6_rename_party.sql", [1]), ("m6_rename_party.js", ["m6a rename"], "(a)"), ("c6_rename_party.cypher", [0])),
     ("Merge, keeping the larger party", ("q6_rename_party.sql", [6, 7, 8, 9, 10]), ("m6_rename_party.js", ["m6b merge"], "(b)"),
      ("c6_rename_party.cypher", [2])),
-    ("Merge, keeping the smaller party (rolled back)", ("q6_rename_party.sql", [16, 17, 18, 19]), None, None),
+    ("Merge, keeping the smaller party (Postgres rolled back, Mongo reverted)", ("q6_rename_party.sql", [16, 17, 18, 19]),
+     ("m6_rename_party.js", ["m6b' merge, keeping the smaller"], "(b')"), None),
 ]
 STORES = ("postgres", "mongo", "neo4j")
 DIRS = {"postgres": "sql/", "mongo": "mongo/", "neo4j": "cypher/"}
@@ -104,8 +110,8 @@ def main():
          "sending the query through the store's driver (psycopg, pymongo, the Neo4j driver) and reading every result row, "
          "with no instrumentation: plain SQL, plain find / aggregate / update, Cypher without PROFILE. The connection is "
          "open before the clock starts; writes include their commit. Mongo's operations are the ones each `.js` file "
-         "prints with `LAB_SPEC=1`; for m3b these are its three finds, with the keys computed between them, so the "
-         "client-side set work between round trips is not timed.", "",
+         "prints with `LAB_SPEC=1`. m3b is timed twice: **end to end** (the three finds plus the client work that "
+         "derives the next keys, in the harness's Python) and **round trips only** (the three finds, keys precomputed).", "",
          "**Work** comes from the separate profiling run: Postgres rows read by table and index scans "
          "(`EXPLAIN (ANALYZE, BUFFERS)`); Mongo documents / keys examined (the explain command, executionStats); Neo4j db "
          "hits (`PROFILE`). **Warm statistics:** median, p95 (linear interpolation; with 10 runs it sits between the 9th "
@@ -113,10 +119,15 @@ def main():
          "## Machine and memory", "",
          f"- Docker VM: {int(env['docker_mem_bytes']) / 2**30:.1f} GiB of memory, {env['docker_cpus']} CPUs.",
          "- Container memory limits: " + ", ".join(
-             f"{s} {'none' if env[f'{s}_mem_limit_bytes'] == '0' else env[f'{s}_mem_limit_bytes']}" for s in STORES) + ".",
+             f"{s} {gib(env[s + '_mem_limit_bytes'])}" for s in STORES) + ".",
          f"- Each store's own cache: Postgres `shared_buffers` {env['postgres_shared_buffers']}; Mongo WiredTiger cache "
-         f"{wt / 2**30:.1f} GiB (its default); Neo4j page cache {env['neo4j_pagecache']}, heap {env['neo4j_heap_max']} "
-         "(set in docker-compose.yml). The caches are not the same size.", ""]
+         f"{wt / 2**30:.1f} GiB (`--wiredTigerCacheSizeGB 1`); Neo4j page cache {env['neo4j_pagecache']}, heap "
+         f"{env['neo4j_heap_initial']} initial and {env['neo4j_heap_max']} max (all set in docker-compose.yml). The three "
+         "3 GiB limits add up to more than the VM; they are caps, and only one store is queried at a time.",
+         "- **One budget, one structural difference.** Each store gets a 3 GiB container and a 1 GiB database cache. Postgres "
+         "also reads through the OS page cache, inside the same container limit: `shared_buffers` sits in front of the "
+         "kernel's cache, which holds the rest of the hot table and index files. Mongo and Neo4j read their files through "
+         "the OS too, but size their own caches as the main one. The budget bounds this difference; it can't remove it.", ""]
 
     w += ["## One row per question", "", "Each cell: warm median / p95 ms · work · lines of query code.", "",
           "| Question | Postgres (rows) | Mongo (docs / keys) | Neo4j (db hits) | Files |", "|---|---|---|---|---|"]
@@ -125,7 +136,7 @@ def main():
         cells, files = [], []
         for store, q in zip(STORES, per):
             if q is None:
-                cells.append("same as above" if store == "neo4j" and label == "Q3 hand-planned" else "not written")
+                cells.append("same as declarative" if store == "neo4j" and label.startswith("Q3 hand-planned") else "not written")
                 continue
             name, refs, *block = q
             us = pick(store, name, refs)
@@ -135,7 +146,7 @@ def main():
             files.append(f"[`{name}`]({DIRS[store]}{name})")
         w.append(f"| {label} | " + " | ".join(cells) + f" | {', '.join(dict.fromkeys(files))} |")
     w += ["", "Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no depth sweep (BRIEF-04 asks "
-          "for Cypher and SQL only). The smaller-party merge is measured in Postgres only, and rolled back.", ""]
+          "for Cypher and SQL only). The smaller-party merge is rolled back in Postgres and reverted by hand in Mongo (a standalone server has no transaction); Neo4j's c6 doesn't write it.", ""]
 
     w += ["## Cold, median, p95 and max", "", "| Question | Store | Cold ms | Warm median | Warm p95 | Warm max |",
           "|---|---|---|---|---|---|"]
@@ -171,7 +182,8 @@ def main():
     for label, r in (("Postgres global", first("postgres", "q3_two_hops.sql", 2)),
                      ("Postgres local", first("postgres", "q3_two_hops_local.sql", 1)),
                      ("Mongo pipeline", first("mongo", "m3_two_hops.js", "m3a one pipeline ($lookup)")),
-                     ("Mongo app-side", first("mongo", "m3_two_hops.js", "m3b application-side (3 queries)")),
+                     ("Mongo app-side, round trips", first("mongo", "m3_two_hops.js", "m3b round trips only (3 queries, keys precomputed)")),
+                     ("Mongo app-side, end to end", first("mongo", "m3_two_hops.js", "m3b end to end (3 queries + client work)")),
                      ("Neo4j", first("neo4j", "c3_two_hops.cypher", 0))):
         checks += [(f"Q3 hop 1 ({label})", 2689, r["hop1_works"]), (f"Q3 hop 2 ({label})", 18739, r["hop2_new_works"])]
     sq, cy = first("postgres", "q3_depth_sweep.sql", 1), first("neo4j", "c3_depth_sweep.cypher", 0)

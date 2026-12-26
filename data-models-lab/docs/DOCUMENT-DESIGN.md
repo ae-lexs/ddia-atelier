@@ -126,7 +126,7 @@ How to read the diagram: `*--` (filled diamond) means embedded, part of the same
 | party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through the multikey index on `acquisition.party_key` (m2: 4,498 keys examined, against 4,503 link rows read in Postgres) |
 | artwork → places | one-to-few | embed the **precomputed path** (one element per level) plus the key of every ancestor | 2 | "within Japan" is an exact array match (253 docs); unindexed; a place rename rewrites every path |
 | artwork → terms | one-to-few | embed | 2 | — |
-| title | 1:2 (original, English) | split into a sub-document | 1 | fixes what Postgres still packs (backlog item 1, the planned migration 003) |
+| title | 1:2 (original, English) | split into a sub-document | 1 | fixes what Postgres still packs (backlog item 1, the planned migration 004) |
 | constituents, parties | entities | separate collections, for identity and the rename test | 5 | no unique index: a duplicate party would be accepted |
 
 Choices Claude Code made where the brief left room: IDs are stored as strings. `terms` carries both subject and classification rows. `dynasty` and `reign` are included because Q1 reads them. m3a uses `$lookup` rather than `$graphLookup` (the reason is in the file header).
@@ -142,26 +142,27 @@ Choices Claude Code made where the brief left room: IDs are stored as strings. `
 
 ## 5. Measured results
 
-Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Mongo's operations are the ones each `.js` file prints with `LAB_SPEC=1`, replayed with pymongo; m3b's three finds are timed with the keys already computed, so its client-side set work isn't timed.
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Mongo's operations are the ones each `.js` file prints with `LAB_SPEC=1`, replayed with pymongo; m3b is timed end to end, the three finds plus the client work that derives the next keys.
 
 | Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
 |---|---|---|---|---|
-| Q1, one artwork | 1.2 / 1.5 | 0.2 / 2.1 | 13 / 1 | 55 / 2 |
-| Q2, same donor | 3.4 / 3.5 | 10.3 / 11.5 | 4,503 / 2,304 | 18 / 13 |
-| Q3, declarative (edge view / one pipeline) | 2,308.5 / 2,506.3 | 146.4 / 220.0 | 1,615,978 / 26,876 | 36 / 29 |
-| Q3, hand-planned (local frontier / app-side, 3 round trips) | 24.8 / 32.6 | 48.1 / 67.8 | 47,103 / 24,120 | 45 / 20 |
-| Q4, per period | 297.6 / 384.7 | 1,319.4 / 1,597.4 | 2,016,052 / 1,110,701 | 24 / 17 |
-| Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 504,014 / 504,014 | 12 / 6 |
-| Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 1 / 2,211 | 1 / 6 |
-| Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 7 / 2,213 | 3 / 9 |
+| Q1, one artwork | 3.1 / 5.2 | 0.4 / 0.5 | 13 / 1 | 55 / 2 |
+| Q2, same donor | 3.5 / 5.0 | 5.6 / 7.7 | 4,503 / 2,304 | 18 / 13 |
+| Q3, declarative (edge view / one pipeline) | 1,912.9 / 2,296.2 | 115.3 / 132.3 | 1,615,978 / 26,876 | 36 / 29 |
+| Q3, hand-planned (local frontier / app-side, end to end) | 19.4 / 21.3 | 37.8 / 48.5 | 47,103 / 24,120 | 45 / 20 |
+| Q3, app-side round trips only (keys precomputed) | | 33.6 / 43.5 | / 24,120 | |
+| Q4, per period | 273.5 / 307.3 | 1,356.8 / 1,637.0 | 1,603,627 / 1,110,701 | 24 / 17 |
+| Q5, provenance | 163.3 / 183.2 | 294.1 / 364.8 | 504,014 / 504,014 | 12 / 6 |
+| Rename a party | 0.7 / 11.1 | 17.2 / 19.5 | 1 / 2,211 | 1 / 6 |
+| Merge, keeping the larger party | 1.1 / 1.8 | 19.2 / 24.9 | 7 / 2,213 | 3 / 9 |
+| Merge, keeping the smaller party (PG rolled back, Mongo reverted by hand) | 12.1 / 18.7 | 26.6 / 32.8 | 2,214 / 2,211 | 2 / 7 |
 
 **Reading the table:**
 
-- **At this scale everything is warm in memory, so point reads reach parity.** The locality advantage shows in what each store examines, 13 rows against 1 document, more than in milliseconds.
-- **The differences that matter are in lines of code, in the shape of write costs, and in scans.**
-- **Cold runs:** Mongo's cold m3a took 2,093 ms against 146 warm, and its cold m2 264 ms against 10 (`queries/RESULTS-all.md`).
-
-**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk: 278–308 MiB across three loads. Two of them had identical data and still differed by 28 MiB on disk (278.2 against 305.8), so on-disk size isn't determined by the data alone. The third load came after the title fix, which changed the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` (all 12 tables) is 325.1 MiB of tables plus 217.0 MiB of indexes.
+- **The point read is the document model's question.** m1 reads 1 document in 0.4 ms; Q1 reads 13 rows in 3.1 ms, with 55 lines of SQL against 2.
+- **Every other question goes to Postgres or Neo4j.** Q2 is 1.6 times slower than in Postgres, Q4 5.0 times.
+- **The write costs have the shape the model predicts.** A rename rewrites 2,210 documents (17.2 ms) against 1 row (0.7 ms), and the direction of a merge barely matters in Mongo (19.2 against 26.6 ms) because the larger side's copies are rewritten either way.
+- **The client work in m3b costs 4.2 ms** of its 37.8 (end to end against round trips only).
 
 ## 6. Revisions
 
@@ -172,6 +173,7 @@ An audit of the built collections against this document found 14 differences (`d
 - **Missing values stored as null, not omitted:** kept, so that every document has the same shape and query predicates are the same as in SQL. Omitting the fields would save bytes and turn `$exists` into the test. That's a real document-model choice, and this design takes the uniform side on purpose.
 - **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
 - **No m5:** added. `m5_provenance.js` returns nothing for the Met, matching Q5.
+- **Both merge directions are timed.** m6 (b′) keeps the smaller party's key, rewriting the 2,210 artworks that cite the larger one, and is reverted by hand; and m3b is timed end to end, its client work included, beside its round trips alone.
 - **Provenance is undesigned in the document model.** The diagram has no provenance; `provenance` in `m5_provenance.js` is a placeholder array for phase 2, absent from every document, as `OWNED_BY` is in the graph (`GRAPH-DESIGN.md` §6). Only the relational model designs it (`provenance_event`).
 
 **Superseded: single-run numbers (session 3, `queries/RESULTS-mongo.md`).** Before the graph phase, §5 reported one warm run per query. They are kept here and replaced above by the shared protocol:
@@ -198,6 +200,19 @@ The variance caveat they carried: cold Mongo m3a measured 1,894, 551 and 734 ms 
 | Q5, provenance | 184.1 / 221.6 | 415.0 / 639.6 | 504,014 / 504,014 | 12 / 6 |
 | Rename a party | 0.1 / 0.2 | 16.4 / 19.9 (client wall) | 1 / 2,210 | 1 / 6 |
 | Merge, keeping the larger party | 1.6 / 1.8 | 17.7 / 21.4 (client wall) | 7 / 2,211 | 3 / 9 |
+
+**Superseded: uniform harness, unequal memory (commit 790f6b0's run).** Timed as in §5, but with each store's default cache (Postgres `shared_buffers` 128 MB, Mongo 3.4 GiB, Neo4j 512 MiB, no container limits), without the Q4 indexes in Postgres, and with m3b timed as round trips only. Replaced by the equal memory budget in §5:
+
+| Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
+|---|---|---|---|---|
+| Q1, one artwork | 1.2 / 1.5 | 0.2 / 2.1 | 13 / 1 | 55 / 2 |
+| Q2, same donor | 3.4 / 3.5 | 10.3 / 11.5 | 4,503 / 2,304 | 18 / 13 |
+| Q3, declarative (edge view / one pipeline) | 2,308.5 / 2,506.3 | 146.4 / 220.0 | 1,615,978 / 26,876 | 36 / 29 |
+| Q3, hand-planned (local frontier / app-side, 3 round trips) | 24.8 / 32.6 | 48.1 / 67.8 | 47,103 / 24,120 | 45 / 20 |
+| Q4, per period | 297.6 / 384.7 | 1,319.4 / 1,597.4 | 2,016,052 / 1,110,701 | 24 / 17 |
+| Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 504,014 / 504,014 | 12 / 6 |
+| Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 1 / 2,211 | 1 / 6 |
+| Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 7 / 2,213 | 3 / 9 |
 
 ## 7. Sources, by move
 

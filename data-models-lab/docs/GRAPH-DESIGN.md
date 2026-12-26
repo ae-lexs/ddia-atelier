@@ -83,31 +83,31 @@ How to read the diagram: boxes are node labels with their properties. Arrows are
 
 ## 5. Measured results
 
-Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Load, counts, size and c6 are in [`GRAPH.md`](../GRAPH.md).
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Load, counts, size and c6 are in [`GRAPH.md`](../GRAPH.md).
 
 | Question | Postgres ms | Mongo ms | Neo4j ms | Neo4j cold ms | Neo4j db hits | Lines (SQL / JS / Cypher) |
 |---|---|---|---|---|---|---|
-| Q1, one artwork | 1.2 / 1.5 | 0.2 / 2.1 | 4.2 / 10.9 | 470 | 65 | 55 / 2 / 25 |
-| Q2, same donor | 3.4 / 3.5 | 10.3 / 11.5 | 8.0 / 16.0 | 643 | 9,003 | 18 / 13 / 7 |
-| Q3, declarative | 2,308.5 / 2,506.3 | 146.4 / 220.0 | 36.0 / 44.4 | 973 | 109,220 | 36 / 29 / 15 |
-| Q3, hand-planned | 24.8 / 32.6 | 48.1 / 67.8 | (same pattern) | | | 45 / 20 / 15 |
-| Q3, depth k = 1..3 | 313.9 / 412.6 | not written | 103.4 / 132.5 | 1,477 | 1,000,945 | 62 / – / 24 |
-| Q4, per period | 297.6 / 384.7 | 1,319.4 / 1,597.4 | 483.6 / 508.6 | 2,043 | 4,719,015 | 24 / 17 / 14 |
-| Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 109.8 / 127.6 | 1,369 | 2,016,057 | 12 / 6 / 6 |
-| Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 5.2 / 8.0 | 443 | 4 | 1 / 6 / 3 |
-| Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 6.3 / 10.5 | 331 | 25 | 3 / 9 / 10 |
+| Q1, one artwork | 3.1 / 5.2 | 0.4 / 0.5 | 3.4 / 9.9 | 435 | 65 | 55 / 2 / 25 |
+| Q2, same donor | 3.5 / 5.0 | 5.6 / 7.7 | 8.3 / 12.2 | 610 | 9,003 | 18 / 13 / 7 |
+| Q3, declarative | 1,912.9 / 2,296.2 | 115.3 / 132.3 | 20.3 / 27.4 | 821 | 109,220 | 36 / 29 / 15 |
+| Q3, hand-planned | 19.4 / 21.3 | 37.8 / 48.5 (end to end) | (same pattern) | | | 45 / 20 / 15 |
+| Q3, depth k = 1..3 | 239.0 / 401.6 | not written | 89.5 / 142.6 | 2,032 | 1,000,945 | 62 / – / 24 |
+| Q4, per period | 273.5 / 307.3 | 1,356.8 / 1,637.0 | 439.4 / 497.2 | 2,383 | 4,719,015 | 24 / 17 / 14 |
+| Q5, provenance | 163.3 / 183.2 | 294.1 / 364.8 | 122.0 / 176.5 | 1,202 | 2,016,057 | 12 / 6 / 6 |
+| Rename a party | 0.7 / 11.1 | 17.2 / 19.5 | 7.1 / 14.3 | 610 | 4 | 1 / 6 / 3 |
+| Merge, keeping the larger party | 1.1 / 1.8 | 19.2 / 24.9 | 10.2 / 24.1 | 309 | 24 | 3 / 9 / 10 |
 
 **New works at each depth** (Postgres and Neo4j agree): k = 1 2,689; k = 2 18,739; **k = 3 154,197**. Three hops from one artwork reach 175,625 works, 35 % of the collection.
 
-Counts agree across the three stores: 44 of 44 checks in `queries/RESULTS-all.md` (Q2 2,285 and 2,209; Q3 2,689 and 18,739, k = 3 154,197; Q4 91,589, 1,933, 71 and 96; Q5 0).
+Counts agree across the three stores: 46 of 46 checks in `queries/RESULTS-all.md`.
 
 **Reading the table:**
 
-- **Q3 is the graph's question, in what it takes to write.** The one Cypher pattern (15 lines, 36 ms) is 64 times faster than SQL's declarative edge view (2,309 ms). SQL's hand-planned frontier is faster still (24.8 ms), but it is 45 lines that spell out the plan the pattern leaves to Neo4j. At k = 3 the pattern wins on time too: 103 against 314 ms.
-- **Whole-collection aggregates are not.** Postgres is faster on Q4 (298 against 484 ms); Neo4j reads a property per node, 4.7 million db hits. Q5 is not a comparison: in Neo4j it checks a relationship type that doesn't exist (§6).
-- **Cold runs cost Neo4j 0.3–2.0 s on every query**, the point read included: after a restart the page cache is empty and every query is planned for the first time.
-- **The rename touches 1 node, like the 1 row in Postgres, against 2,210 documents in Mongo.** With the `:Party(name)` index it costs 4 db hits.
-- **The merge is one statement in Neo4j (6.3 ms)** and five round trips in Postgres (7.0 ms: BEGIN, three statements, COMMIT); both are atomic. Mongo's (21.1 ms) is atomic per document only.
+- **The crossover is between two and three hops.** At two hops the hand-planned SQL frontier and the Cypher pattern are level (19.4 against 20.3 ms), but the SQL is 45 lines that spell out the plan and the pattern is 15. At three hops the pattern is 2.7 times faster (89.5 against 239.0 ms). Both stores do about 9 times more work for the third hop (Postgres rows 47,103 to 435,851; Neo4j db hits 109,220 to 1,000,945); Postgres's time grows 12 times, Neo4j's 4.4 times.
+- **Declaratively, the graph wins from the first hop.** SQL's edge view takes 1,913 ms for two hops, 94 times the pattern.
+- **Whole-collection aggregates are not the graph's.** Postgres is 1.6 times faster on Q4 (274 against 439 ms). Q5 is not a comparison: in Neo4j it checks a relationship type that doesn't exist (§6).
+- **Cold runs cost Neo4j 0.3–2.4 s on every query**, the point read included, and the cold three-hop sweep (2,032 ms) is slower than Postgres's (1,794 ms). The traversal advantage is a warm one.
+- **Writes go to Postgres.** The rename is 1 node in Neo4j, as it is 1 row in Postgres, but takes 7.1 against 0.7 ms; the merge 10.2 against 1.1 ms.
 
 ## 6. Revisions
 
@@ -116,6 +116,7 @@ Counts agree across the three stores: 44 of 44 checks in `queries/RESULTS-all.md
 - **The naive single MATCH drops the artwork.** c1's naive version, every relationship type in one `MATCH`, returns 0 rows: a comma pattern is all-or-nothing, and the anchor has no place, so the artwork disappears from the result rather than being multiplied as in SQL's join chain. The SQL analogue is one `OPTIONAL MATCH` per relationship type, which gives SQL's 6 rows. Both are in `c1_one_artwork.cypher`.
 - **Provenance is undesigned.** The model has no provenance relationship; it is phase 2. `OWNED_BY` in `c5_provenance.cypher` is a placeholder for it, a type that doesn't exist in the database, so c5 returns 0 rows, matching Q5, and Neo4j warns that the type is unknown.
 - **Fairness fix: an index on `:Party(name)`.** Postgres finds a party by name through its `UNIQUE (name, party_kind)` index; the brief's Neo4j indexes had none on the name, so c6 scanned all 17,932 `:Party` nodes (33,724 db hits) to find one. With the index the rename costs 4 db hits. It is an index, not a uniqueness constraint.
+- **Equal memory budget.** Every store now runs in a 3 GiB container with a 1 GiB database cache: Neo4j's page cache went from 512 MiB, smaller than its 540 MiB store, to 1 GiB, and its heap is fixed at 1 GiB initial and max. Postgres also uses the OS page cache inside its limit, a difference the budget bounds but doesn't remove.
 - **Timing split from profiling.** The first protocol run timed each store with its own instrument (EXPLAIN ANALYZE, explain, PROFILE). Times now come from uninstrumented runs in one client harness, and work from a separate profiling run.
 
 **Superseded: instrumented protocol (commit 40feea3).** The first run of the shared protocol timed each store with its own server-side instrument (EXPLAIN ANALYZE, explain executionTimeMillis, PROFILE), so timing and profiling were the same run and the instruments differed by store. Replaced by the uninstrumented client-side timing in §5:
@@ -131,6 +132,20 @@ Counts agree across the three stores: 44 of 44 checks in `queries/RESULTS-all.md
 | Q5, provenance | 184.1 / 221.6 | 415.0 / 639.6 | 92.0 / 105.5 | 888 | 2,016,057 | 12 / 6 / 6 |
 | Rename a party | 0.1 / 0.2 | 16.4 / 19.9 (client wall) | 5.0 / 9.1 | 475 | 33,724 | 1 / 6 / 3 |
 | Merge, keeping the larger party | 1.6 / 1.8 | 17.7 / 21.4 (client wall) | 9.0 / 13.6 | 364 | 67,465 | 3 / 9 / 10 |
+
+**Superseded: uniform harness, unequal memory (commit 790f6b0's run).** Timed as in §5, but with each store's default cache (Postgres `shared_buffers` 128 MB, Mongo 3.4 GiB, Neo4j 512 MiB, no container limits), without the Q4 indexes in Postgres, and with m3b timed as round trips only. Replaced by the equal memory budget in §5:
+
+| Question | Postgres ms | Mongo ms | Neo4j ms | Neo4j cold ms | Neo4j db hits | Lines (SQL / JS / Cypher) |
+|---|---|---|---|---|---|---|
+| Q1, one artwork | 1.2 / 1.5 | 0.2 / 2.1 | 4.2 / 10.9 | 470 | 65 | 55 / 2 / 25 |
+| Q2, same donor | 3.4 / 3.5 | 10.3 / 11.5 | 8.0 / 16.0 | 643 | 9,003 | 18 / 13 / 7 |
+| Q3, declarative | 2,308.5 / 2,506.3 | 146.4 / 220.0 | 36.0 / 44.4 | 973 | 109,220 | 36 / 29 / 15 |
+| Q3, hand-planned | 24.8 / 32.6 | 48.1 / 67.8 | (same pattern) | | | 45 / 20 / 15 |
+| Q3, depth k = 1..3 | 313.9 / 412.6 | not written | 103.4 / 132.5 | 1,477 | 1,000,945 | 62 / – / 24 |
+| Q4, per period | 297.6 / 384.7 | 1,319.4 / 1,597.4 | 483.6 / 508.6 | 2,043 | 4,719,015 | 24 / 17 / 14 |
+| Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 109.8 / 127.6 | 1,369 | 2,016,057 | 12 / 6 / 6 |
+| Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 5.2 / 8.0 | 443 | 4 | 1 / 6 / 3 |
+| Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 6.3 / 10.5 | 331 | 25 | 3 / 9 / 10 |
 
 ## 7. Sources, by move
 

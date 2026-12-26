@@ -6,6 +6,11 @@
 services:
   postgres:
     image: postgres:19.0
+    # One memory budget for every store: a 3 GiB container limit and a 1 GiB
+    # database cache. Postgres also reads through the OS page cache, inside the
+    # same container limit (queries/RESULTS-all.md, "Machine and memory").
+    command: ["postgres", "-c", "shared_buffers=1GB"]
+    mem_limit: 3g
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
@@ -21,6 +26,8 @@ services:
 
   mongo:
     image: mongo:9.0.9
+    command: ["mongod", "--wiredTigerCacheSizeGB", "1"]   # same budget as Postgres
+    mem_limit: 3g
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?set in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set in .env}
@@ -37,8 +44,10 @@ services:
     image: neo4j:2026.11.0-community
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set in .env}
-      NEO4J_server_memory_heap_max__size: 1G
-      NEO4J_server_memory_pagecache_size: 512M
+      NEO4J_server_memory_heap_initial__size: 1g
+      NEO4J_server_memory_heap_max__size: 1g
+      NEO4J_server_memory_pagecache_size: 1g   # same budget as Postgres and Mongo
+    mem_limit: 3g
     ports:
       - "127.0.0.1:7474:7474" # browser UI
       - "127.0.0.1:7687:7687" # Bolt, used by the browser UI

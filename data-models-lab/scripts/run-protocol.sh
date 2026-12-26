@@ -31,6 +31,7 @@ mkdir -p logs/protocol/mongo
   done
   echo "postgres_shared_buffers=$(docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -XAtc "SHOW shared_buffers"')"
   echo "mongo_wiredtiger_cache_bytes=$(docker compose exec -T mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --eval "db.serverStatus().wiredTiger.cache[\"maximum bytes configured\"]"')"
+  echo "neo4j_heap_initial=$(docker compose exec -T neo4j printenv NEO4J_server_memory_heap_initial__size)"
   echo "neo4j_heap_max=$(docker compose exec -T neo4j printenv NEO4J_server_memory_heap_max__size)"
   echo "neo4j_pagecache=$(docker compose exec -T neo4j printenv NEO4J_server_memory_pagecache_size)"
 } > logs/protocol/environment.txt

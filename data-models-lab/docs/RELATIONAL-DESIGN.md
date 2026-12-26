@@ -206,23 +206,25 @@ These are the hooks for the next phases:
 
 ## 5. Measured results
 
-Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`).
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`).
 
 | Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
 |---|---|---|---|---|
-| Q1, one artwork | 1.2 / 1.5 | 11.9 | 13 | 55 |
-| Q2, same donor | 3.4 / 3.5 | 21.1 | 4,503 | 18 |
-| Q3, declarative edge view | 2,308.5 / 2,506.3 | 2,251.1 | 1,615,978 | 36 |
-| Q3, hand-planned frontier | 24.8 / 32.6 | 166.2 | 47,103 | 45 |
-| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 313.9 / 412.6 | 1,042.6 | 435,851 | 62 |
-| Q4, per period (4 statements) | 297.6 / 384.7 | 495.4 | 2,016,052 | 24 |
-| Q5, provenance (0 Met works have any) | 142.3 / 183.4 | 256.8 | 504,014 | 12 |
+| Q1, one artwork | 3.1 / 5.2 | 47.2 | 13 | 55 |
+| Q2, same donor | 3.5 / 5.0 | 45.0 | 4,503 | 18 |
+| Q3, declarative edge view | 1,912.9 / 2,296.2 | 2,049.3 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 19.4 / 21.3 | 155.4 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 239.0 / 401.6 | 1,794.2 | 435,851 | 62 |
+| Q4, per period (4 statements) | 273.5 / 307.3 | 440.4 | 1,603,627 | 24 |
+| Q5, provenance (0 Met works have any) | 163.3 / 183.2 | 352.1 | 504,014 | 12 |
 
 | Write | Rows changed | Warm median / p95 ms |
 |---|---|---|
-| Rename a party | 1 | 1.2 / 4.2 |
-| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT: five round trips) | 3 | 7.0 / 10.7 |
-| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 16.0 / 27.5 |
+| Rename a party | 1 | 0.7 / 11.1 |
+| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT) | 3 | 1.1 / 1.8 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 12.1 / 18.7 |
+
+**Migration 003's indexes changed one plan.** Q4b (top 30 periods) now reads 91,589 rows through `artwork_period_idx` instead of scanning 504,014; Q4's total work falls from 2,016,052 rows to 1,603,627. Q4d (per century) still scans: the planner doesn't use `artwork_begin_year_idx` for a grouping over every dated work.
 
 ## 6. Revisions
 
@@ -234,8 +236,10 @@ Protocol (the same for all three stores): restart the database container, then 1
 - **Classification** moves to `artwork_term`, which fixes a 1NF violation in `001`.
 - **Dates:** trim first, take the leading year, treat `9999` as a sentinel meaning NULL. Rows that violate a constraint get NULL years and are counted. The constraints themselves are never dropped.
 
+**Migration 003 (fairness indexes).** `artwork(period)` and `artwork(begin_year)`, the indexes Mongo and Neo4j already had for Q4 (`docs/findings/cross-model-consistency.md`). The planner uses the first for Q4b and not the second.
+
 **Backlog** (`docs/findings/backlog.md`, not yet migrated):
-- `title` is multi-valued: an original-language title and an English one, joined by `|` in the source. This is the planned migration 003.
+- `title` is multi-valued: an original-language title and an English one, joined by `|` in the source. This is the planned migration 004 (003 is the fairness indexes).
 - `period` should become a table with year intervals and a certainty field.
 - The CSV header itself is inconsistent (`AccessionYear`).
 
@@ -275,6 +279,24 @@ The largest change is Q3's declarative edge view, 1,914 ms then against 2,829 ms
 | Rename a party | 1 | 0.1 / 0.2 |
 | Merge, keeping the larger party's ID (3 statements, one transaction) | 3 | 1.6 / 1.8 |
 | Merge, keeping the smaller party's ID (rolled back) | 2,211 | 11.2 (median of the two statements' sums) |
+
+**Superseded: uniform harness, unequal memory (commit 790f6b0's run).** Timed as in §5, but with each store's default cache (Postgres `shared_buffers` 128 MB, Mongo 3.4 GiB, Neo4j 512 MiB, no container limits), without the Q4 indexes in Postgres, and with m3b timed as round trips only. Replaced by the equal memory budget in §5:
+
+| Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
+|---|---|---|---|---|
+| Q1, one artwork | 1.2 / 1.5 | 11.9 | 13 | 55 |
+| Q2, same donor | 3.4 / 3.5 | 21.1 | 4,503 | 18 |
+| Q3, declarative edge view | 2,308.5 / 2,506.3 | 2,251.1 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 24.8 / 32.6 | 166.2 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 313.9 / 412.6 | 1,042.6 | 435,851 | 62 |
+| Q4, per period (4 statements) | 297.6 / 384.7 | 495.4 | 2,016,052 | 24 |
+| Q5, provenance (0 Met works have any) | 142.3 / 183.4 | 256.8 | 504,014 | 12 |
+
+| Write | Rows changed | Warm median / p95 ms |
+|---|---|---|
+| Rename a party | 1 | 1.2 / 4.2 |
+| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT: five round trips) | 3 | 7.0 / 10.7 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 16.0 / 27.5 |
 
 ## 7. Sources, by move
 

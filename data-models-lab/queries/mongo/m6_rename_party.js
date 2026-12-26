@@ -10,6 +10,10 @@
 //       survives and is renamed "Louisine W. Havemeyer"; the smaller party
 //       is removed. In Mongo the survivor's new name is copied into every
 //       artwork that cites either party.
+//   (b') The other direction, timed as Postgres times it: the smaller
+//       party's key survives, so all 2,210 artworks citing the larger one
+//       are rewritten. Reverted by hand: a standalone server has no
+//       transaction to roll back.
 //
 //   Why the merge exists: renaming straight to "Louisine W. Havemeyer" is
 //   refused by Postgres (UNIQUE (name, party_kind): that person already
@@ -112,6 +116,16 @@ function merge() {
 }
 // --- end query (b) ---
 
+// --- query (b') ---
+function mergeKeepSmall() {
+  const d = db.parties.deleteOne({ _id: big._id });
+  const a = db.artworks.updateMany({ "acquisition.party_key": big._id },
+    { $set: { "acquisition.$[x].party_key": small._id, "acquisition.$[x].party": SMALL } },
+    { arrayFilters: [{ "x.party_key": big._id }] });
+  return { parties_removed: d.deletedCount, artworks: counts(a) };
+}
+// --- end query (b') ---
+
 for (const run of PASSES) {
   const exA = explainUpdate({ "acquisition.party_key": big._id },
     { $set: { "acquisition.$[x].party": RENAMED } }, [{ "x.party_key": big._id }]);
@@ -139,6 +153,27 @@ for (const run of PASSES) {
                                          { arrayFilters: [{ "x.party_key": big._id }] }));
   });
   report("m6b revert", run, {}, msV, { artworks: rv });
+
+  const exB2 = explainUpdate({ "acquisition.party_key": big._id },
+    { $set: { "acquisition.$[x].party_key": small._id, "acquisition.$[x].party": SMALL } }, [{ "x.party_key": big._id }]);
+  const [rm2, msM2] = timed(() => mergeKeepSmall());
+  report("m6b' merge, keeping the smaller", run, exB2, msM2, { ...rm2, nWouldModify: wouldModify(exB2) });
+  const revertSmall = () => [op("parties", "insert_one", [big]),
+    op("artworks", "update_many", [{ "acquisition.party_key": small._id },
+       { $set: { "acquisition.$[x].party_key": big._id, "acquisition.$[x].party": OLD } }],
+       { array_filters: [{ "x.party_key": small._id }] }),
+    ...moved.map(m => op("artworks", "update_one", [{ _id: m._id },
+       { $set: { "acquisition.$[x].party_key": small._id, "acquisition.$[x].party": SMALL } }],
+       { array_filters: [{ "x.seq": m.seq }] }))];
+  const [, msV2] = timed(() => {   // the same operations the protocol replays
+    for (const o of revertSmall()) {
+      const [q, u] = o.args;
+      if (o.op === "insert_one") db.parties.insertOne(q);
+      else if (o.op === "update_many") db.artworks.updateMany(q, u, { arrayFilters: o.kw.array_filters });
+      else db.artworks.updateOne(q, u, { arrayFilters: o.kw.array_filters });
+    }
+  });
+  report("m6b' revert", run, {}, msV2, { after: state() });
   if (SPEC) {
     const renameOps = (to) => [op("parties", "update_one", [{ _id: big._id }, { $set: { name: to } }]),
       op("artworks", "update_many", [{ "acquisition.party_key": big._id }, { $set: { "acquisition.$[x].party": to } }],
@@ -156,6 +191,11 @@ for (const run of PASSES) {
                            { array_filters: [{ "x.seq": m.seq }] })),
       op("artworks", "update_many", [{ "acquisition.party_key": big._id }, { $set: { "acquisition.$[x].party": OLD } }],
          { array_filters: [{ "x.party_key": big._id }] })]);
+    spec("m6b' merge, keeping the smaller", [op("parties", "delete_one", [{ _id: big._id }]),
+      op("artworks", "update_many", [{ "acquisition.party_key": big._id },
+         { $set: { "acquisition.$[x].party_key": small._id, "acquisition.$[x].party": SMALL } }],
+         { array_filters: [{ "x.party_key": big._id }] })]);
+    spec("m6b' revert", revertSmall());
     quit(0);
   }
 }

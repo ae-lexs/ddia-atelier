@@ -16,7 +16,9 @@ plain find / aggregate / update, Neo4j the plain Cypher (no PROFILE). The
 connection is opened before the clock starts.
   Postgres: a new connection per run (q6_rename_party.sql uses temporary tables).
   Mongo:    the operations the .js file printed in LAB_SPEC mode
-            (logs/protocol/mongo/<file>.spec), replayed with pymongo.
+            (logs/protocol/mongo/<file>.spec), replayed with pymongo. m3b runs
+            twice: its three finds with the keys precomputed, and end to end,
+            the finds plus the client work that derives the next keys.
   Neo4j:    one session per run; each statement in its own auto-commit transaction.
 
 The profiling run comes after the timing runs and measures work only:
@@ -124,17 +126,42 @@ def examined(ex):
     return docs, keys
 
 
+def m3b_end_to_end(db, ops):
+    """m3b as the application runs it, mirroring (b) in m3_two_hops.js: find the
+    anchor, derive its edges, find the works sharing them, derive theirs, find again."""
+    anchor_q, edge_proj = ops[0]["args"]
+
+    def by_edges(docs):
+        c, p = set(), set()
+        for d in docs:
+            c.update(x["key"] for x in d["constituents"] if not x.get("is_anonymous"))
+            p.update(x["party_key"] for x in d["acquisition"] if x["party_kind"] in ("person", "collection"))
+        return {"$or": [{"constituents.key": {"$in": list(c)}}, {"acquisition.party_key": {"$in": list(p)}}]}
+
+    anchor = db.artworks.find_one(anchor_q, edge_proj)
+    hop1 = list(db.artworks.find(by_edges([anchor]), edge_proj))
+    hop1ids = {d["_id"] for d in hop1}
+    hop2 = list(db.artworks.find(by_edges(hop1), {"_id": 1}))
+    return {"hop1_works": len(hop1ids - {anchor["_id"]}), "hop2_new_works": sum(d["_id"] not in hop1ids for d in hop2)}
+
+
 def mongo(path):
     from bson import json_util
     from pymongo import MongoClient
     spec = pathlib.Path("logs/protocol/mongo") / (pathlib.Path(path).name + ".spec")
     units = [dict(json_util.loads(l[5:]), ms=[]) for l in spec.read_text().splitlines() if l.startswith("SPEC ")]
+    for u in list(units):   # m3b twice: its round trips with the keys known, and end to end
+        if u["step"].startswith("m3b"):
+            u["step"] = "m3b round trips only (3 queries, keys precomputed)"
+            units.append({"step": "m3b end to end (3 queries + client work)", "ops": u["ops"], "proc": m3b_end_to_end, "ms": []})
     client = MongoClient(os.environ["MONGO_URI"])
     client.admin.command("ping")
     db = client.museum
     for k in range(RUNS):
         for u in units:
             def run():
+                if "proc" in u:
+                    return [u["proc"](db, u["ops"])]
                 outs = []
                 for o in u["ops"]:
                     r = getattr(db[o["coll"]], o["op"])(*o["args"], **o["kw"])
@@ -144,7 +171,9 @@ def mongo(path):
             u["ms"].append(ms)
             if k == 0:
                 last = outs[-1]
-                if u["step"].startswith("m3b"):   # the client-side answer from the three finds
+                if "proc" in u:
+                    u["result"] = [last]
+                elif u["step"].startswith("m3b"):   # the client-side answer from the three finds
                     hop1 = {d["_id"] for d in outs[1]}
                     u["result"] = [{"hop1_works": len(hop1 - {outs[0]["_id"]}),
                                     "hop2_new_works": len({d["_id"] for d in outs[2]} - hop1)}]
