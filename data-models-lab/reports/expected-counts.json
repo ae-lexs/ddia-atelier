@@ -1,0 +1,25 @@
+{
+  "_about": "Expected result counts for tools/lab/results_all.py, per source. A check's expected value is the sum of its key over every source listed. Keys in not_additive are counts that don't add across sources (distinct values, one anchor's rows); with two or more sources defining one, results_all.py stops and asks for the expected total.",
+  "not_additive": ["q1_naive_rows", "q1_document", "q1_jsonb_document", "q4_distinct_periods", "q4_edo_spellings", "q4_centuries",
+                   "q6_docs_with_old_name", "q6_docs_with_new_name", "q6_mrs_havemeyer_rows", "q6_louisine_rows"],
+  "sources": {
+    "met": {
+      "q1_naive_rows": 6,
+      "q1_document": 1,
+      "q1_jsonb_document": 1,
+      "q2_h_o_havemeyer_collection": 2285,
+      "q2_mrs_h_o_havemeyer": 2209,
+      "q3_hop1": 2689,
+      "q3_hop2": 18739,
+      "q4_with_period": 91589,
+      "q4_distinct_periods": 1933,
+      "q4_edo_spellings": 71,
+      "q4_centuries": 96,
+      "q5_works_with_provenance": 0,
+      "q6_docs_with_old_name": 2210,
+      "q6_docs_with_new_name": 0,
+      "q6_mrs_havemeyer_rows": 2210,
+      "q6_louisine_rows": 1
+    }
+  }
+}

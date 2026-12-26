@@ -15,7 +15,7 @@
 | `ingest/profile.py` | Reads the raw files (no database needed) and writes `reports/PROFILE.md` |
 | `tools/lab/migrate.py` | Applies `postgres/migrations/*.sql` in order, each once (`public.schema_migrations`) |
 | `tools/lab/met_constituent_id_spike.py` | The Constituent ID spike: 320 objects from the Met API, cached in `data/raw/met-api-spike.json` |
-| `ingest/met_to_core.py`, `ingest/ingest_report.py` | `raw.met_objects` → `core.*` (truncate and reload), and `reports/INGEST-met.md` |
+| `ingest/met_to_core.py`, `ingest/scoped.py`, `ingest/ingest_report.py` | `raw.met_objects` → `core.*` (replaces the Met's rows only; shared constituents, parties, places and terms are deleted only when no other source references them), and `reports/INGEST-met.md` |
 | `projection/core_to_mongo.py` | `core.*` → MongoDB `artworks`, `constituents`, `parties` (drop and reload), and the indexes (`make project-mongo`) |
 | `projection/core_to_neo4j.py`, `projection/core_to_neo4j.sh` | `core.*` → CSV → `neo4j-admin database import`, then the constraints, indexes and count checks (`make project-neo4j`) |
 | `queries/` | The experiment's questions, written by hand, one folder per store; [`queries/README.md`](queries/README.md) maps each question to its three files. `RESULTS-all.md` is generated; `RESULTS-postgres.md` and `RESULTS-mongo.md` are archived session 3 reports |
@@ -164,6 +164,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: The ingest is scoped by source (`ingest/scoped.py`): `make ingest-met` replaces only the Met's rows. Expected counts move to `reports/expected-counts.json`, per source.
 - **2026-12-25**: `core.artwork_doc`'s check compares with `core.*`, not Mongo (`make check-artwork_doc-vs-mongo` keeps the Mongo comparison).
 - **2026-12-25**: One naming scheme (`docs/findings/lab-structure-audit.md`): `ingest/` (source → core), `projection/` (core → each projection), `reports/`, queries in `queries/postgres|mongo|neo4j/` with one stem per question, one `make query`, `make ingest` and `make project` umbrellas; findings renamed `<scope>-<topic>.md` and indexed.
 - **2026-12-25**: Rerun with `core.artwork_doc` present; table refreshed, q1c and q6c added; ADR-001's final decision (Neo4j conditional).

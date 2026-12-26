@@ -18,11 +18,34 @@ def pct(a, b):
     return f"{100 * a / b:.2f}%" if b else "n/a"
 
 
+LINKED = ["artwork_constituent", "artwork_place", "artwork_term", "artwork_acquisition", "provenance_event"]
+
+
+def scope_to_met(conn):
+    """Temporary views named like core's tables, holding the Met's rows and the shared entities they use."""
+    v = lambda name, sql: conn.execute(f"CREATE OR REPLACE TEMP VIEW {name} AS {sql}")  # noqa: E731
+    v("source", "SELECT * FROM core.source WHERE source_id = 'met'")
+    v("artwork", "SELECT * FROM core.artwork WHERE source_id = 'met'")
+    for t in LINKED:
+        v(t, f"SELECT x.* FROM core.{t} x WHERE x.artwork_id IN (SELECT artwork_id FROM pg_temp.artwork)")
+    v("constituent_source_id", "SELECT * FROM core.constituent_source_id WHERE source_id = 'met'")
+    v("constituent", "SELECT * FROM core.constituent WHERE constituent_id IN (SELECT constituent_id FROM pg_temp.artwork_constituent)")
+    v("term", "SELECT * FROM core.term WHERE term_id IN (SELECT term_id FROM pg_temp.artwork_term)")
+    v("party", "SELECT * FROM core.party WHERE party_id IN (SELECT party_id FROM pg_temp.artwork_acquisition "
+               "UNION SELECT party_id FROM pg_temp.provenance_event)")
+    v("place", """SELECT * FROM core.place WHERE place_id IN (
+                    WITH RECURSIVE used AS (SELECT place_id FROM pg_temp.artwork_place
+                                            UNION SELECT p.parent_place_id FROM core.place p JOIN used u USING (place_id)
+                                            WHERE p.parent_place_id IS NOT NULL)
+                    SELECT place_id FROM used)""")
+
+
 def write(conn, out_path, st, credit_unparsed, unmatched_segments, times):
     out = []
     w = out.append
-    q = lambda sql: conn.execute(sql).fetchall()  # noqa: E731  (no parameters: a literal % stays literal)
-    one = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
+    scope_to_met(conn)   # every core.* below reads the Met's rows only (pg_temp views)
+    q = lambda sql: conn.execute(sql.replace("core.", "pg_temp.")).fetchall()  # noqa: E731  (no parameters: a literal % stays literal)
+    one = lambda sql: conn.execute(sql.replace("core.", "pg_temp.")).fetchone()[0]  # noqa: E731
 
     def table(headers, rows):
         w("| " + " | ".join(headers) + " |")
@@ -225,7 +248,8 @@ def write(conn, out_path, st, credit_unparsed, unmatched_segments, times):
     w("## 8. Wall time")
     w("")
     table(["Phase", "Seconds"], [["Read `raw.met_objects` and transform", f"{times['read_transform_s']:.1f}"],
-                                 ["Load `core.*` (COPY, one transaction per batch)", f"{times['load_s']:.1f}"],
+                                 ["Delete the source's rows and orphaned shared entities (one transaction)", f"{times['scoped_delete_s']:.1f}"],
+                                 ["Load `core.*` (COPY, one transaction per batch), then VACUUM ANALYZE", f"{times['load_s']:.1f}"],
                                  ["Total", f"{times['total_s']:.1f}"]])
     w("## References")
     w("")

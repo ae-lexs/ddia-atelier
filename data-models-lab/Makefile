@@ -83,7 +83,7 @@ ingest: ingest-met ## Load every source into core.* (today: the Met)
 ingest-met-raw: .env ## Land MetObjects.csv in raw.met_objects (all text) and check the row count
 	$(TOOLS) python -I ingest/met_to_raw.py
 
-ingest-met: .env ## Load raw.met_objects into core.* and write reports/INGEST-met.md (lands the raw table first if it is missing)
+ingest-met: .env ## Replace the Met's rows in core.* from raw.met_objects (other sources untouched); write reports/INGEST-met.md (lands the raw table first if it is missing)
 	$(TOOLS) python -I ingest/met_to_core.py
 
 spike-met: .env ## Re-run the Met constituent ID spike (cached API answers; fetches only failed ones)

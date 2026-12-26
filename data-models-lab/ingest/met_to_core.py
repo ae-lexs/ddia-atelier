@@ -1,6 +1,9 @@
 """Ingest: raw.met_objects -> core.* (the Met only), then write reports/INGEST-met.md.
 
-Rerunnable: core is emptied and reloaded (only Met data exists in core so far).
+Rerunnable and scoped by source: only the Met's rows are deleted and reloaded
+(ingest/scoped.py). Shared entities (constituents, parties, places, terms) are
+deleted only when no other source references them, and inserted with ON CONFLICT
+DO NOTHING, so an entity another source already holds keeps its row.
 Every value is trimmed first, then an empty value becomes NULL (decision D).
 Rows or elements the schema cannot take are skipped and counted, never
 repaired. All rule numbers (#1..#14) refer to reports/INGEST-met.md "Profile vs schema".
@@ -21,6 +24,7 @@ import psycopg
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import met_to_raw  # noqa: E402
+import scoped  # noqa: E402
 
 OUT = pathlib.Path("reports/INGEST-met.md")
 PARSER = "v0-regex"
@@ -299,12 +303,6 @@ def resolve_constituents(cons, st):
     return out
 
 
-def copy(cur, table, cols, rows):
-    with cur.copy(f"COPY core.{table} ({', '.join(cols)}) FROM STDIN") as cp:
-        for r in rows:
-            cp.write_row(r)
-
-
 def main():
     t0 = time.monotonic()
     st = Stats()
@@ -312,9 +310,6 @@ def main():
         if not conn.execute("SELECT to_regclass('raw.met_objects')").fetchone()[0]:
             print("raw.met_objects missing: loading it first")
             met_to_raw.load()
-        others = conn.execute("SELECT count(*) FROM core.artwork WHERE source_id <> 'met'").fetchone()[0]
-        if others:
-            sys.exit("core holds non-Met artworks: the truncate-and-reload below would remove them")
         with conn.cursor(name="raw") as cur:
             cur.itersize = 20000
             cur.execute(f"SELECT {', '.join(COLS)} FROM raw.met_objects ORDER BY load_row")
@@ -325,34 +320,38 @@ def main():
     st.n["#11 labels with more than one AAT URI (most frequent kept)"] = sum(1 for v in terms.values() if len(v["aat"]) > 1)
     st.n["#12 labels used both as tag and classification"] = sum(1 for v in terms.values() if len(v["kinds"]) > 1)
 
+    with psycopg.connect() as conn:
+        deleted = scoped.delete_source(conn, "met")
+    t_delete = time.monotonic()
+    copy, shared = scoped.copy, scoped.copy_shared
     with psycopg.connect() as conn, conn.cursor() as cur:  # one transaction per batch
-        cur.execute("TRUNCATE core.provenance_event, core.artwork_acquisition, core.party, core.artwork_term, core.term, "
-                    "core.artwork_place, core.place, core.artwork_constituent, core.constituent_source_id, core.constituent, core.artwork")
         cur.execute("INSERT INTO core.source VALUES ('met', 'The Metropolitan Museum of Art', 'CC0') "
                     "ON CONFLICT (source_id) DO UPDATE SET name = EXCLUDED.name, license = EXCLUDED.license")
         copy(cur, "artwork", ["artwork_id", "source_id", "source_object_id", "accession_number", "title", "object_name", "classification",
                               "department", "medium_display", "dimensions_display", "date_display", "begin_year", "end_year", "culture",
                               "period", "dynasty", "reign", "credit_line", "accession_year", "is_public_domain", "source_constituent_ids_raw"], art)
     with psycopg.connect() as conn, conn.cursor() as cur:
-        copy(cur, "constituent", ["constituent_id", "display_name", "alpha_sort", "nationality", "birth_year", "death_year", "bio_display",
+        shared(cur, "constituent", ["constituent_id", "display_name", "alpha_sort", "nationality", "birth_year", "death_year", "bio_display",
                                   "gender", "ulan_uri", "wikidata_uri", "identity_basis", "is_anonymous"], constituents)
         copy(cur, "artwork_constituent", ["artwork_id", "constituent_id", "role", "attribution_qualifier", "role_suffix", "display_order"],
              (k + v for k, v in ac.items()))
     with psycopg.connect() as conn, conn.cursor() as cur:
-        copy(cur, "place", ["place_id", "name", "place_type", "parent_place_id"], ((k, *v) for k, v in places.items()))
+        shared(cur, "place", ["place_id", "name", "place_type", "parent_place_id"], ((k, *v) for k, v in places.items()))
         copy(cur, "artwork_place", ["artwork_id", "place_id", "relation"], ap.keys())
     with psycopg.connect() as conn, conn.cursor() as cur:
-        copy(cur, "term", ["term_id", "label", "aat_uri", "wikidata_uri"], term_rows)
+        shared(cur, "term", ["term_id", "label", "aat_uri", "wikidata_uri"], term_rows)
         copy(cur, "artwork_term", ["artwork_id", "term_id", "term_kind"], at.keys())
     with psycopg.connect() as conn, conn.cursor() as cur:
-        copy(cur, "party", ["party_id", "name", "party_kind"], ((k, *v) for k, v in parties.items()))
+        shared(cur, "party", ["party_id", "name", "party_kind"], ((k, *v) for k, v in parties.items()))
         copy(cur, "artwork_acquisition", ["artwork_id", "seq", "party_id", "mode", "year", "parser_version"], acq)
+    scoped.vacuum()
     t_load = time.monotonic()
+    print("deleted before reload: " + ", ".join(f"{t} {n}" for t, n in deleted.items()))
 
     with psycopg.connect() as conn:
         import ingest_report
         ingest_report.write(conn, OUT, st, credit_unparsed, unmatched_segments,
-                     {"read_transform_s": t_read - t0, "load_s": t_load - t_read, "total_s": t_load - t0})
+                     {"read_transform_s": t_read - t0, "scoped_delete_s": t_delete - t_read, "load_s": t_load - t_delete, "total_s": t_load - t0})
     print(f"ingest done in {t_load - t0:.1f} s; wrote {OUT}")
 
 

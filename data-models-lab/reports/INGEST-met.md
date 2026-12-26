@@ -601,9 +601,10 @@ The 14 findings of the step-3 check, the decision taken, and how many rows or el
 
 | Phase | Seconds |
 |---|---|
-| Read `raw.met_objects` and transform | 29.0 |
-| Load `core.*` (COPY, one transaction per batch) | 25.6 |
-| Total | 54.6 |
+| Read `raw.met_objects` and transform | 28.0 |
+| Delete the source's rows and orphaned shared entities (one transaction) | 26.0 |
+| Load `core.*` (COPY, one transaction per batch), then VACUUM ANALYZE | 32.1 |
+| Total | 86.2 |
 
 ## References
 
