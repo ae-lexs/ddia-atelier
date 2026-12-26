@@ -29,6 +29,17 @@ Brief 05b ([`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions
 | Mongo | [`core_to_mongo.py`](../projection/core_to_mongo.py) reads both columns. It no longer splits; `english` is the display when an original exists | projection +5/−8; check +1/−1 | Code only | Code only | **Store:** nothing changes, and the collection takes any shape. **Code:** the same document shape as before. `title.display` changes value for 9,579 documents | The `a.title` column in the projection's query |
 | Neo4j | [`core_to_neo4j.py`](../projection/core_to_neo4j.py): the export reads `title_display` and `title_original`, which were already its property names | projection +1/−2 | Code only | Code only | **Store:** nothing; properties are schemaless. **Code:** the property names | The `title` column in the export query |
 
+## Change 2 · D2, migration 006: identity across sources
+
+`identity_basis` gains `name_dates` and `source_key`. `core.constituent_source_id`, unused since 001, becomes the crosswalk: one row per source agent, with `match_basis`. The merge itself runs in the Chicago ingest (change 5).
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| Postgres core | [`006_identity_crosswalk.sql`](../postgres/migrations/006_identity_crosswalk.sql): drop and re-add the CHECK (which revalidates 63,076 constituents), add `match_basis` with its own CHECK, add an index. [`scoped.py`](../ingest/scoped.py): a constituent is an orphan only if no crosswalk row references it either | migration +23; ingest +3/−1 | 0.039 s | `pg_doc`: 11 reads, slowest 4.3 ms; `pg_core`: 11 reads, slowest 19.2 ms. 0 over 1 s, 0 failed, 0 empty | **Store:** the closed list of bases, on both tables; one crosswalk row per (source, source id) through the primary key; the crosswalk's foreign key. **Code:** the merge rule (name, birth and death equal, a single candidate), and that a merged agent keeps the existing basis | None. One latent bug was found and fixed before it could fire: without the crosswalk clause, a Met reload would have deleted every Chicago constituent no artwork uses. It is tested in change 5 |
+| `artwork_doc` | Nothing | 0 | — | — | **Store:** nothing. **Code:** `constituents[].identity_basis` takes the new values as they come | None |
+| Mongo | Nothing. The crosswalk isn't projected; no question reads it | 0 | — | — | As `artwork_doc` | None |
+| Neo4j | Nothing. `Constituent.identity_basis` is a free property; the crosswalk isn't projected | 0 | — | — | **Store:** nothing. **Code:** the values | None |
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., ch. 2 (schema-on-read against schema-on-write) and ch. 5 (encoding and evolution).
@@ -38,4 +49,5 @@ Brief 05b ([`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions
 
 ## Changelog
 
+- **2026-12-26**: Change 2 (D2, migration 006).
 - **2026-12-26**: Change 1 (D5, migration 004).

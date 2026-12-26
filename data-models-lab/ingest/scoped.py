@@ -3,7 +3,8 @@
 delete_source() removes one source's artworks and their link rows, then the
 shared entities (constituents, parties, places, terms) that nothing references
 any more, in dependency order, in one transaction. A shared entity still used
-by another source's artwork, or by a party (party.constituent_id), stays.
+by another source's artwork, by a party (party.constituent_id) or by another
+source's crosswalk row (constituent_source_id), stays.
 
 copy() loads per-source rows. copy_shared() loads shared entities through a
 temporary table with ON CONFLICT DO NOTHING: an entity another source already
@@ -20,7 +21,8 @@ ORPHANS = [  # (table, statement), children before parents: parties reference co
                    AND NOT EXISTS (SELECT 1 FROM core.provenance_event x WHERE x.party_id = p.party_id)"""),
     ("constituent", """DELETE FROM core.constituent c
                        WHERE NOT EXISTS (SELECT 1 FROM core.artwork_constituent x WHERE x.constituent_id = c.constituent_id)
-                         AND NOT EXISTS (SELECT 1 FROM core.party x WHERE x.constituent_id = c.constituent_id)"""),
+                         AND NOT EXISTS (SELECT 1 FROM core.party x WHERE x.constituent_id = c.constituent_id)
+                         AND NOT EXISTS (SELECT 1 FROM core.constituent_source_id x WHERE x.constituent_id = c.constituent_id)"""),
     ("term", """DELETE FROM core.term t
                 WHERE NOT EXISTS (SELECT 1 FROM core.artwork_term x WHERE x.term_id = t.term_id)"""),
     ("place", """WITH RECURSIVE used AS (    -- places linked to an artwork, and all their ancestors
