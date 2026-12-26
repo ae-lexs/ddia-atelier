@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 # The one measurement protocol, every query file in all three stores: restart
 # the database container (so its own cache is empty; the Docker VM's page cache
-# is not dropped), then 1 cold run and 10 warm runs.
-#   Postgres: queries/q*.sql and queries/mongo/m6_rename_party.sql -> logs/protocol/postgres/
-#   Mongo:    queries/mongo/m*.js (each does its own 11 passes)   -> logs/protocol/mongo/
-#   Neo4j:    queries/cypher/c*.cypher                            -> logs/protocol/neo4j/
-# Usage: scripts/run-protocol.sh [postgres] [mongo] [neo4j]   (default: all three)
+# is not dropped), then tools/lab/protocol.py: 1 cold and 10 warm timing runs,
+# then one profiling run.
+#   Postgres: queries/q*.sql and queries/mongo/m6_rename_party.sql
+#   Mongo:    queries/mongo/m*.js, replayed from what each prints with LAB_SPEC=1
+#   Neo4j:    queries/cypher/c*.cypher
+# Output in logs/protocol/<store>/. Usage: scripts/run-protocol.sh [postgres] [mongo] [neo4j]
 set -euo pipefail
 restart() {
   docker compose restart "$1" >/dev/null 2>&1
   docker compose up -d --wait "$1" >/dev/null 2>&1
+}
+# A Mongo script's operations, as Extended JSON (it runs one pass to compute them).
+mongo_spec() {
+  docker compose cp "$1" mongo:/tmp/spec.js >/dev/null 2>&1
+  docker compose exec -T -e LAB_SPEC=1 mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin museum --file /tmp/spec.js' \
+    | grep '^SPEC ' > "$2"
 }
 proto() { docker compose run --rm -T tools python -I tools/lab/protocol.py "$@"; }
 stores=("$@")
@@ -30,11 +37,13 @@ mkdir -p logs/protocol/mongo
 for store in "${stores[@]}"; do
   case $store in
     postgres) for f in queries/q*.sql queries/mongo/m6_rename_party.sql; do restart postgres; proto postgres "$f"; done ;;
-    mongo)    for f in queries/mongo/m*.js; do
-                restart mongo
-                echo "$f: 11 passes -> logs/protocol/mongo/$(basename "$f").txt"
-                make --no-print-directory mongo-query FILE="$f" >"logs/protocol/mongo/$(basename "$f").txt" 2>&1
-              done ;;
+    mongo)    for f in queries/mongo/m*.js; do mongo_spec "$f" "logs/protocol/mongo/$(basename "$f").spec"; done
+              for f in queries/mongo/m*.js; do restart mongo; proto mongo "$f"; done
+              # m6 writes and reverts 22 times: its operations, recomputed from the data, must not change
+              mongo_spec queries/mongo/m6_rename_party.js logs/protocol/mongo/m6_after.spec
+              cmp -s logs/protocol/mongo/m6_rename_party.js.spec logs/protocol/mongo/m6_after.spec \
+                && echo "m6: parties and artworks back in their starting state" \
+                || { echo "m6: state changed by the runs" >&2; exit 1; } ;;
     neo4j)    for f in queries/cypher/c*.cypher; do restart neo4j; proto neo4j "$f"; done ;;
     *) echo "unknown store: $store" >&2; exit 2 ;;
   esac

@@ -57,6 +57,12 @@ function timed(fn) { const t = performance.now(); const out = fn(); return [out,
 // The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
 // pass the explain runs first, so the cold executionTimeMillis is a cold execution.
 const PASSES = ["cold", ...Array(10).fill("warm")];
+// LAB_SPEC=1 (scripts/run-protocol.sh): after one pass, print each measured step's
+// operations as Extended JSON and stop. tools/lab/protocol.py replays them with
+// pymongo, so the timing harness is the same for all three stores.
+const SPEC = process.env.LAB_SPEC === "1";
+const op = (coll, name, args, kw = {}) => ({ coll, op: name, args, kw });
+const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { relaxed: false }));
 // ---------------------------------------------------------------------
 
 const OLD = "Mrs. H. O. Havemeyer", SMALL = "Louisine W. Havemeyer", RENAMED = "Louisine Waldron Havemeyer";
@@ -133,6 +139,25 @@ for (const run of PASSES) {
                                          { arrayFilters: [{ "x.party_key": big._id }] }));
   });
   report("m6b revert", run, {}, msV, { artworks: rv });
+  if (SPEC) {
+    const renameOps = (to) => [op("parties", "update_one", [{ _id: big._id }, { $set: { name: to } }]),
+      op("artworks", "update_many", [{ "acquisition.party_key": big._id }, { $set: { "acquisition.$[x].party": to } }],
+         { array_filters: [{ "x.party_key": big._id }] })];
+    spec("m6a rename", renameOps(RENAMED));
+    spec("m6a revert", renameOps(OLD));
+    spec("m6b merge", [op("parties", "delete_one", [{ _id: small._id }]),
+      op("parties", "update_one", [{ _id: big._id }, { $set: { name: SMALL } }]),
+      op("artworks", "update_many", [{ "acquisition.party_key": { $in: keys } },
+         { $set: { "acquisition.$[x].party_key": big._id, "acquisition.$[x].party": SMALL } }],
+         { array_filters: [{ "x.party_key": { $in: keys } }] })]);
+    spec("m6b revert", [op("parties", "insert_one", [small]),
+      op("parties", "update_one", [{ _id: big._id }, { $set: { name: OLD } }]),
+      ...moved.map(m => op("artworks", "update_one", [{ _id: m._id }, { $set: { "acquisition.$[x].party_key": small._id } }],
+                           { array_filters: [{ "x.seq": m.seq }] })),
+      op("artworks", "update_many", [{ "acquisition.party_key": big._id }, { $set: { "acquisition.$[x].party": OLD } }],
+         { array_filters: [{ "x.party_key": big._id }] })]);
+    quit(0);
+  }
 }
 const after = state();
 const same = JSON.stringify(before) === JSON.stringify(after);

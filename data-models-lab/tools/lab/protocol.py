@@ -1,21 +1,28 @@
-"""One query file, 1 cold run and 10 warm runs, server-side time: Postgres or Neo4j.
+"""One query file, one store: 11 timing runs, then one profiling run.
 
     python -I tools/lab/protocol.py postgres queries/q1_one_artwork.sql
-    python -I tools/lab/protocol.py neo4j queries/cypher/c1_one_artwork.cypher
+    python -I tools/lab/protocol.py mongo    queries/mongo/m1_one_artwork.js
+    python -I tools/lab/protocol.py neo4j    queries/cypher/c1_one_artwork.cypher
 
 scripts/run-protocol.sh restarts the database container before each file, so
-run 1 is cold. Writes logs/protocol/<store>/<file>.json: for every statement,
-its time and work in each run, and its result rows from the first run.
-(Mongo has the same protocol inside each queries/mongo/m*.js.)
+run 1 is cold. Writes logs/protocol/<store>/<file>.json: for every unit (a SQL
+or Cypher statement, a Mongo step), its time in each run, its work, and its
+result rows from the first run.
 
-Postgres: each statement runs as EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON);
-  time is "Execution Time", work is the rows read by table and index scans.
-  BEGIN / COMMIT / ROLLBACK run as they are. Each run uses a new connection,
-  so temporary tables start afresh. Result rows come from one more plain run
-  of the file, after the timed ones, untimed.
-Neo4j: each statement runs as PROFILE; time is the server's
-  result_available_after + result_consumed_after, work is the db hits summed
-  over the profile tree.
+Timing is the same for all three stores: this harness, the store's Python
+driver, and time.perf_counter() around sending the query and reading every
+result row. No instrumentation: Postgres runs the plain statement, Mongo the
+plain find / aggregate / update, Neo4j the plain Cypher (no PROFILE). The
+connection is opened before the clock starts.
+  Postgres: a new connection per run (the m6 file uses temporary tables).
+  Mongo:    the operations the .js file printed in LAB_SPEC mode
+            (logs/protocol/mongo/<file>.spec), replayed with pymongo.
+  Neo4j:    one session per run; each statement in its own auto-commit transaction.
+
+The profiling run comes after the timing runs and measures work only:
+  Postgres: EXPLAIN (ANALYZE, BUFFERS), rows read by table and index scans.
+  Mongo:    the explain command (executionStats), documents and keys examined.
+  Neo4j:    PROFILE, db hits summed over the plan.
 """
 
 import json
@@ -23,66 +30,146 @@ import os
 import pathlib
 import re
 import sys
+import time
 
 RUNS = 11
 SCANS = {"Seq Scan", "Index Scan", "Index Only Scan", "Bitmap Heap Scan"}
-TXN = re.compile(r"(BEGIN|COMMIT|ROLLBACK)\b", re.I)
+PLAIN = re.compile(r"(BEGIN|COMMIT|ROLLBACK|SET)\b", re.I)   # profiled as they are, not EXPLAINed
 
 
-def sql_statements(path):
+def statements(path, comment):
     body = "\n".join(l for l in pathlib.Path(path).read_text().splitlines()
-                     if not l.lstrip().startswith(("--", "\\")) and l.strip())
+                     if not l.lstrip().startswith((comment, "\\")) and l.strip())
     return [s.strip().rstrip(";") for s in body.split(";\n") if s.strip().rstrip(";")]
 
 
-def cypher_statements(path):
-    body = "\n".join(l for l in pathlib.Path(path).read_text().splitlines()
-                     if not l.lstrip().startswith("//") and l.strip())
-    return [s.strip().rstrip(";") for s in body.split(";\n") if s.strip().rstrip(";")]
+def clock(fn):
+    t = time.perf_counter()
+    out = fn()
+    return out, (time.perf_counter() - t) * 1000
 
+
+def jsonable(rows):
+    return json.loads(json.dumps(rows[:100], default=str))
+
+
+# --- Postgres ---------------------------------------------------------------------------------
 
 def rows_examined(plan):
-    rows = 0
-
     def walk(n):
-        nonlocal rows
+        own = 0
         if n["Node Type"] in SCANS:
-            rows += (n["Actual Rows"] + n.get("Rows Removed by Filter", 0)
-                     + n.get("Rows Removed by Index Recheck", 0)) * n["Actual Loops"]
-        for c in n.get("Plans", []):
-            walk(c)
-
-    walk(plan["Plan"])
-    return round(rows)
-
-
-def jsonable(v):
-    return v if isinstance(v, (int, float, str, bool, type(None))) else str(v)
+            own = (n["Actual Rows"] + n.get("Rows Removed by Filter", 0)
+                   + n.get("Rows Removed by Index Recheck", 0)) * n["Actual Loops"]
+        return own + sum(walk(c) for c in n.get("Plans", []))
+    return round(walk(plan["Plan"]))
 
 
 def postgres(path):
     import psycopg
-    stmts = sql_statements(path)
-    out = [{"statement": s, "runs": []} for s in stmts]
-    for _ in range(RUNS):
+    units = [{"text": s, "ms": []} for s in statements(path, "--")]
+    for k in range(RUNS):
         with psycopg.connect(autocommit=True) as conn:
-            for i, s in enumerate(stmts):
-                if TXN.match(s) or s.upper().startswith("SET "):
-                    conn.execute(s)
-                    out[i]["runs"].append(None)
-                    continue
-                plan = conn.execute(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {s}").fetchone()[0][0]
-                out[i]["runs"].append({"ms": plan["Execution Time"], "work": rows_examined(plan),
-                                       "blocks": plan["Plan"]["Shared Hit Blocks"] + plan["Plan"]["Shared Read Blocks"]})
-    with psycopg.connect(autocommit=True) as conn:
-        for i, s in enumerate(stmts):
-            cur = conn.execute(s)
-            if cur.description:
-                cols = [d.name for d in cur.description]
-                out[i]["result"] = [dict(zip(cols, map(jsonable, r))) for r in cur.fetchall()[:100]]
-                out[i]["rows"] = cur.rowcount
-    return out
+            for u in units:
+                def run():
+                    cur = conn.execute(u["text"])
+                    return ([d.name for d in cur.description], cur.fetchall()) if cur.description else None
+                out, ms = clock(run)
+                u["ms"].append(ms)
+                if k == 0 and out:
+                    cols, rows = out
+                    u["rows"], u["result"] = len(rows), jsonable([dict(zip(cols, r)) for r in rows])
+    with psycopg.connect(autocommit=True) as conn:   # profiling
+        for u in units:
+            if PLAIN.match(u["text"]):
+                conn.execute(u["text"])
+                continue
+            plan = conn.execute(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {u['text']}").fetchone()[0][0]
+            u["work"] = {"rows": rows_examined(plan)}
+    return units
 
+
+# --- Mongo ------------------------------------------------------------------------------------
+
+def mongo_explain(db, o):
+    coll, a, kw, name = o["coll"], o["args"], o["kw"], o["op"]
+    if name in ("find", "find_one"):
+        cmd = {"find": coll, "filter": a[0], **({"projection": a[1]} if len(a) > 1 else {}),
+               **({"limit": 1} if name == "find_one" else {})}
+    elif name == "aggregate":
+        cmd = {"aggregate": coll, "pipeline": a[0], "cursor": {}}
+    elif name in ("update_one", "update_many"):
+        cmd = {"update": coll, "updates": [{"q": a[0], "u": a[1], "multi": name == "update_many",
+                                             **({"arrayFilters": kw["array_filters"]} if "array_filters" in kw else {})}]}
+    elif name == "delete_one":
+        cmd = {"delete": coll, "deletes": [{"q": a[0], "limit": 1}]}
+    else:
+        return None   # insert_one has no explain
+    return db.command({"explain": cmd, "verbosity": "executionStats"})
+
+
+def examined(ex):
+    docs = keys = 0
+
+    def walk(o):
+        nonlocal docs, keys
+        if isinstance(o, dict):
+            docs += o.get("totalDocsExamined", 0)
+            keys += o.get("totalKeysExamined", 0)
+            o = list(o.values())
+        if isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(ex)
+    return docs, keys
+
+
+def mongo(path):
+    from bson import json_util
+    from pymongo import MongoClient
+    spec = pathlib.Path("logs/protocol/mongo") / (pathlib.Path(path).name + ".spec")
+    units = [dict(json_util.loads(l[5:]), ms=[]) for l in spec.read_text().splitlines() if l.startswith("SPEC ")]
+    client = MongoClient(os.environ["MONGO_URI"])
+    client.admin.command("ping")
+    db = client.museum
+    for k in range(RUNS):
+        for u in units:
+            def run():
+                outs = []
+                for o in u["ops"]:
+                    r = getattr(db[o["coll"]], o["op"])(*o["args"], **o["kw"])
+                    outs.append(list(r) if o["op"] in ("find", "aggregate") else r)
+                return outs
+            outs, ms = clock(run)
+            u["ms"].append(ms)
+            if k == 0:
+                last = outs[-1]
+                if u["step"].startswith("m3b"):   # the client-side answer from the three finds
+                    hop1 = {d["_id"] for d in outs[1]}
+                    u["result"] = [{"hop1_works": len(hop1 - {outs[0]["_id"]}),
+                                    "hop2_new_works": len({d["_id"] for d in outs[2]} - hop1)}]
+                elif isinstance(last, list):
+                    u["result"] = jsonable(last)
+                elif isinstance(last, dict):
+                    u["result"] = jsonable([last])
+                else:
+                    u["result"] = [{"matched": getattr(last, "matched_count", None),
+                                    "modified": getattr(last, "modified_count", None)}]
+                u["rows"] = len(last) if isinstance(last, list) else 1
+    for u in units:   # profiling
+        docs = keys = 0
+        for o in u["ops"]:
+            ex = mongo_explain(db, o)
+            if ex:
+                d, kk = examined(ex)
+                docs, keys = docs + d, keys + kk
+        u["work"] = {"docs": docs, "keys": keys}
+    client.close()
+    return [{"text": u["step"], "ms": u["ms"], "work": u["work"], "result": u.get("result"), "rows": u.get("rows")}
+            for u in units]
+
+
+# --- Neo4j ------------------------------------------------------------------------------------
 
 def dbhits(p):
     return (p.get("dbHits", 0) or 0) + sum(dbhits(c) for c in p.get("children", []))
@@ -90,33 +177,38 @@ def dbhits(p):
 
 def neo4j(path):
     from neo4j import GraphDatabase
-    stmts = cypher_statements(path)
-    out = [{"statement": s, "runs": []} for s in stmts]
+    units = [{"text": s, "ms": []} for s in statements(path, "//")]
     driver = GraphDatabase.driver(os.environ["NEO4J_URI"], auth=("neo4j", os.environ["NEO4J_PASSWORD"]),
                                   notifications_min_severity="OFF")   # c5 names a type that does not exist, on purpose
+    driver.verify_connectivity()
     for k in range(RUNS):
         with driver.session() as session:
-            for i, s in enumerate(stmts):
-                res = session.run("PROFILE " + s)
-                records = [r.data() for r in res]
-                summary = res.consume()
-                out[i]["runs"].append({"ms": summary.result_available_after + summary.result_consumed_after,
-                                       "work": dbhits(summary.profile or {})})
+            for u in units:
+                def run():
+                    res = session.run(u["text"])
+                    records = [r.data() for r in res]
+                    res.consume()
+                    return records
+                records, ms = clock(run)
+                u["ms"].append(ms)
                 if k == 0:
-                    out[i]["result"] = json.loads(json.dumps(records[:100], default=str))
-                    out[i]["rows"] = len(records)
+                    u["rows"], u["result"] = len(records), jsonable(records)
+    with driver.session() as session:   # profiling
+        for u in units:
+            res = session.run("PROFILE " + u["text"])
+            list(res)
+            u["work"] = {"db_hits": dbhits(res.consume().profile or {})}
     driver.close()
-    return out
+    return units
 
 
 def main():
     store, path = sys.argv[1], sys.argv[2]
-    result = {"store": store, "file": path, "runs": RUNS,
-              "statements": {"postgres": postgres, "neo4j": neo4j}[store](path)}
+    units = {"postgres": postgres, "mongo": mongo, "neo4j": neo4j}[store](path)
     dest = pathlib.Path("logs/protocol") / store / (pathlib.Path(path).name + ".json")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
-    print(f"{path}: {len(result['statements'])} statements x {RUNS} runs -> {dest}")
+    dest.write_text(json.dumps({"store": store, "file": path, "runs": RUNS, "units": units}, indent=1, ensure_ascii=False) + "\n")
+    print(f"{path}: {len(units)} units x {RUNS} runs + 1 profiling run -> {dest}")
 
 
 if __name__ == "__main__":

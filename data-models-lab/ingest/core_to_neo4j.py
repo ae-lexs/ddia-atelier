@@ -68,6 +68,9 @@ SCHEMA = [
     "CREATE INDEX artwork_period IF NOT EXISTS FOR (n:Artwork) ON (n.period)",
     "CREATE INDEX artwork_begin_year IF NOT EXISTS FOR (n:Artwork) ON (n.begin_year)",
     "CREATE INDEX party_kind IF NOT EXISTS FOR (n:Party) ON (n.party_kind)",
+    # Fairness fix: Postgres finds a party by name through UNIQUE (name, party_kind);
+    # without this index c6 scans every :Party node to find one.
+    "CREATE INDEX party_name IF NOT EXISTS FOR (n:Party) ON (n.name)",
 ]
 
 # label or relationship type -> (Cypher count, core.* count)

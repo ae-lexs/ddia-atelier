@@ -206,23 +206,23 @@ These are the hooks for the next phases:
 
 ## 5. Measured results
 
-Protocol (BRIEF-04 §3, the same for all three stores): restart the database container, 1 cold run, then 10 warm runs; warm median / p95 in ms, server-side time unless marked. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Time is `EXPLAIN (ANALYZE, BUFFERS)` Execution Time, which adds per-node timing overhead and excludes COMMIT.
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`).
 
 | Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
 |---|---|---|---|---|
-| Q1, one artwork | 0.2 / 0.3 | 1.9 | 13 | 55 |
-| Q2, same donor | 3.4 / 3.9 | 6.4 | 4,503 | 18 |
-| Q3, declarative edge view | 2,829.1 / 3,020.6 | 2,969.2 | 1,615,978 | 36 |
-| Q3, hand-planned frontier | 25.5 / 28.9 | 118.7 | 47,103 | 45 |
-| Q3, depth k = 1..3 (`q3_depth_sweep.sql`) | 342.7 / 406.2 | 793.4 | 435,851 | 62 |
-| Q4, per period (4 statements) | 302.0 / 343.1 | 423.7 | 2,016,052 | 24 |
-| Q5, provenance (0 Met works have any) | 184.1 / 221.6 | 203.6 | 504,014 | 12 |
+| Q1, one artwork | 1.2 / 1.5 | 11.9 | 13 | 55 |
+| Q2, same donor | 3.4 / 3.5 | 21.1 | 4,503 | 18 |
+| Q3, declarative edge view | 2,308.5 / 2,506.3 | 2,251.1 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 24.8 / 32.6 | 166.2 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 313.9 / 412.6 | 1,042.6 | 435,851 | 62 |
+| Q4, per period (4 statements) | 297.6 / 384.7 | 495.4 | 2,016,052 | 24 |
+| Q5, provenance (0 Met works have any) | 142.3 / 183.4 | 256.8 | 504,014 | 12 |
 
 | Write | Rows changed | Warm median / p95 ms |
 |---|---|---|
-| Rename a party | 1 | 0.1 / 0.2 |
-| Merge, keeping the larger party's ID (3 statements, one transaction) | 3 | 1.6 / 1.8 |
-| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 11.2 (median of the two statements' sums) |
+| Rename a party | 1 | 1.2 / 4.2 |
+| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT: five round trips) | 3 | 7.0 / 10.7 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 16.0 / 27.5 |
 
 ## 6. Revisions
 
@@ -257,6 +257,24 @@ Protocol (BRIEF-04 §3, the same for all three stores): restart the database con
 | Merge, keeping the smaller party's ID (rolled back) | 2,211 | 16.5 |
 
 The largest change is Q3's declarative edge view, 1,914 ms then against 2,829 ms now: EXPLAIN ANALYZE times every node of a plan that moves 1.6 million rows.
+
+**Superseded: instrumented protocol (commit 40feea3).** The first run of the shared protocol timed each store with its own server-side instrument (EXPLAIN ANALYZE, explain executionTimeMillis, PROFILE), so timing and profiling were the same run and the instruments differed by store. Replaced by the uninstrumented client-side timing in §5:
+
+| Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
+|---|---|---|---|---|
+| Q1, one artwork | 0.2 / 0.3 | 1.9 | 13 | 55 |
+| Q2, same donor | 3.4 / 3.9 | 6.4 | 4,503 | 18 |
+| Q3, declarative edge view | 2,829.1 / 3,020.6 | 2,969.2 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 25.5 / 28.9 | 118.7 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`) | 342.7 / 406.2 | 793.4 | 435,851 | 62 |
+| Q4, per period (4 statements) | 302.0 / 343.1 | 423.7 | 2,016,052 | 24 |
+| Q5, provenance (0 Met works have any) | 184.1 / 221.6 | 203.6 | 504,014 | 12 |
+
+| Write | Rows changed | Warm median / p95 ms |
+|---|---|---|
+| Rename a party | 1 | 0.1 / 0.2 |
+| Merge, keeping the larger party's ID (3 statements, one transaction) | 3 | 1.6 / 1.8 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 11.2 (median of the two statements' sums) |
 
 ## 7. Sources, by move
 

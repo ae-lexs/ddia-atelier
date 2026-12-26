@@ -45,6 +45,12 @@ function timed(fn) { const t = performance.now(); const out = fn(); return [out,
 // The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
 // pass the explain runs first, so the cold executionTimeMillis is a cold execution.
 const PASSES = ["cold", ...Array(10).fill("warm")];
+// LAB_SPEC=1 (scripts/run-protocol.sh): after one pass, print each measured step's
+// operations as Extended JSON and stop. tools/lab/protocol.py replays them with
+// pymongo, so the timing harness is the same for all three stores.
+const SPEC = process.env.LAB_SPEC === "1";
+const op = (coll, name, args, kw = {}) => ({ coll, op: name, args, kw });
+const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { relaxed: false }));
 // ---------------------------------------------------------------------
 
 for (const run of PASSES) {
@@ -71,5 +77,7 @@ for (const run of PASSES) {
     const ex = db.artworks.explain("executionStats").aggregate(p);
     const [rows, ms] = timed(() => db.artworks.aggregate(p).toArray());
     report(step, run, ex, ms, step === "m4a coverage" ? rows[0] : { rows: rows.length, first: rows[0] });
+    if (SPEC) spec(step, [op("artworks", "aggregate", [p])]);
   }
+  if (SPEC) quit(0);
 }

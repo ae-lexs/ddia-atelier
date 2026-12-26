@@ -57,6 +57,12 @@ function timed(fn) { const t = performance.now(); const out = fn(); return [out,
 // The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
 // pass the explain runs first, so the cold executionTimeMillis is a cold execution.
 const PASSES = ["cold", ...Array(10).fill("warm")];
+// LAB_SPEC=1 (scripts/run-protocol.sh): after one pass, print each measured step's
+// operations as Extended JSON and stop. tools/lab/protocol.py replays them with
+// pymongo, so the timing harness is the same for all three stores.
+const SPEC = process.env.LAB_SPEC === "1";
+const op = (coll, name, args, kw = {}) => ({ coll, op: name, args, kw });
+const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { relaxed: false }));
 // ---------------------------------------------------------------------
 
 const EXPECTED = { hop1_works: 2689, hop2_new_works: 18739 };
@@ -136,7 +142,15 @@ for (const run of PASSES) {
   const exB = { executionTimeMillis: parts.reduce((s, x) => s + x.executionTimeMillis, 0),
                 totalDocsExamined: parts.reduce((s, x) => s + x.totalDocsExamined, 0),
                 totalKeysExamined: parts.reduce((s, x) => s + x.totalKeysExamined, 0) };
+  const [edges0, edges1] = [b._queries.e0, b._queries.e1];
   delete b._queries;
   report("m3b application-side (3 queries)", run, { executionStats: exB }, msB, b);
   check("m3b", b);
+  // m3b's three finds, with the keys this pass computed between them (the replay
+  // times the round trips, not the client-side set work in between)
+  if (SPEC) { spec("m3a one pipeline ($lookup)", [op("artworks", "aggregate", [pipeline])]);
+              spec("m3b application-side (3 queries)", [
+                op("artworks", "find_one", [{ "source.id": "met", "source.object_id": "45434" }, { constituents: 1, acquisition: 1 }]),
+                op("artworks", "find", [byEdgesX(edges0), { constituents: 1, acquisition: 1 }]),
+                op("artworks", "find", [byEdgesX(edges1), { _id: 1 }])]); quit(0); }
 }

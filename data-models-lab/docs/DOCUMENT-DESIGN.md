@@ -142,24 +142,24 @@ Choices Claude Code made where the brief left room: IDs are stored as strings. `
 
 ## 5. Measured results
 
-Protocol (BRIEF-04 §3, the same for all three stores): restart the database container, 1 cold run, then 10 warm runs; warm median / p95 in ms, server-side time unless marked. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Mongo time is `explain("executionStats")` executionTimeMillis (whole milliseconds; the explain runs first in each pass). Postgres time is EXPLAIN ANALYZE's.
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Mongo's operations are the ones each `.js` file prints with `LAB_SPEC=1`, replayed with pymongo; m3b's three finds are timed with the keys already computed, so its client-side set work isn't timed.
 
 | Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
 |---|---|---|---|---|
-| Q1, one artwork | 0.2 / 0.3 | 0 / 0 (under 1 ms) | 13 / 1 | 55 / 2 |
-| Q2, same donor | 3.4 / 3.9 | 8.0 / 8.0 | 4,503 / 2,304 | 18 / 13 |
-| Q3, declarative (edge view / one pipeline) | 2,829.1 / 3,020.6 | 112.5 / 160.6 | 1,615,978 / 26,876 | 36 / 29 |
-| Q3, hand-planned (local frontier / app-side) | 25.5 / 28.9 | 69.2 / 106.3 (client wall, 3 round trips) | 47,103 / 24,120 | 45 / 20 |
-| Q4, per period | 302.0 / 343.1 | 1,479.0 / 2,480.3 | 2,016,052 / 1,110,701 | 24 / 17 |
-| Q5, provenance | 184.1 / 221.6 | 415.0 / 639.6 | 504,014 / 504,014 | 12 / 6 |
-| Rename a party | 0.1 / 0.2 | 16.4 / 19.9 (client wall) | 1 / 2,210 | 1 / 6 |
-| Merge, keeping the larger party | 1.6 / 1.8 | 17.7 / 21.4 (client wall) | 7 / 2,211 | 3 / 9 |
+| Q1, one artwork | 1.2 / 1.5 | 0.2 / 2.1 | 13 / 1 | 55 / 2 |
+| Q2, same donor | 3.4 / 3.5 | 10.3 / 11.5 | 4,503 / 2,304 | 18 / 13 |
+| Q3, declarative (edge view / one pipeline) | 2,308.5 / 2,506.3 | 146.4 / 220.0 | 1,615,978 / 26,876 | 36 / 29 |
+| Q3, hand-planned (local frontier / app-side, 3 round trips) | 24.8 / 32.6 | 48.1 / 67.8 | 47,103 / 24,120 | 45 / 20 |
+| Q4, per period | 297.6 / 384.7 | 1,319.4 / 1,597.4 | 2,016,052 / 1,110,701 | 24 / 17 |
+| Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 504,014 / 504,014 | 12 / 6 |
+| Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 1 / 2,211 | 1 / 6 |
+| Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 7 / 2,213 | 3 / 9 |
 
 **Reading the table:**
 
 - **At this scale everything is warm in memory, so point reads reach parity.** The locality advantage shows in what each store examines, 13 rows against 1 document, more than in milliseconds.
 - **The differences that matter are in lines of code, in the shape of write costs, and in scans.**
-- **Cold runs:** Mongo's cold m3a took 1,259 ms against 112.5 warm, and its cold m2 123 ms against 8 (`queries/RESULTS-all.md`).
+- **Cold runs:** Mongo's cold m3a took 2,093 ms against 146 warm, and its cold m2 264 ms against 10 (`queries/RESULTS-all.md`).
 
 **Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk: 278–308 MiB across three loads. Two of them had identical data and still differed by 28 MiB on disk (278.2 against 305.8), so on-disk size isn't determined by the data alone. The third load came after the title fix, which changed the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` (all 12 tables) is 325.1 MiB of tables plus 217.0 MiB of indexes.
 
@@ -184,6 +184,19 @@ An audit of the built collections against this document found 14 differences (`d
 | Q4, per period | 249.2 | 1,482.1 | 2,016,052 / 1,110,701 | 24 / 17 |
 
 The variance caveat they carried: cold Mongo m3a measured 1,894, 551 and 734 ms over three runs.
+
+**Superseded: instrumented protocol (commit 40feea3).** The first run of the shared protocol timed each store with its own server-side instrument (EXPLAIN ANALYZE, explain executionTimeMillis, PROFILE), so timing and profiling were the same run and the instruments differed by store. Replaced by the uninstrumented client-side timing in §5:
+
+| Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
+|---|---|---|---|---|
+| Q1, one artwork | 0.2 / 0.3 | 0 / 0 (under 1 ms) | 13 / 1 | 55 / 2 |
+| Q2, same donor | 3.4 / 3.9 | 8.0 / 8.0 | 4,503 / 2,304 | 18 / 13 |
+| Q3, declarative (edge view / one pipeline) | 2,829.1 / 3,020.6 | 112.5 / 160.6 | 1,615,978 / 26,876 | 36 / 29 |
+| Q3, hand-planned (local frontier / app-side) | 25.5 / 28.9 | 69.2 / 106.3 (client wall, 3 round trips) | 47,103 / 24,120 | 45 / 20 |
+| Q4, per period | 302.0 / 343.1 | 1,479.0 / 2,480.3 | 2,016,052 / 1,110,701 | 24 / 17 |
+| Q5, provenance | 184.1 / 221.6 | 415.0 / 639.6 | 504,014 / 504,014 | 12 / 6 |
+| Rename a party | 0.1 / 0.2 | 16.4 / 19.9 (client wall) | 1 / 2,210 | 1 / 6 |
+| Merge, keeping the larger party | 1.6 / 1.8 | 17.7 / 21.4 (client wall) | 7 / 2,211 | 3 / 9 |
 
 ## 7. Sources, by move
 

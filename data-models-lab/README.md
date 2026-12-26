@@ -21,7 +21,7 @@
 | `queries/` | The five experiment queries, written by hand (`q1_one_artwork.sql` … `q5_provenance.sql`); run with `make query`. `RESULTS-postgres.md` and `RESULTS-mongo.md` are generated |
 | `queries/mongo/` | The same questions on the document model (`m1` … `m6`, mongosh scripts), plus the Postgres side of m6; run with `make mongo-query` |
 | `queries/cypher/` | The same questions on the graph model (`c1` … `c6`, plus `c3_depth_sweep.cypher`); run with `make cypher-query`. `queries/q3_depth_sweep.sql` is its SQL side |
-| `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores, and `queries/RESULTS-all.md` (`make results-all`) |
+| `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores (one Python harness, uninstrumented timing runs, a separate profiling run), and `queries/RESULTS-all.md` (`make results-all`) |
 | `tools/lab/results_postgres.py`, `tools/lab/results_mongo.py`, `scripts/run-queries.sh` | Run the query files cold and warm and write the `RESULTS-*.md` files |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
@@ -81,7 +81,7 @@ Runs the file as-is with `psql` inside the Postgres container, against the `muse
 make mongo-query FILE=queries/mongo/m1_one_artwork.js
 ```
 
-Copies the file into the MongoDB container and runs it with `mongosh --file` against the `museum` database, with the same checks on `FILE`. Each `m*.js` makes 1 cold and 10 warm passes and prints one `RESULT` line per measurement.
+Copies the file into the MongoDB container and runs it with `mongosh --file` against the `museum` database, with the same checks on `FILE`. Each `m*.js` makes 1 cold and 10 warm passes and prints one `RESULT` line per measurement. With `LAB_SPEC=1` it instead prints its operations as Extended JSON, which `make results-all` replays.
 
 ```sh
 make cypher-query FILE=queries/cypher/c1_one_artwork.cypher
@@ -97,20 +97,22 @@ Copies the file into the Neo4j container and runs it with `cypher-shell --fail-f
 
 ## Results across models
 
-`make neo4j-load && make results-all` rebuilds the graph and measures every query file in all three stores the same way: restart the database container, 1 cold run, 10 warm runs. Each cell is **warm median / p95 ms · work examined · lines of query code**. Work is rows read (Postgres), documents / keys examined (Mongo) and db hits (Neo4j). Time is server-side (EXPLAIN ANALYZE, executionTimeMillis, PROFILE) except where marked client wall. Cold times, max, every statement and the 43 count checks are in [`queries/RESULTS-all.md`](queries/RESULTS-all.md); the load is in [`GRAPH.md`](GRAPH.md).
+`make neo4j-load && make results-all` rebuilds the graph and measures every query file in all three stores the same way: restart the database container, 1 cold run, 10 warm runs, then one profiling run. Each cell is **warm median / p95 ms · work examined · lines of query code**. Times are client wall time from one Python harness (`tools/lab/protocol.py`) with no instrumentation; writes include their commit. Work is rows read (Postgres), documents / keys examined (Mongo) and db hits (Neo4j), from the profiling run. Cold times, max, every statement and the 44 count checks are in [`queries/RESULTS-all.md`](queries/RESULTS-all.md); the load is in [`GRAPH.md`](GRAPH.md).
 
 | Question | Postgres | Mongo | Neo4j | Files |
 |---|---|---|---|---|
-| Q1 one artwork | 0.2 / 0.3 · 13 rows · 55 | 0 / 0 · 1 / 1 · 2 | 3.5 / 7.8 · 65 · 25 | [`q1_one_artwork.sql`](queries/q1_one_artwork.sql), [`m1_one_artwork.js`](queries/mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](queries/cypher/c1_one_artwork.cypher) |
-| Q2 same donor | 3.4 / 3.9 · 4,503 · 18 | 8.0 / 8.0 · 2,304 / 4,498 · 13 | 5.5 / 20.6 · 9,003 · 7 | [`q2_same_donor.sql`](queries/q2_same_donor.sql), [`m2_same_donor.js`](queries/mongo/m2_same_donor.js), [`c2_same_donor.cypher`](queries/cypher/c2_same_donor.cypher) |
-| Q3 declarative | 2,829.1 / 3,020.6 · 1,615,978 · 36 | 112.5 / 160.6 · 26,876 / 33,779 · 29 | 15.0 / 26.3 · 109,220 · 15 | [`q3_two_hops.sql`](queries/q3_two_hops.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js), [`c3_two_hops.cypher`](queries/cypher/c3_two_hops.cypher) |
-| Q3 hand-planned | 25.5 / 28.9 · 47,103 · 45 | 69.2 / 106.3 (client wall) · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](queries/q3_two_hops_local.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js) |
-| Q3 depth k = 3 (k = 1..3) | 342.7 / 406.2 · 435,851 · 62 | not written | 93.0 / 120.1 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](queries/q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](queries/cypher/c3_depth_sweep.cypher) |
-| Q4 per period | 302.0 / 343.1 · 2,016,052 · 24 | 1,479.0 / 2,480.3 · 1,110,701 / 1,191,205 · 17 | 453.5 / 561.1 · 4,719,015 · 14 | [`q4_per_period.sql`](queries/q4_per_period.sql), [`m4_per_period.js`](queries/mongo/m4_per_period.js), [`c4_per_period.cypher`](queries/cypher/c4_per_period.cypher) |
-| Rename | 0.1 / 0.2 · 1 · 1 | 16.4 / 19.9 (client wall) · 2,210 / 2,210 · 6 | 5.0 / 9.1 · 33,724 · 3 | [`m6_rename_party.sql`](queries/mongo/m6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
-| Merge | 1.6 / 1.8 · 7 · 3 | 17.7 / 21.4 (client wall) · 2,211 / 2,213 · 9 | 9.0 / 13.6 · 67,465 · 10 | [`m6_rename_party.sql`](queries/mongo/m6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
+| Q1 one artwork | 1.2 / 1.5 · 13 · 55 | 0.2 / 2.1 · 1 / 1 · 2 | 4.2 / 10.9 · 65 · 25 | [`q1_one_artwork.sql`](queries/q1_one_artwork.sql), [`m1_one_artwork.js`](queries/mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](queries/cypher/c1_one_artwork.cypher) |
+| Q2 same donor | 3.4 / 3.5 · 4,503 · 18 | 10.3 / 11.5 · 2,304 / 4,498 · 13 | 8.0 / 16.0 · 9,003 · 7 | [`q2_same_donor.sql`](queries/q2_same_donor.sql), [`m2_same_donor.js`](queries/mongo/m2_same_donor.js), [`c2_same_donor.cypher`](queries/cypher/c2_same_donor.cypher) |
+| Q3 declarative | 2,308.5 / 2,506.3 · 1,615,978 · 36 | 146.4 / 220.0 · 26,876 / 33,779 · 29 | 36.0 / 44.4 · 109,220 · 15 | [`q3_two_hops.sql`](queries/q3_two_hops.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js), [`c3_two_hops.cypher`](queries/cypher/c3_two_hops.cypher) |
+| Q3 hand-planned | 24.8 / 32.6 · 47,103 · 45 | 48.1 / 67.8 · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](queries/q3_two_hops_local.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js) |
+| Q3 depth k = 3 (154,197 new works; the sweep runs k = 1..3) | 313.9 / 412.6 · 435,851 · 62 | not written | 103.4 / 132.5 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](queries/q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](queries/cypher/c3_depth_sweep.cypher) |
+| Q4 per period | 297.6 / 384.7 · 2,016,052 · 24 | 1,319.4 / 1,597.4 · 1,110,701 / 1,191,205 · 17 | 483.6 / 508.6 · 4,719,015 · 14 | [`q4_per_period.sql`](queries/q4_per_period.sql), [`m4_per_period.js`](queries/mongo/m4_per_period.js), [`c4_per_period.cypher`](queries/cypher/c4_per_period.cypher) |
+| Rename | 1.2 / 4.2 · 1 · 1 | 21.5 / 26.6 · 2,211 / 2,211 · 6 | 5.2 / 8.0 · 4 · 3 | [`m6_rename_party.sql`](queries/mongo/m6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
+| Merge | 7.0 / 10.7 · 7 · 3 | 21.1 / 26.8 · 2,213 / 2,215 · 9 | 6.3 / 10.5 · 25 · 10 | [`m6_rename_party.sql`](queries/mongo/m6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
 
 The machine: a Docker VM with 7.8 GiB and 10 CPUs, no container memory limits; Postgres `shared_buffers` 128 MB, Mongo's WiredTiger cache 3.4 GiB (default), Neo4j page cache 512 MiB and heap 1 GiB. The caches differ, so the stores are not equally provisioned.
+
+**Superseded:** the first version of this table (commit 40feea3) used each store's server-side instrument for time. Those numbers are kept, labelled superseded, in §6 of each design doc.
 
 ## The document model
 
@@ -143,6 +145,7 @@ One document per artwork in `artworks`, with constituents, acquisition parties, 
 
 ## Changelog
 
+- **2026-12-25**: Measurement fix. Timing and profiling are separate runs; times come from one uninstrumented Python harness for all three stores (the Mongo scripts print their operations with `LAB_SPEC=1`). `:Party(name)` indexed in Neo4j as a fairness fix. The results table and every design doc §5 regenerated; the instrumented numbers are superseded.
 - **2026-12-25**: Session 4. `make neo4j-load` (`ingest/core_to_neo4j.py`, `scripts/neo4j-load.sh`), `make cypher-query`, `queries/cypher/` (c1–c6, the depth sweep) and `queries/q3_depth_sweep.sql`, `GRAPH.md`. `make results-all` measures every query in all three stores under one protocol and writes `queries/RESULTS-all.md`; the README has the results across models. The Mongo scripts make 11 passes, explain first.
 - **2026-12-25**: The relational design doc renamed `docs/RELATIONAL-DESIGN.md`; `docs/README.md` indexes the design docs, which share one skeleton.
 - **2026-12-25**: Session 3. `make mongo-load` (`ingest/core_to_mongo.py`), `make mongo-query`, `make results-mongo`, `queries/mongo/` (m1–m4, m6 with its Postgres side), `queries/RESULTS-mongo.md`, `DOCUMENTS.md`. `make results-postgres` and `queries/RESULTS-postgres.md` closed the relational phase. The README now says the document store is a projection of `core.*` and lists its indexes.
