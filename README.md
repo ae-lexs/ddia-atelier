@@ -23,6 +23,7 @@ Each project folder is self-contained, with its own README and Makefile, and run
 
 ## Changelog
 
+- **2026-12-25**: `data-models-lab` ADR-001 accepted after the absorption test: Postgres (with a JSONB read model) and Neo4j; MongoDB dropped.
 - **2026-12-25**: `data-models-lab` ADR-001 (data model selection).
 - **2026-12-25**: `data-models-lab` status: document and graph models built, all three measured under one protocol.
 - **2026-12-25**: Added `data-models-lab`.

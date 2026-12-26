@@ -75,6 +75,7 @@ def f1(x):
 # question -> per store: (file, unit refs[, JS block]) or None
 QUESTIONS = [
     ("Q1 one artwork", ("q1_one_artwork.sql", [3]), ("m1_one_artwork.js", ["m1 one document"]), ("c1_one_artwork.cypher", [2])),
+    ("Q1 from the JSONB read model (absorption)", ("q1c_jsonb_read_model.sql", [1]), None, None),
     ("Q2 same donor", ("q2_same_donor.sql", [2]), ("m2_same_donor.js", ["m2 works per shared party"]), ("c2_same_donor.cypher", [0])),
     ("Q3 declarative", ("q3_two_hops.sql", [2]), ("m3_two_hops.js", ["m3a one pipeline ($lookup)"], "(a)"),
      ("c3_two_hops.cypher", [0])),
@@ -88,6 +89,7 @@ QUESTIONS = [
      ("m5_provenance.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"]),
      ("c5_provenance.cypher", [0, 1])),
     ("Rename a party", ("q6_rename_party.sql", [1]), ("m6_rename_party.js", ["m6a rename"], "(a)"), ("c6_rename_party.cypher", [0])),
+    ("Rename, with every JSONB copy, one transaction (absorption)", ("q6c_rename_with_doc.sql", [1, 2, 3, 4]), None, None),
     ("Merge, keeping the larger party", ("q6_rename_party.sql", [6, 7, 8, 9, 10]), ("m6_rename_party.js", ["m6b merge"], "(b)"),
      ("c6_rename_party.cypher", [2])),
     ("Merge, keeping the smaller party (Postgres rolled back, Mongo reverted)", ("q6_rename_party.sql", [16, 17, 18, 19]),
@@ -203,6 +205,10 @@ def main():
         ("Q5 Met works with provenance (Postgres)", 0, by(res("postgres", "q5_provenance.sql", 2)["result"], "source_id", "works_with_provenance")["met"]),
         ("Q5 Met works with provenance (Mongo)", 0, by(res("mongo", "m5_provenance.js", "m5b works with provenance per source")["result"], "_id", "works_with_provenance")["met"]),
         ("Q5 Met works with provenance (Neo4j)", 0, by(res("neo4j", "c5_provenance.cypher", 1)["result"], "source_id", "works_with_provenance")["met"])]
+    q6c = first("postgres", "q6c_rename_with_doc.sql", 9)
+    checks += [("Q1 from the JSONB read model: one document (Postgres)", 1, nrows("postgres", "q1c_jsonb_read_model.sql", 1)),
+               ("Q6c reverted: documents with the old name (Postgres)", 2210, q6c["docs_with_old_name"]),
+               ("Q6c reverted: documents with the new name (Postgres)", 0, q6c["docs_with_new_name"])]
     pend = by(res("postgres", "q6_rename_party.sql", 20)["result"], "name", "acquisition_rows")
     nend = by(res("neo4j", "c6_rename_party.cypher", 4)["result"], "name", "acquisition_relationships")
     same = (LOG / "mongo" / "m6_rename_party.js.spec").read_text() == (LOG / "mongo" / "m6_after.spec").read_text()

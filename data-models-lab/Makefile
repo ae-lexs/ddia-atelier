@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query mongo-load mongo-query neo4j-load cypher-query results-all
+.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query mongo-load mongo-query neo4j-load cypher-query results-all doc-load
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -36,6 +36,10 @@ query: ## Run a SQL file as-is with psql in the Postgres container, stopping at 
 	@if [ -z "$(FILE)" ]; then echo "make query: FILE is not set. Usage: make query FILE=queries/sql/<name>.sql" >&2; exit 2; fi
 	@if [ ! -f "$(FILE)" ]; then echo "make query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
 	$(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
+
+doc-load: .env ## Rebuild core.artwork_doc, the JSONB read model (migration 005), from core.*, and check it against Mongo; output in logs/doc-load.log
+	@set -o pipefail; $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < postgres/derived/artwork_doc.sql | tee logs/doc-load.log
+	$(TOOLS) python -I tools/lab/check_artwork_doc.py
 
 mongo-load: .env ## Rebuild the MongoDB collections (artworks, constituents, parties) from core.* and index them
 	$(TOOLS) python -I ingest/core_to_mongo.py

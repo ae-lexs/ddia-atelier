@@ -25,7 +25,7 @@
 | `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores (one Python harness, uninstrumented timing runs, a separate profiling run), and `queries/RESULTS-all.md` (`make results-all`) |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
-| `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres as the system of record, Mongo as the page's read model, Neo4j for traversals of three hops or more |
+| `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres as the system of record and, through a JSONB table, the page's read model; Neo4j for traversals of three hops or more (revised after the absorption test removed MongoDB) |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the measurement protocol, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
@@ -162,6 +162,7 @@ The graph is a projection of `core.*` too: `make neo4j-load` exports one CSV per
 
 ## Changelog
 
+- **2026-12-25**: ADR-001 revised after the absorption test (JSONB read model in Postgres; SQL/PGQ absent from Postgres 19).
 - **2026-12-25**: ADR-001, data model selection, from the final run.
 - **2026-12-25**: Fairness fixes and one rerun: migration `003_fairness_indexes.sql` (Q4), a 3 GiB / 1 GiB memory budget for every store, m6 (b′) timed in Mongo, m3b timed end to end. The results table and every design doc §5 regenerated; 790f6b0's numbers superseded.
 - **2026-12-25**: SQL queries moved into `queries/sql/` (the Postgres side of m6 is now `queries/sql/q6_rename_party.sql`). The session 3 harness (`make results-postgres`, `make results-mongo`, `scripts/run-queries.sh`, `tools/lab/results_postgres.py`, `tools/lab/results_mongo.py`) retired: `make results-all` replaces it, and its two reports stay as archives. README brought up to date: the graph model, `make neo4j-load` and `make results-all` in Run it, Q5 in the results table. `docs/findings/cross-model-consistency.md` added. No result changed.

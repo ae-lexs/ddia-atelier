@@ -20,6 +20,7 @@ Each cell: warm median / p95 ms · work · lines of query code.
 | Question | Postgres (rows) | Mongo (docs / keys) | Neo4j (db hits) | Files |
 |---|---|---|---|---|
 | Q1 one artwork | 3.1 / 5.2 · 13 · 55 | 0.4 / 0.5 · 1 / 1 · 2 | 3.4 / 9.9 · 65 · 25 | [`q1_one_artwork.sql`](sql/q1_one_artwork.sql), [`m1_one_artwork.js`](mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](cypher/c1_one_artwork.cypher) |
+| Q1 from the JSONB read model (absorption) | 0.6 / 1.7 · 2 · 4 | not written | not written | [`q1c_jsonb_read_model.sql`](sql/q1c_jsonb_read_model.sql) |
 | Q2 same donor | 3.5 / 5.0 · 4,503 · 18 | 5.6 / 7.7 · 2,304 / 4,498 · 13 | 8.3 / 12.2 · 9,003 · 7 | [`q2_same_donor.sql`](sql/q2_same_donor.sql), [`m2_same_donor.js`](mongo/m2_same_donor.js), [`c2_same_donor.cypher`](cypher/c2_same_donor.cypher) |
 | Q3 declarative | 1,912.9 / 2,296.2 · 1,615,978 · 36 | 115.3 / 132.3 · 26,876 / 33,779 · 29 | 20.3 / 27.4 · 109,220 · 15 | [`q3_two_hops.sql`](sql/q3_two_hops.sql), [`m3_two_hops.js`](mongo/m3_two_hops.js), [`c3_two_hops.cypher`](cypher/c3_two_hops.cypher) |
 | Q3 hand-planned | 19.4 / 21.3 · 47,103 · 45 | 37.8 / 48.5 · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](sql/q3_two_hops_local.sql), [`m3_two_hops.js`](mongo/m3_two_hops.js) |
@@ -28,6 +29,7 @@ Each cell: warm median / p95 ms · work · lines of query code.
 | Q4 per period (a-d) | 273.5 / 307.3 · 1,603,627 · 24 | 1,356.8 / 1,637.0 · 1,110,701 / 1,191,205 · 17 | 439.4 / 497.2 · 4,719,015 · 14 | [`q4_per_period.sql`](sql/q4_per_period.sql), [`m4_per_period.js`](mongo/m4_per_period.js), [`c4_per_period.cypher`](cypher/c4_per_period.cypher) |
 | Q5 provenance (a-b) | 163.3 / 183.2 · 504,014 · 12 | 294.1 / 364.8 · 504,014 / 1 · 6 | 122.0 / 176.5 · 2,016,057 · 6 | [`q5_provenance.sql`](sql/q5_provenance.sql), [`m5_provenance.js`](mongo/m5_provenance.js), [`c5_provenance.cypher`](cypher/c5_provenance.cypher) |
 | Rename a party | 0.7 / 11.1 · 1 · 1 | 17.2 / 19.5 · 2,211 / 2,211 · 6 | 7.1 / 14.3 · 4 · 3 | [`q6_rename_party.sql`](sql/q6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js), [`c6_rename_party.cypher`](cypher/c6_rename_party.cypher) |
+| Rename, with every JSONB copy, one transaction (absorption) | 38.0 / 51.3 · 2,212 · 10 | not written | not written | [`q6c_rename_with_doc.sql`](sql/q6c_rename_with_doc.sql) |
 | Merge, keeping the larger party | 1.1 / 1.8 · 7 · 3 | 19.2 / 24.9 · 2,213 / 2,215 · 9 | 10.2 / 24.1 · 24 · 10 | [`q6_rename_party.sql`](sql/q6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js), [`c6_rename_party.cypher`](cypher/c6_rename_party.cypher) |
 | Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | 12.1 / 18.7 · 2,214 · 2 | 26.6 / 32.8 · 2,211 / 2,211 · 7 | not written | [`q6_rename_party.sql`](sql/q6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js) |
 
@@ -40,6 +42,7 @@ Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no 
 | Q1 one artwork | Postgres | 47.2 | 3.1 | 5.2 | 6.0 |
 | Q1 one artwork | Mongo | 6.6 | 0.4 | 0.5 | 0.5 |
 | Q1 one artwork | Neo4j | 435.2 | 3.4 | 9.9 | 12.3 |
+| Q1 from the JSONB read model (absorption) | Postgres | 11.0 | 0.6 | 1.7 | 2.3 |
 | Q2 same donor | Postgres | 45.0 | 3.5 | 5.0 | 5.6 |
 | Q2 same donor | Mongo | 100.2 | 5.6 | 7.7 | 8.1 |
 | Q2 same donor | Neo4j | 609.5 | 8.3 | 12.2 | 13.1 |
@@ -60,6 +63,7 @@ Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no 
 | Rename a party | Postgres | 6.1 | 0.7 | 11.1 | 19.4 |
 | Rename a party | Mongo | 161.1 | 17.2 | 19.5 | 20.1 |
 | Rename a party | Neo4j | 609.5 | 7.1 | 14.3 | 17.0 |
+| Rename, with every JSONB copy, one transaction (absorption) | Postgres | 114.1 | 38.0 | 51.3 | 56.2 |
 | Merge, keeping the larger party | Postgres | 2.0 | 1.1 | 1.8 | 2.0 |
 | Merge, keeping the larger party | Mongo | 19.8 | 19.2 | 24.9 | 27.7 |
 | Merge, keeping the larger party | Neo4j | 309.0 | 10.2 | 24.1 | 29.2 |
@@ -78,6 +82,8 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 | `q1_one_artwork.sql` | 1 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 25.4 | 2.6 | 5.0 | 5.1 | 10 | 1 |
 | `q1_one_artwork.sql` | 2 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 0.5 | 0.5 | 1.3 | 1.5 | 7 | 1 |
 | `q1_one_artwork.sql` | 3 | `FROM anchor a` | 47.2 | 3.1 | 5.2 | 6.0 | 13 | 1 |
+| `q1c_jsonb_read_model.sql` | 0 | `SET search_path = core, public` | 0.5 | 0.1 | 0.1 | 0.1 |  |  |
+| `q1c_jsonb_read_model.sql` | 1 | `                      WHERE source_id = 'met' AND source_object_id = '` | 11.0 | 0.6 | 1.7 | 2.3 | 2 | 1 |
 | `q2_same_donor.sql` | 0 | `SET search_path = core, raw, public` | 2.2 | 0.1 | 0.4 | 0.5 |  |  |
 | `q2_same_donor.sql` | 1 | `ORDER BY aq.seq` | 15.5 | 0.9 | 1.7 | 2.2 | 5 | 2 |
 | `q2_same_donor.sql` | 2 | `ORDER BY works DESC` | 45.0 | 3.5 | 5.0 | 5.6 | 4,503 | 2 |
@@ -118,6 +124,16 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 | `q6_rename_party.sql` | 18 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_big)` | 0.5 | 0.3 | 0.4 | 0.4 | 2 |  |
 | `q6_rename_party.sql` | 19 | `ROLLBACK` | 0.2 | 0.1 | 0.1 | 0.1 |  |  |
 | `q6_rename_party.sql` | 20 | `GROUP BY p.name ORDER BY p.name` | 3.4 | 1.3 | 1.8 | 2.1 | 2,213 | 2 |
+| `q6c_rename_with_doc.sql` | 0 | `SET search_path = core, public` | 1.2 | 0.1 | 0.2 | 0.2 |  |  |
+| `q6c_rename_with_doc.sql` | 1 | `BEGIN` | 0.1 | 0.1 | 0.1 | 0.1 |  |  |
+| `q6c_rename_with_doc.sql` | 2 | `WHERE name = 'Mrs. H. O. Havemeyer' AND party_kind = 'person'` | 5.0 | 0.4 | 0.9 | 1.0 | 1 |  |
+| `q6c_rename_with_doc.sql` | 3 | `  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('` | 82.2 | 33.9 | 45.2 | 51.3 | 2,211 |  |
+| `q6c_rename_with_doc.sql` | 4 | `COMMIT` | 26.8 | 4.3 | 6.5 | 6.6 |  |  |
+| `q6c_rename_with_doc.sql` | 5 | `BEGIN` | 0.2 | 0.1 | 0.2 | 0.2 |  |  |
+| `q6c_rename_with_doc.sql` | 6 | `WHERE name = 'Louisine Waldron Havemeyer' AND party_kind = 'person'` | 0.3 | 0.2 | 0.3 | 0.5 | 1 |  |
+| `q6c_rename_with_doc.sql` | 7 | `  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('` | 34.3 | 32.5 | 41.7 | 42.0 | 2,211 |  |
+| `q6c_rename_with_doc.sql` | 8 | `COMMIT` | 5.6 | 4.0 | 5.5 | 6.1 |  |  |
+| `q6c_rename_with_doc.sql` | 9 | `        WHERE doc -> 'acquisition' @> '[{"party": "Louisine Waldron Ha` | 8.5 | 7.2 | 10.2 | 10.8 | 2,211 | 1 |
 
 ### Mongo
 
@@ -208,6 +224,9 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 | Q5 Met works with provenance (Postgres) | 0 | 0 | match |
 | Q5 Met works with provenance (Mongo) | 0 | 0 | match |
 | Q5 Met works with provenance (Neo4j) | 0 | 0 | match |
+| Q1 from the JSONB read model: one document (Postgres) | 1 | 1 | match |
+| Q6c reverted: documents with the old name (Postgres) | 2,210 | 2,210 | match |
+| Q6c reverted: documents with the new name (Postgres) | 0 | 0 | match |
 | Writes reverted: Mrs. H. O. Havemeyer rows (Postgres) | 2,210 | 2,210 | match |
 | Writes reverted: Louisine W. Havemeyer rows (Postgres) | 1 | 1 | match |
 | Writes reverted: Mrs. H. O. Havemeyer relationships (Neo4j) | 2,210 | 2,210 | match |

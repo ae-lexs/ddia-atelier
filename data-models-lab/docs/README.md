@@ -54,7 +54,7 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 | Provenance (Q5) | designed (`provenance_event`), empty for the Met | not designed; `m5` reads a placeholder `provenance` array | not designed; `c5` reads a placeholder `OWNED_BY` type |
 | Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added | the loader, plus constraints and indexes; no property is required |
 
-The decision drawn from this table is [ADR-001](../adr/ADR-001-data-model-selection.md): Postgres as the system of record, Mongo as the page's read model, Neo4j for traversals of three hops or more.
+The decision drawn from this table is [ADR-001](../adr/ADR-001-data-model-selection.md): Postgres as the system of record and, through a JSONB table, the page's read model; Neo4j for traversals of three hops or more (revised after the absorption test removed MongoDB).
 
 Numbers are warm medians under the shared protocol (lab README, "Results across models").
 
@@ -70,6 +70,7 @@ Note: the Met CSV's pipe-packed columns are what you get when you force a docume
 
 ## Changelog
 
+- **2026-12-25**: ADR-001 revised after the absorption test (JSONB read model in Postgres; SQL/PGQ absent from Postgres 19).
 - **2026-12-25**: Link to ADR-001.
 - **2026-12-25**: Numbers from the equal memory budget; three-hop row; both merge directions in Mongo.
 - **2026-12-25**: Brought up to date with the graph phase: the graph row, the stores' versions and reports, the measurement protocol, the `:Party(name)` fairness fix, the provenance row, links to each doc.
