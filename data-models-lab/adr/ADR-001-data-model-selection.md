@@ -18,7 +18,7 @@ For one museum collection, use **Postgres alone**:
 - **MongoDB, for the page: not added.** Postgres's page p95 from `core.artwork_doc` is **1.4–1.7 ms** (1.7 in the absorption test, under P3's setup; 1.4 in P4). Mongo's is 0.3–0.5 ms (0.5 in P3, 0.3 in P4). MongoDB would be added only for a page budget below Postgres's re-measured p95, which on this machine falls in 1.4–1.7 ms. No question in the lab has one.
 - **Neo4j, for deep traversals: conditional.** Add the graph projection (§6, "Postgres + Neo4j") when either trigger fires:
   1. **Three-hop traversals become an interactive feature with a p95 budget.** The zones come from the measured three-hop p95 ranges (`q3_depth_sweep.sql`), which don't overlap: Neo4j 143–161 ms (142.6 in P3, 161.4 in P4) and Postgres 244–546 ms (across every protocol run: P3 401.6, P4 364.3, the clean-volume verification 243.9, the `work_mem` control 545.5, and at 64 MB 323.2 and 421.2).
-     - **Budget below 143 ms:** neither store meets it. Measure again.
+     - **Below 161 ms:** no store reliably meets it (Neo4j's own p95 ranges 143–161); measure again.
      - **161–244 ms:** Neo4j meets it and Postgres doesn't. Add the projection.
      - **244–546 ms:** indeterminate on this machine. Measure on production.
      - **Above 546 ms:** Postgres alone.
@@ -224,6 +224,7 @@ The method is part of the evidence. A ranking decided by a few milliseconds is a
 
 ## Changelog
 
+- **2026-12-26**: first trigger zone widened to cover Neo4j's p95 spread.
 - **2026-12-25**: erratum: spill does not explain growth; trigger restated as zones.
 - **2026-12-25**: `work_mem` fairness check on the k = 3 spill ([finding](../docs/findings/postgres-q3-depth-explain.md), follow-up). At 64 MB per session no temp blocks are written, and the two-to-three-hop growth stays 9.1–11.8× (same-session control at 4 MB: 10.8×). §3's spill explains none of the measured growth. The p95 moved outside 364–402 ms: the 64 MB runs gave 323.2 and 421.2, and the same-session 4 MB control gave 545.5. **New range for Postgres's three-hop p95: 244–546 ms** across all runs under the protocol (P3 401.6, P4 364.3, the clean-volume verification 243.9, the control 545.5, at 64 MB 323.2 and 421.2). Neo4j was not re-measured and stays 143–161 ms. The decision text is unchanged.
 - **2026-12-25**: precision pass. Both thresholds stated as the range across P3 and P4 (Postgres three-hop p95 364–402 ms, Neo4j 143–161 ms; the page 1.4–1.7 ms against 0.3–0.5 ms), with re-measurement on the production machine required. The k ≤ 2 row marked not robust across runs. The per-row cost claim replaced with `EXPLAIN (ANALYZE, BUFFERS)`'s mechanism: index probes per frontier entity and a HashAggregate spill of 597 temp blocks. Risk 11 added (the read-heavy assumption). Sub-10 ms differences given in ms before any ratio in §2 and §6.
