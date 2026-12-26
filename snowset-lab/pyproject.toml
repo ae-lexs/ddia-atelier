@@ -1,5 +1,5 @@
 [project]
-name = "snowset-cost"
+name = "snowset-lab"
 version = "0.1.0"
 description = "Testing the COST argument and 'Big Data Is Dead' on Snowflake's Snowset dataset."
 requires-python = ">=3.12"

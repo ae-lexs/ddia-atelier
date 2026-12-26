@@ -2054,7 +2054,7 @@ wheels = [
 ]
 
 [[package]]
-name = "snowset-cost"
+name = "snowset-lab"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
