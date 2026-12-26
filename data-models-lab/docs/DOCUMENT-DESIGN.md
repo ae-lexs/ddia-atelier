@@ -23,7 +23,7 @@ Relational design starts from **entities and dependencies**. The question it ask
 
 **3. Choose the direction of each reference.** Put the array on the side whose cardinality is bounded. An artwork has a few constituents, so it stores their keys. A party has up to 2,210 works, so the party does **not** store them. An unbounded array is the classic anti-pattern: documents grow, writes rewrite them, and there's a 16 MB cap.
 
-**4. Decide which fields to copy next to each reference (extended reference).** Copy what the read path needs, here the name and role, and accept write amplification on rename. Always keep the key next to the copy, so the reference survives.
+**4. Decide which fields to copy next to each reference (extended reference).** Copy what the read path needs and accept write amplification on rename. Keep the rule from the relational design: **copied fields describe the target entity, link fields describe the pair.** Here the copies are the constituent's name, nationality, born, died, identity_basis and is_anonymous. `role`, `qualifier` and `order` are attributes of the link, not copies. Every copied field widens the rename blast radius, so a change to any of them rewrites every copy. Always keep the key next to the copy, so the reference survives.
 
 **5. Index for the access patterns, and state where the schema lives.** Index for multikey array queries. Then decide whether the database enforces structure (a `$jsonSchema` validator, unique indexes) or the readers do. That's Fowler's question about where the schema lives.
 
@@ -33,48 +33,90 @@ Relational design starts from **entities and dependencies**. The question it ask
 classDiagram
     direction LR
     class artworks {
-        _id : string  (artwork_id)
-        source : {id, object_id, accession_number}
-        title : {display, original, english}
-        classification : string[]
-        object_name, department, medium, dimensions
-        date : {display, begin, end}
-        culture, period, dynasty, reign
-        credit_line, accession_year, is_public_domain
+        string _id
+        string source_id
+        string source_object_id
+        string source_accession_number
+        string title_display
+        string title_original
+        string title_english
+        List~string~ classification
+        string object_name
+        string department
+        string medium
+        string dimensions
+        string date_display
+        int date_begin
+        int date_end
+        string culture
+        string period
+        string dynasty
+        string reign
+        string credit_line
+        int accession_year
+        bool is_public_domain
     }
     class constituent_ref {
-        key : string  →constituents._id
-        name, role, qualifier, nationality
-        born, died, identity_basis, is_anonymous, order
+        string key
+        string name
+        string nationality
+        int born
+        int died
+        string identity_basis
+        bool is_anonymous
+        string role
+        string qualifier
+        int order
     }
     class acquisition_ref {
-        seq
-        party_key : string  →parties._id
-        party, party_kind, mode, year
+        int seq
+        string party_key
+        string party
+        string party_kind
+        string mode
+        int year
     }
     class place_entry {
-        relation
-        path : string[]
-        keys : string[]
+        string relation
+        List~string~ path
+        List~string~ keys
     }
     class term_ref {
-        key : string
-        label, kind, aat
+        string key
+        string label
+        string kind
+        string aat
     }
     class constituents {
-        _id, display_name, nationality, birth_year, death_year, ulan_uri, wikidata_uri
+        string _id
+        string display_name
+        string alpha_sort
+        string nationality
+        int birth_year
+        int death_year
+        string bio_display
+        string gender
+        string identity_basis
+        bool is_anonymous
+        string ulan_uri
+        string wikidata_uri
     }
     class parties {
-        _id, name, party_kind
+        string _id
+        string name
+        string party_kind
+        string constituent_key
     }
 
     artworks *-- "0..n" constituent_ref : embedded
     artworks *-- "0..n" acquisition_ref : embedded
     artworks *-- "0..n" place_entry : embedded
     artworks *-- "0..n" term_ref : embedded
-    constituent_ref ..> constituents : key (copied fields)
-    acquisition_ref ..> parties : key (copied fields)
+    constituent_ref ..> constituents : key plus copied fields
+    acquisition_ref ..> parties : party_key plus copied fields
 ```
+
+Diagram notes. Mermaid class members can't contain braces, so sub-documents are written with prefixes: `source_*` stands for `source.{id, object_id, accession_number}`, `title_*` for `title.{display, original, english}`, and `date_*` for `date.{display, begin, end}`. In `constituent_ref`, the fields from `name` to `is_anonymous` are copies of the constituent, and `role`, `qualifier` and `order` belong to the link. `parties.constituent_key` is null in all 17,932 documents.
 
 How to read the diagram: `*--` (filled diamond) means embedded, part of the same document and written atomically with it. `..>` (dashed arrow) means a reference by key to another collection, with a few fields copied next to the key.
 
@@ -85,24 +127,34 @@ How to read the diagram: `*--` (filled diamond) means embedded, part of the same
 | Relationship | Cardinality | Decision | Move | Consequence measured |
 |---|---|---|---|---|
 | artwork → its own fields | 1:1 | fields | 1 | — |
-| artwork → constituents | one-to-few | embed reference plus copied name and role | 2, 4 | Q1 in 1 ms; rename cost |
-| artwork → acquisition parties | one-to-few (per artwork) | embed reference plus copied name | 2, 4 | m6: 2,210 documents per rename |
+| artwork → constituents | one-to-few | embed reference; copy name, nationality, born, died, identity_basis, is_anonymous; link fields role, qualifier, order | 2, 4 | Q1 in 1 ms; 6 copied fields can each trigger a mass rewrite |
+| artwork → acquisition parties | one-to-few (per artwork) | embed reference; copy name and party_kind; link fields seq, mode, year | 2, 4 | m6: 2,210 documents per rename |
 | party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through a multikey index |
-| artwork → places | one-to-few | embed the **precomputed path**, not the hierarchy | 2 | no recursion at read time, but a place rename rewrites every path |
+| artwork → places | one-to-few | embed the **precomputed path** (one element per level) plus the key of every ancestor | 2 | "within Japan" is an exact array match (253 docs); unindexed; a place rename rewrites every path |
 | artwork → terms | one-to-few | embed | 2 | — |
-| title | 1:2 (original, English) | split into a sub-document | 1 | the problem Postgres still has (migration 003) is fixed here |
+| title | 1:2 (original, English) | split into a sub-document | 1 | fixes what Postgres still packs (backlog item 1, the planned migration 003) |
 | constituents, parties | entities | separate collections, for identity and the rename test | 5 | no unique index: a duplicate party would be accepted |
 
 Choices Claude Code made where the brief left room: IDs are stored as strings. `terms` carries both subject and classification rows. `dynasty` and `reign` are included because Q1 reads them. m3a uses `$lookup` rather than `$graphLookup` (the reason is in the file header).
+
+## Decisions recorded after the design-vs-implementation audit
+
+An audit of the built collections against this document found 14 differences (`docs/findings/document-design-vs-implementation.md`). The corrections above fix the claims in this document. These are the decisions on what remains:
+
+- **Dangling references** (`terms[].key`, `places[].keys`): kept. They make the absence of foreign keys in the document model visible. A key is just a string, and nothing checks that its target exists.
+- **Classification stored twice** (`classification[]` and as terms entries): kept for v1, and noted as accidental redundancy. It's a copy with no reader that needs it, so it's write amplification bought for nothing.
+- **Missing values stored as null, not omitted:** kept, so that every document has the same shape and query predicates are the same as in SQL. Omitting the fields would save bytes and turn `$exists` into the test. That's a real document-model choice, and this design takes the uniform side on purpose.
+- **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
+- **No m5:** added. `m5_provenance.js` returns nothing for the Met, matching Q5.
 
 ## What the design makes easy, hard, and invisible
 
 - **Easy to write:** Q1, because the aggregate *is* the question: 2 lines against 55 of SQL. Q3 as a single pipeline is easy too. Every artwork document carries its edge keys, so a document works as a **node with its adjacency list attached** (120.9 ms, against 1,914 ms for the declarative SQL edge view). But it is **not the fastest**: hand-planned SQL with indexes does the same two hops in 25.7 ms warm.
 - **Hard:**
-  - Q4: scanning one attribute reads about 2 KB documents (row versus column storage, chapter 4).
+  - Q4: scanning one attribute reads whole documents, about 1.3 KB each on average (1,314 B after the title fix), against narrow columns in Postgres (row versus column storage, chapter 4).
   - Renames: write amplification proportional to fan-out.
   - Anything across aggregates is not atomic without a replica set.
-- **Invisible:** the place hierarchy. Embedding the path turns the tree into strings, so "every work made anywhere within Japan" works only if the path happens to contain "Japan". Duplicate entities are also invisible, since nothing enforces uniqueness on `parties`.
+- **Invisible:** the downward direction of the place tree. Each document knows its own ancestors (path plus keys), so "within Japan" works as an exact match. But there's no way to ask for a place's children, or for places that no artwork links to. Also invisible: duplicate entities, since nothing enforces uniqueness on `parties`, and dangling references, since `terms[].key` and `places[].keys` point to Postgres IDs that no Mongo collection holds.
 
 ## Measured results (warm, single runs; see the variance caveat)
 
@@ -120,7 +172,7 @@ Choices Claude Code made where the brief left room: IDs are stored as strings. `
 - **The differences that matter are in lines of code, in the shape of write costs, and in scans.**
 - **Variance caveat:** single runs. Cold Mongo m3a measured 1,894, 551 and 734 ms over three runs. From the graph phase on, report the median and p95 over 10 warm runs.
 
-**Sizes:** Mongo holds 652 MiB of data (278 MiB on disk, compressed). Documents average 1,356 B, and the largest is 33 KB (object 385517, with 149 constituents; this is where the Outlier pattern applies). Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
+**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk; the on-disk size varied between identical loads, 278–306 MiB). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
 
 ## Where this differs from the relational design, conceptually
 
@@ -130,7 +182,7 @@ Choices Claude Code made where the brief left room: IDs are stored as strings. `
 | Unit of consistency | the transaction, across any rows | the document (multi-document needs a transaction and a replica set) |
 | Redundancy | eliminated (normal forms) | chosen deliberately (extended reference) |
 | Cost of a rename | 1 row, 1.4 ms warm | 1 party + 2,210 documents, 18.6 ms warm, not atomic across documents |
-| Cost of an identity merge | depends on which ID survives: 0.8 ms (keep the larger) vs 16.5 ms (keep the smaller) | 2,211 documents, about 18.5 ms, either way |
+| Cost of an identity merge | depends on which ID survives: 0.8 ms (keep the larger) vs 16.5 ms (keep the smaller) | keep the larger: 2,211 documents, 18.5 ms; the other direction would rewrite 2,210 by count (not timed) |
 | Cost of reading the page | 13 rows, 55 lines of SQL, 1.2 ms warm | 1 document, 2 lines, 1.0 ms warm |
 | Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added |
 

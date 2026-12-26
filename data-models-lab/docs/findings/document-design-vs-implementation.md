@@ -19,19 +19,27 @@ Where the two agree, it isn't listed. They agree on:
 - **Acquisition references.** The table says "copied name". The copies are `party` (the name) and `party_kind`; `seq`, `mode` and `year` describe the link. Again, the diagram matches the implementation and the table doesn't.
 - **What m6 shows.** Renaming a party rewrites only `party`. A change to a constituent's nationality or dates, an anonymous flag, or a party's kind would also rewrite every copy. None of those was measured.
 
+**Resolution:** corrected in the doc.
+
 ### 2. The `constituents` collection has more fields than the diagram
 
 - **Diagram:** `_id, display_name, nationality, birth_year, death_year, ulan_uri, wikidata_uri`.
 - **Collection:** the same, plus `alpha_sort`, `bio_display`, `gender`, `identity_basis` and `is_anonymous`. That is every column of `core.constituent`.
+
+**Resolution:** corrected in the doc.
 
 ### 3. The `parties` collection has one more field than the diagram
 
 - **Diagram:** `_id, name, party_kind`.
 - **Collection:** also `constituent_key`, which is null in all 17,932 documents, as `core.party.constituent_id` is.
 
+**Resolution:** corrected in the doc.
+
 ### 4. Term and place keys point to collections that don't exist
 
 `terms[].key` (term_id) and `places[].keys` (place_id) hold Postgres ids, but Mongo has no `terms` or `places` collection. Only three collections exist: `artworks`, `constituents` and `parties`. The diagram draws no arrow for these keys, but it calls the embedded term a `term_ref`. In this store they are references with nothing on the other end.
+
+**Resolution:** kept by decision; see `docs/DOCUMENT-DESIGN.md`, "Decisions recorded after the design-vs-implementation audit".
 
 ### 5. The place hierarchy is not entirely invisible
 
@@ -43,14 +51,20 @@ Where the two agree, it isn't listed. They agree on:
   - What the documents lose is the tree's other directions: a place's children, and places that no artwork links to.
   - This was not compared with Postgres.
 
+**Resolution:** corrected in the doc.
+
 ### 6. Classification is stored twice in each document
 
 - **Design:** the diagram has both `classification : string[]` and `term_ref.kind`, and the decisions table says nothing about the overlap.
 - **Implementation:** every classification row appears both as a label in `classification` and as an element of `terms` with `kind: "classification"`. That is 500,481 elements of `terms`; the other 411,481 are subjects. The two never disagree: the count of documents where the sizes differ is 0. The design's fairness rule covers computed fields, not repeats within one document.
 
+**Resolution:** kept by decision; see `docs/DOCUMENT-DESIGN.md`, "Decisions recorded after the design-vs-implementation audit".
+
 ### 7. Absent values are stored as null
 
 The design doesn't say whether a missing value is omitted or stored. The loader writes every field in every document, null when there is no value. For example, `period` is null in 412,424 of 504,013 documents, `culture` in 293,919 and `dynasty` in 480,669.
+
+**Resolution:** kept by decision; see `docs/DOCUMENT-DESIGN.md`, "Decisions recorded after the design-vs-implementation audit".
 
 ### 8. `title.english` when there is no pipe
 
@@ -58,10 +72,14 @@ The design doesn't say whether a missing value is omitted or stored. The loader 
 - **Implementation:** for the 466,652 titles that have no `|`, `original` is null and `english` is a copy of `display`, whatever language the title is in.
 - **Nulls:** 27,782 artworks have no title, so all three fields are null.
 
+**Resolution:** fixed in the loader. `title.english` is now the part after the first `|`, and null when there is none; `display` is the full source title, and `original` is unchanged. After the reload, 9,579 documents have `english` not null and 9,579 have `original` not null. The decision is recorded in the design; see `docs/DOCUMENT-DESIGN.md`, "Decisions recorded after the design-vs-implementation audit".
+
 ### 9. Document size in the Q4 note
 
 - **Design:** "Q4: scanning one attribute reads about 2 KB documents."
 - **Measured:** `DOCUMENTS.md` gives an average of 1,356 B of BSON, and m4a and m4d examined 504,013 documents each.
+
+**Resolution:** corrected in the doc.
 
 ### 10. The identity merge in Mongo, "either way"
 
@@ -70,9 +88,13 @@ The design doesn't say whether a missing value is omitted or stored. The loader 
   - Keeping the smaller id was not run in Mongo. `DOCUMENTS.md` gives its size by reasoning, not measurement: 2,210 documents, since the one artwork of the smaller party would already carry the surviving key and name. It has no time.
   - The 0.8 ms and 16.5 ms in the relational column were both measured.
 
+**Resolution:** corrected in the doc.
+
 ### 11. "Migration 003"
 
 The design says the title split fixes "the problem Postgres still has (migration 003)". There is no migration 003: `postgres/migrations/` holds only `001` and `002`. The fix is item 1 in `docs/findings/backlog.md`, "Migration 003: `artwork.title` is multi-valued".
+
+**Resolution:** corrected in the doc.
 
 ### 12. Five questions, but four in Mongo
 
@@ -80,15 +102,21 @@ The design says the title split fixes "the problem Postgres still has (migration
 - **Implementation:** `queries/mongo/` has m1–m4 and m6; there is no m5 (provenance). BRIEF-03 lists no m5.
 - **Data:** in Postgres, Q5 returns 0 rows, because `core.provenance_event` is empty.
 
+**Resolution:** added: `queries/mongo/m5_provenance.js`, run by `make results-mongo`, reports 0 Met works with provenance. The projection still has no `provenance` field, because `core.provenance_event` is empty; see `docs/DOCUMENT-DESIGN.md`, "Decisions recorded after the design-vs-implementation audit".
+
 ### 13. The outlier is not handled
 
 - **Design:** the largest document (object 385517, 149 constituents) is "where the Outlier pattern applies".
 - **Implementation:** the Outlier pattern is not implemented. That document embeds all 149 constituents, like any other.
 - **Other arrays:** the largest arrays elsewhere are 8 acquisitions, 5 places and 19 terms.
 
+**Resolution:** corrected in the doc.
+
 ### 14. Q2 and the multikey index
 
 The design says Q2 "goes through a multikey index". It was not explained again for this comparison. The evidence is in `RESULTS-mongo.md`: m2 examined 4,498 keys and 2,304 documents, and `acquisition.party_key_1` is the only index on that field.
+
+**Resolution:** not changed in the doc. The decisions table still says "Q2 goes through a multikey index", with no evidence added. The evidence is still m2's 4,498 keys examined, from `RESULTS-mongo.md`.
 
 ## References
 
@@ -99,4 +127,5 @@ The design says Q2 "goes through a multikey index". It was not explained again f
 
 ## Changelog
 
+- **2026-12-25**: A resolution line for each of the 14 items: corrected in the doc (#1, #2, #3, #5, #9, #10, #11, #13), fixed in the loader (#8), kept by decision (#4, #6, #7), added (#12), or not changed in the doc (#14).
 - **2026-12-25**: First version, comparing `DOCUMENT-DESIGN.md` with the implementation loaded at a41cbd0.

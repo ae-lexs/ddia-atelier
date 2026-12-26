@@ -74,7 +74,7 @@ def artwork_doc(r, paths, stats):
         original, english = title.split("|", 1)
         stats["titles_with_pipe"] += 1
     else:
-        original, english = None, title
+        original, english = None, None   # no pipe: no separate English title (display has the full title)
     return {
         "_id": aid,
         "source": {"id": src, "object_id": oid, "accession_number": acc},

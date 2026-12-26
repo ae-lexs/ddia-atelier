@@ -37,6 +37,8 @@ QUESTIONS = [
      ("m3_two_hops.js", ["m3b application-side (3 queries)"], "(b)")),
     ("Q4 per period (a-d)", ("q4_per_period.sql", [0, 1, 2, 3]),
      ("m4_per_period.js", ["m4a coverage", "m4b top 30 periods", "m4c Edo spellings", "m4d works per century"], None)),
+    ("Q5 provenance (a-b)", ("q5_provenance.sql", [0, 1]),
+     ("m5_provenance.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"], None)),
 ]
 
 
@@ -126,6 +128,13 @@ def main():
          "totalDocsExamined and totalKeysExamined, summed over the explain tree (`$lookup` stages report their own). "
          "Postgres times are from `logs/queries/postgres/` (see `RESULTS-postgres.md`); its rows examined come from a "
          "separate `EXPLAIN (ANALYZE, BUFFERS)` of the same statements, warm.", ""]
+
+    # --- which logs ran before the latest load
+    loaded = pathlib.Path("logs/mongo-load.json").stat().st_mtime
+    stale = sorted(f.name[:-4] for f in MLOGS.glob("m*.js.txt") if f.stat().st_mtime < loaded)
+    if stale:
+        w += ["**Not rerun after the latest `make mongo-load`:** " + ", ".join(f"`{n}`" for n in stale)
+              + ". Their numbers are from the run before that load; `make results-mongo` reruns everything.", ""]
 
     # --- sizes
     w += ["## Sizes", ""]
@@ -218,6 +227,7 @@ def main():
     m2 = {r["party"]: r["works"] for r in g("m2_same_donor.js", "m2 works per shared party")}
     checks = [
         ("artworks documents", 504013, load["artworks"]), ("titles with a pipe", 9579, load["titles_with_pipe"]),
+        ("title.english not null", 9579, db.artworks.count_documents({"title.english": {"$ne": None}})),
         ("M2 H. O. Havemeyer Collection", 2285, m2.get("H. O. Havemeyer Collection")),
         ("M2 Mrs. H. O. Havemeyer", 2209, m2.get("Mrs. H. O. Havemeyer")),
         ("M3a hop 1", 2689, g("m3_two_hops.js", "m3a one pipeline ($lookup)")["hop1_works"]),
@@ -228,6 +238,8 @@ def main():
         ("M4 distinct periods", 1933, g("m4_per_period.js", "m4a coverage")["distinct_periods"]),
         ("M4 Edo variants (rows)", 71, g("m4_per_period.js", "m4c Edo spellings")["rows"]),
         ("M4 centuries (rows)", 96, g("m4_per_period.js", "m4d works per century")["rows"]),
+        ("M5 Met works with provenance", 0, {r["source_id"]: r["works_with_provenance"]
+                                              for r in g("m5_provenance.js", "m5b works with provenance per source")}.get("met")),
         ("M6 reverted (1 = yes)", 1, int(rv["identical"])),
     ]
     w += ["## Checks against Postgres", ""]
