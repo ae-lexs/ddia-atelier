@@ -1,0 +1,10 @@
+docker_mem_bytes=8321712128
+docker_cpus=10
+postgres_mem_limit_bytes=3221225472
+mongo_mem_limit_bytes=3221225472
+neo4j_mem_limit_bytes=3221225472
+postgres_shared_buffers=1GB
+mongo_wiredtiger_cache_bytes=1073741824
+neo4j_heap_initial=1g
+neo4j_heap_max=1g
+neo4j_pagecache=1g

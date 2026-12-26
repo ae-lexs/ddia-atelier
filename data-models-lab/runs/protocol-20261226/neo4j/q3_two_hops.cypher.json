@@ -1,0 +1,34 @@
+{
+ "store": "neo4j",
+ "file": "queries/neo4j/q3_two_hops.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})\nMATCH (a)-[:MADE_BY|ACQUIRED_FROM]->(e0)\nWHERE (e0:Constituent AND NOT e0:Anonymous) OR (e0:Party AND e0.party_kind IN ['person', 'collection'])\nWITH a, collect(DISTINCT e0) AS entities0\nUNWIND entities0 AS e0\nMATCH (e0)<-[:MADE_BY|ACQUIRED_FROM]-(h1:Artwork)\nWITH a, collect(DISTINCT h1) AS hop1\nUNWIND hop1 AS h1\nMATCH (h1)-[:MADE_BY|ACQUIRED_FROM]->(e1)\nWHERE (e1:Constituent AND NOT e1:Anonymous) OR (e1:Party AND e1.party_kind IN ['person', 'collection'])\nWITH a, hop1, collect(DISTINCT e1) AS entities1\nUNWIND entities1 AS e1\nMATCH (e1)<-[:MADE_BY|ACQUIRED_FROM]-(h2:Artwork)\nWITH a, hop1, entities1, count(DISTINCT h2) AS reached2\nRETURN size(hop1) - 1 AS hop1_works, reached2 - size(hop1) AS hop2_new_works, size(entities1) AS hop1_entities",
+   "ms": [
+    1000.8075418882072,
+    48.21366583928466,
+    43.61066734418273,
+    31.838083174079657,
+    34.72208417952061,
+    22.46474986895919,
+    22.72824989631772,
+    17.475042026489973,
+    24.38499964773655,
+    19.943375140428543,
+    34.328166861087084
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "hop1_works": 3247,
+     "hop2_new_works": 31979,
+     "hop1_entities": 326
+    }
+   ],
+   "work": {
+    "db_hits": 150992
+   }
+  }
+ ]
+}

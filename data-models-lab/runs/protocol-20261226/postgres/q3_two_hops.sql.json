@@ -1,0 +1,87 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q3_two_hops.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    0.415874645113945,
+    0.5242913030087948,
+    0.13924995437264442,
+    0.4402920603752136,
+    0.2965000458061695,
+    0.3382079303264618,
+    0.4621250554919243,
+    0.13783294707536697,
+    0.3413748927414417,
+    0.17687492072582245,
+    0.15425030142068863
+   ]
+  },
+  {
+   "text": "WITH anchor AS (\n  SELECT artwork_id FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\nedges AS (\n  SELECT ac.artwork_id, 'constituent' AS entity_kind, ac.constituent_id AS entity_id\n  FROM artwork_constituent ac\n  JOIN constituent c ON c.constituent_id = ac.constituent_id\n  WHERE NOT c.is_anonymous\n  UNION\n  SELECT aq.artwork_id, 'party', aq.party_id\n  FROM artwork_acquisition aq\n  JOIN party p ON p.party_id = aq.party_id\n  WHERE p.party_kind IN ('person', 'collection')      -- <- your DECISION\n)\nSELECT e1.entity_kind,\n       coalesce(c.display_name, p.name) AS via,\n       count(DISTINCT e2.artwork_id)    AS neighbours\nFROM edges e1\nJOIN edges e2 ON e2.entity_kind = e1.entity_kind\n             AND e2.entity_id   = e1.entity_id\n             AND e2.artwork_id <> e1.artwork_id\nLEFT JOIN constituent c ON e1.entity_kind = 'constituent' AND c.constituent_id = e1.entity_id\nLEFT JOIN party p       ON e1.entity_kind = 'party'       AND p.party_id       = e1.entity_id\nWHERE e1.artwork_id = (SELECT artwork_id FROM anchor)\nGROUP BY 1, 2\nORDER BY neighbours DESC",
+   "ms": [
+    1229.1618762537837,
+    1086.175583768636,
+    976.3809591531754,
+    1265.4680842533708,
+    1128.202833700925,
+    1151.5250001102686,
+    1096.6344587504864,
+    1138.4591259993613,
+    1077.779209241271,
+    1079.493751283735,
+    935.7139589264989
+   ],
+   "rows": 3,
+   "result": [
+    {
+     "entity_kind": "party",
+     "via": "H. O. Havemeyer Collection",
+     "neighbours": 2285
+    },
+    {
+     "entity_kind": "party",
+     "via": "Mrs. H. O. Havemeyer",
+     "neighbours": 2209
+    },
+    {
+     "entity_kind": "constituent",
+     "via": "Katsushika Hokusai",
+     "neighbours": 985
+    }
+   ],
+   "work": {
+    "rows": 1496126
+   }
+  },
+  {
+   "text": "WITH anchor AS (\n  SELECT artwork_id FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\nedges AS (\n  SELECT ac.artwork_id, 'constituent' AS entity_kind, ac.constituent_id AS entity_id\n  FROM artwork_constituent ac\n  JOIN constituent c ON c.constituent_id = ac.constituent_id\n  WHERE NOT c.is_anonymous\n  UNION\n  SELECT aq.artwork_id, 'party', aq.party_id\n  FROM artwork_acquisition aq\n  JOIN party p ON p.party_id = aq.party_id\n  WHERE p.party_kind IN ('person', 'collection')      -- <- your DECISION\n),\nhop1 AS (\n  SELECT DISTINCT e2.artwork_id\n  FROM edges e1\n  JOIN edges e2 ON e2.entity_kind = e1.entity_kind\n               AND e2.entity_id   = e1.entity_id\n  WHERE e1.artwork_id = (SELECT artwork_id FROM anchor)\n    AND e2.artwork_id <> e1.artwork_id\n),\nhop2 AS (\n  SELECT DISTINCT e2.artwork_id\n  FROM hop1 h\n  JOIN edges e1 ON e1.artwork_id  = h.artwork_id\n  JOIN edges e2 ON e2.entity_kind = e1.entity_kind\n               AND e2.entity_id   = e1.entity_id\n)\nSELECT\n  (SELECT count(*) FROM hop1) AS hop1_works,\n  (SELECT count(*) FROM hop2\n     WHERE artwork_id NOT IN (SELECT artwork_id FROM hop1)\n       AND artwork_id <> (SELECT artwork_id FROM anchor)) AS hop2_new_works,\n  (SELECT count(*) FROM artwork) AS collection_size",
+   "ms": [
+    2783.827543258667,
+    2448.047000914812,
+    2639.9876680225134,
+    2531.367084942758,
+    2614.7440848872066,
+    2626.585834659636,
+    2471.9059178605676,
+    2587.6122917979956,
+    2528.3660013228655,
+    2452.933043241501,
+    2656.893917825073
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "hop1_works": 3247,
+     "hop2_new_works": 31979,
+     "collection_size": 644393
+    }
+   ],
+   "work": {
+    "rows": 2036264
+   }
+  }
+ ]
+}

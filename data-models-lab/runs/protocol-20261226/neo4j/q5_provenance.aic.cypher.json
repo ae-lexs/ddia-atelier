@@ -1,0 +1,113 @@
+{
+ "store": "neo4j",
+ "file": "logs/protocol/anchor/q5_provenance.aic.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (a:Artwork {source_id: 'aic', source_object_id: '111442'})<-[:OF]-(e:OwnershipEvent)\nOPTIONAL MATCH (e)-[:BY]->(p:Party)\nRETURN e.seq AS seq, e.start_year AS start_year, e.end_year AS end_year, p.name AS owner\nORDER BY seq",
+   "ms": [
+    500.6492086686194,
+    68.40612599626184,
+    21.16033434867859,
+    4.958208184689283,
+    4.492915701121092,
+    4.549874924123287,
+    9.389749728143215,
+    6.655958015471697,
+    3.127957694232464,
+    2.9405830428004265,
+    16.42412506043911
+   ],
+   "rows": 9,
+   "result": [
+    {
+     "seq": 1,
+     "start_year": null,
+     "end_year": null,
+     "owner": null
+    },
+    {
+     "seq": 2,
+     "start_year": 1893,
+     "end_year": 1893,
+     "owner": null
+    },
+    {
+     "seq": 3,
+     "start_year": 1979,
+     "end_year": 1979,
+     "owner": null
+    },
+    {
+     "seq": 4,
+     "start_year": null,
+     "end_year": null,
+     "owner": null
+    },
+    {
+     "seq": 5,
+     "start_year": 1893,
+     "end_year": 1893,
+     "owner": null
+    },
+    {
+     "seq": 6,
+     "start_year": 1894,
+     "end_year": 2026,
+     "owner": null
+    },
+    {
+     "seq": 7,
+     "start_year": null,
+     "end_year": null,
+     "owner": null
+    },
+    {
+     "seq": 8,
+     "start_year": 1899,
+     "end_year": 1899,
+     "owner": "Durand-Ruel"
+    },
+    {
+     "seq": 9,
+     "start_year": 1910,
+     "end_year": 1910,
+     "owner": "the Art Institute of Chicago"
+    }
+   ],
+   "work": {
+    "db_hits": 63
+   }
+  },
+  {
+   "text": "MATCH (a:Artwork)\nRETURN a.source_id AS source_id, count(CASE WHEN EXISTS { (a)<-[:OF]-(:OwnershipEvent) } THEN 1 END) AS works_with_provenance\nORDER BY source_id",
+   "ms": [
+    1732.9028761014342,
+    1202.4972499348223,
+    390.5040002427995,
+    300.6676253862679,
+    256.804957985878,
+    338.3920839987695,
+    409.344042185694,
+    273.3905827626586,
+    216.18687501177192,
+    216.03300096467137,
+    227.5445000268519
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "source_id": "aic",
+     "works_with_provenance": 36154
+    },
+    {
+     "source_id": "met",
+     "works_with_provenance": 0
+    }
+   ],
+   "work": {
+    "db_hits": 2040203
+   }
+  }
+ ]
+}

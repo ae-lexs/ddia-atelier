@@ -151,7 +151,7 @@ Choices Claude Code made where the brief left room: IDs are stored as strings. `
 
 ## 5. Measured results
 
-Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Mongo's operations are the ones each `.js` file prints with `LAB_SPEC=1`, replayed with pymongo; m3b is timed end to end, the three finds plus the client work that derives the next keys.
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`reports/RESULTS-all.md`](../reports/RESULTS-all.md) (`make results-all`). Mongo's operations are the ones each `.js` file prints with `LAB_SPEC=1`, replayed with pymongo; m3b is timed end to end, the three finds plus the client work that derives the next keys.
 
 | Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
 |---|---|---|---|---|
@@ -187,7 +187,7 @@ An audit of the built collections against this document found 14 differences (`d
 - **A source's extra fields are plain top-level fields (brief 05b, D6).** Chicago's fields that no question reads (`artwork.extra` in Postgres) are merged into the document as they are. Mongo needed no change to accept them; nothing checks their names or types, and the projection refuses only a clash with a modelled field.
 - **Provenance is undesigned in the document model.** The diagram has no provenance; `provenance` in `q5_provenance.js` is a placeholder array for phase 2, absent from every document, as `OWNED_BY` is in the graph (`GRAPH-DESIGN.md` §6). Only the relational model designs it (`provenance_event`).
 
-**Superseded: single-run numbers (session 3, `queries/RESULTS-mongo.md`).** Before the graph phase, §5 reported one warm run per query. They are kept here and replaced above by the shared protocol:
+**Superseded: single-run numbers (session 3, `reports/archive/RESULTS-mongo.md`).** Before the graph phase, §5 reported one warm run per query. They are kept here and replaced above by the shared protocol:
 
 | Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
 |---|---|---|---|---|
@@ -261,3 +261,6 @@ The variance caveat they carried: cold Mongo m3a measured 1,894, 551 and 734 ms 
 - Martin Fowler, "Schemaless Data Structures" (2013). DDIA ref 19.
 - MongoDB manual, "Schema Validation" (`$jsonSchema`). The mechanism for moving the schema from the readers into the database, if phase 2 chooses to.
 
+## Changelog
+
+- **2026-12-26**: Section added; results links now point to `reports/`.

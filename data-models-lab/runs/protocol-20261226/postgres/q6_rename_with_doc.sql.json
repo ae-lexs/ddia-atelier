@@ -1,0 +1,190 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q6_rename_with_doc.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, public",
+   "ms": [
+    2.720542252063751,
+    0.12254202738404274,
+    0.1160833053290844,
+    0.10391697287559509,
+    0.1482502557337284,
+    0.1439168117940426,
+    0.170957762748003,
+    0.1704157330095768,
+    0.16566598787903786,
+    0.2759164199233055,
+    0.3181658685207367
+   ]
+  },
+  {
+   "text": "BEGIN",
+   "ms": [
+    0.14870800077915192,
+    0.06487499922513962,
+    0.0588749535381794,
+    0.059416983276605606,
+    0.0649159774184227,
+    0.06454205140471458,
+    0.06649969145655632,
+    0.06345799192786217,
+    0.06816629320383072,
+    0.16033323481678963,
+    0.12358278036117554
+   ]
+  },
+  {
+   "text": "UPDATE party SET name = 'Louisine Waldron Havemeyer'\nWHERE name = 'Mrs. H. O. Havemeyer' AND party_kind = 'person'",
+   "ms": [
+    6.7472499795258045,
+    0.6138752214610577,
+    0.5876668728888035,
+    0.5025416612625122,
+    0.5237078294157982,
+    0.6545409560203552,
+    0.5967090837657452,
+    0.6726672872900963,
+    0.8554579690098763,
+    1.3543344102799892,
+    1.0831248946487904
+   ],
+   "work": {
+    "rows": 1
+   }
+  },
+  {
+   "text": "UPDATE artwork_doc d\nSET doc = jsonb_set(d.doc, '{acquisition}',\n      (SELECT jsonb_agg(CASE WHEN e ->> 'party_key' = p.party_id::text\n                             THEN jsonb_set(e, '{party}', to_jsonb(p.name)) ELSE e END ORDER BY i)\n       FROM jsonb_array_elements(d.doc -> 'acquisition') WITH ORDINALITY AS x(e, i)))\nFROM party p\nWHERE p.name = 'Louisine Waldron Havemeyer' AND p.party_kind = 'person'\n  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('party_key', p.party_id))",
+   "ms": [
+    418.35029190406203,
+    38.52695785462856,
+    45.26970908045769,
+    42.25245816633105,
+    40.384791791439056,
+    56.37275008484721,
+    40.99654173478484,
+    64.17483277618885,
+    82.40170776844025,
+    73.83854128420353,
+    52.18429211527109
+   ],
+   "work": {
+    "rows": 2211
+   }
+  },
+  {
+   "text": "COMMIT",
+   "ms": [
+    17.416249960660934,
+    3.944333177059889,
+    4.224083852022886,
+    3.4611248411238194,
+    4.780083894729614,
+    1.568458043038845,
+    5.352209322154522,
+    6.11837487667799,
+    3.1357090920209885,
+    8.094375021755695,
+    3.7945001386106014
+   ]
+  },
+  {
+   "text": "BEGIN",
+   "ms": [
+    0.1254999078810215,
+    0.09641703218221664,
+    0.07516704499721527,
+    0.0883340835571289,
+    0.08333427831530571,
+    0.05229189991950989,
+    0.07124990224838257,
+    0.1270831562578678,
+    0.13654213398694992,
+    0.14954200014472008,
+    0.1044170930981636
+   ]
+  },
+  {
+   "text": "UPDATE party SET name = 'Mrs. H. O. Havemeyer'\nWHERE name = 'Louisine Waldron Havemeyer' AND party_kind = 'person'",
+   "ms": [
+    0.2804999239742756,
+    0.23850006982684135,
+    0.17783325165510178,
+    0.1843753270804882,
+    0.17587514594197273,
+    0.15691714361310005,
+    0.17191702499985695,
+    0.2861251123249531,
+    0.2465411089360714,
+    0.22779079154133797,
+    0.21624984219670296
+   ],
+   "work": {
+    "rows": 1
+   }
+  },
+  {
+   "text": "UPDATE artwork_doc d\nSET doc = jsonb_set(d.doc, '{acquisition}',\n      (SELECT jsonb_agg(CASE WHEN e ->> 'party_key' = p.party_id::text\n                             THEN jsonb_set(e, '{party}', to_jsonb(p.name)) ELSE e END ORDER BY i)\n       FROM jsonb_array_elements(d.doc -> 'acquisition') WITH ORDINALITY AS x(e, i)))\nFROM party p\nWHERE p.name = 'Mrs. H. O. Havemeyer' AND p.party_kind = 'person'\n  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('party_key', p.party_id))",
+   "ms": [
+    55.09554175660014,
+    35.43008305132389,
+    37.949916906654835,
+    37.852250039577484,
+    39.001458790153265,
+    36.34741576388478,
+    43.18866739049554,
+    51.13233299925923,
+    54.79225004091859,
+    54.17170841246843,
+    39.67479197308421
+   ],
+   "work": {
+    "rows": 2211
+   }
+  },
+  {
+   "text": "COMMIT",
+   "ms": [
+    4.520000424236059,
+    2.790833357721567,
+    3.8105002604424953,
+    8.216584101319313,
+    3.659375011920929,
+    11.786958202719688,
+    10.22887509316206,
+    7.64120789244771,
+    4.867624957114458,
+    3.5288329236209393,
+    5.076249595731497
+   ]
+  },
+  {
+   "text": "SELECT (SELECT count(*) FROM party WHERE name = 'Mrs. H. O. Havemeyer' AND party_kind = 'person') AS parties,\n       (SELECT count(*) FROM artwork_doc\n        WHERE doc -> 'acquisition' @> '[{\"party\": \"Mrs. H. O. Havemeyer\"}]') AS docs_with_old_name,\n       (SELECT count(*) FROM artwork_doc\n        WHERE doc -> 'acquisition' @> '[{\"party\": \"Louisine Waldron Havemeyer\"}]') AS docs_with_new_name",
+   "ms": [
+    8.74225003644824,
+    11.763292364776134,
+    10.004083160310984,
+    11.726625263690948,
+    12.585208751261234,
+    12.715499848127365,
+    15.738749876618385,
+    23.616416845470667,
+    16.733749769628048,
+    14.941292349249125,
+    22.022041026502848
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "parties": 1,
+     "docs_with_old_name": 2210,
+     "docs_with_new_name": 0
+    }
+   ],
+   "work": {
+    "rows": 2211
+   }
+  }
+ ]
+}

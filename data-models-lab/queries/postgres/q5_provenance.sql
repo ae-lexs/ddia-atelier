@@ -4,16 +4,6 @@
 -- Run it anyway: an empty result is the finding ("the model can ask a
 -- question the data can't answer"). In phase 2, switch the anchor to a
 -- Chicago work.
---
--- PREDICTIONS (fill in BEFORE running, for phase 2)
---   joins:                                  ?
---   chain length for a typical painting:    ?
---   % of owners resolved to a party:        ?
---
--- RESULT
---   Met (today):
---   Chicago (phase 2):
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

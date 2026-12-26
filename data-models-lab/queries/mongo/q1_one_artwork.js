@@ -3,16 +3,6 @@
 // Definition: the anchor as one document: its own fields plus embedded
 //   constituents (with role), terms, acquisition parties, and places (paths).
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
-//
-// PREDICTIONS (fill in BEFORE running)
-//   documents examined:                   ?
-//   time (ms):                            ?
-//   hardest part to write:                ?
-//
-// RESULT
-//   documents / keys examined:
-//   execution time (cold / warm):
-//   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
 // stats(explain): totalDocsExamined / totalKeysExamined summed over the

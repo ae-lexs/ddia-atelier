@@ -1,0 +1,10 @@
+ Container data-models-lab-tools-run-044a25427bda Creating 
+ Container data-models-lab-tools-run-044a25427bda Created 
+Transaction failed and will be retried in 1.0303105586924761s (Couldn't connect to neo4j:7687 (resolved to ('172.28.0.2:7687',)):
+Failed to establish connection to ResolvedIPv4Address(('172.28.0.2', 7687)) (reason [Errno 111] Connection refused))
+Transaction failed and will be retried in 1.9910468014562608s (Couldn't connect to neo4j:7687 (resolved to ('172.28.0.2:7687',)):
+Failed to establish connection to ResolvedIPv4Address(('172.28.0.2', 7687)) (reason [Errno 111] Connection refused))
+Transaction failed and will be retried in 3.7877779780375844s (Failed to DNS resolve address neo4j:7687: [Errno -2] Name or service not known)
+Transaction failed and will be retried in 7.658785097379358s (Failed to DNS resolve address neo4j:7687: [Errno -2] Name or service not known)
+Transaction failed and will be retried in 17.9295387196807s (Failed to DNS resolve address neo4j:7687: [Errno -2] Name or service not known)
+reproject-neo4j neo4j: applying 147 reads, median 5.21 ms, slowest 93827.9 ms, 1 over 1 s, 1 failed, 0 empty

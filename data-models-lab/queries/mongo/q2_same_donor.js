@@ -3,18 +3,6 @@
 //     (mongo version of q2_same_donor.sql, Q2b)
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
 // Party kinds: person, collection (the same DECISION as the SQL)
-//
-// PREDICTIONS (fill in BEFORE running)
-//   stages:               ?
-//   works returned:       ?
-//   time (ms):            ?
-//   hardest part:         ?
-//
-// RESULT
-//   works returned (by party):
-//   execution time (cold / warm):
-//   documents / keys examined:
-//   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
 // stats(explain): totalDocsExamined / totalKeysExamined summed over the

@@ -1,0 +1,26 @@
+Timing is on.
+SET
+Time: 0.192 ms
+BEGIN
+Time: 0.047 ms
+TRUNCATE TABLE
+Time: 16.715 ms
+SELECT 9134
+Time: 22.955 ms
+INSERT 0 644393
+Time: 96613.227 ms (01:36.613)
+COMMIT
+Time: 32.536 ms
+ANALYZE
+Time: 1786.528 ms (00:01.787)
+ documents | table_with_toast |  heap  | indexes | avg_doc_bytes_stored | avg_doc_bytes_as_text 
+-----------+------------------+--------+---------+----------------------+-----------------------
+    644393 | 1311 MB          | 765 MB | 38 MB   |                 1881 |                  2152
+(1 row)
+
+Time: 4931.608 ms (00:04.932)
+docker compose run --rm -T -e FORCE= tools python -I projection/check_artwork_doc.py
+ Container data-models-lab-tools-run-855098fed56a Creating 
+ Container data-models-lab-tools-run-855098fed56a Created 
+compared 6837 documents with core.*, 0 differ
+command: make --no-print-directory project-artwork_doc; exit 0; wall 108.29 s

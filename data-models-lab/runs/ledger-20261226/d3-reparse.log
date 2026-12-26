@@ -1,0 +1,5 @@
+docker compose run --rm -T -e FORCE= tools python -I ingest/reparse_credit.py met aic
+ Container data-models-lab-tools-run-f3a099975e61 Creating 
+ Container data-models-lab-tools-run-f3a099975e61 Created 
+reparsed met, aic with v1 in 17.8 s (+ VACUUM 4.3 s); wrote reports/REPARSE-credit.md
+command: make --no-print-directory reparse-credit; exit 0; wall 24.09 s

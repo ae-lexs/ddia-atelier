@@ -9,16 +9,6 @@
 --       party, and rename the survivor "Louisine W. Havemeyer".
 --   (b') The naive direction (keep the smaller id, repoint 2,210 rows),
 --       measured, then rolled back.
---
--- PREDICTIONS (fill in BEFORE running)
---   (a) rows updated, time (ms):    ?
---   (b) rows changed, time (ms):    ?
---   (b') rows changed, time (ms):   ?
---
--- RESULT
---   (a) rows updated, time (cold / warm):
---   (b) rows changed, time (cold / warm):
---   (b') rows changed, time (cold / warm):
 -- =====================================================================
 \timing on
 SET search_path = core, public;

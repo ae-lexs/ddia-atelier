@@ -13,19 +13,6 @@
 --   party kinds included:           person, collection (edit if you decided otherwise)
 --   anonymous constituents:         excluded (super-nodes)
 --   the other Great Wave impressions are hop-1 neighbours via Hokusai. Keep them? yes / no
---
--- PREDICTIONS (fill in BEFORE running)
---   joins:                  ?
---   hop-1 works:            ?
---   hop-2 works:            ?
---   time (s):               ?
---   which entity dominates: ?
---
--- RESULT
---   hop-1 / hop-2 counts:
---   execution time (cold / warm):
---   shared hit / read buffers, temp written:
---   what surprised me (and: how would this look in Cypher?):
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

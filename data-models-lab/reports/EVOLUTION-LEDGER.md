@@ -81,7 +81,7 @@ Each `;`-separated segment of a provenance text becomes one event. [`ingest/prov
 | Postgres core | No DDL: `provenance_event` (seq, owner_text, start_year, end_year, nullable party_id) has been in the schema since 001, designed ahead for this. The parser module is new | ingest +42 | — (filled in change 5) | — | **Store:** order unique per artwork (primary key `artwork_id, seq`); `owner_text` NOT NULL; `party_id` must exist. **Code:** what a segment is, which year counts, what "the owner" is, and that a resolved name is unambiguous | None: `q5_provenance.sql` was written against this table |
 | `artwork_doc` | `provenance[]`, embedded and ordered by `seq` | projection +5/−1 | Code only | Code only | **Store:** nothing. **Code:** the order (the array's), and that `party_key` points at a party | None |
 | Mongo | `provenance[]`, as `artwork_doc` | projection +6/−2 | Code only | Code only | **Store:** nothing. **Code:** as `artwork_doc` | None: `q5_provenance.js` was written for `provenance[]` |
-| Neo4j | `:OwnershipEvent` nodes with `OF`, `BY` (when resolved) and `NEXT`; a uniqueness constraint on `event_id`; four new import files; counts checked against `core` | projection +19/−1 | Code only | Code only | **Store:** `event_id` unique. **Code:** that `NEXT` follows `seq` with no gaps or forks, and that each event has exactly one `OF`. Nothing in the store stops two `NEXT`s leaving one event | **`queries/neo4j/q5_provenance.cypher`:** it read `OWNED_BY`, a placeholder type that never existed. Fix: both statements now read `(a)<-[:OF]-(e:OwnershipEvent)`, with `OPTIONAL MATCH (e)-[:BY]->(p)` for the owner. The header comment was updated; PREDICTIONS untouched |
+| Neo4j | `:OwnershipEvent` nodes with `OF`, `BY` (when resolved) and `NEXT`; a uniqueness constraint on `event_id`; four new import files; counts checked against `core` | projection +19/−1 | Code only | Code only | **Store:** `event_id` unique. **Code:** that `NEXT` follows `seq` with no gaps or forks, and that each event has exactly one `OF`. Nothing in the store stops two `NEXT`s leaving one event | **`queries/neo4j/q5_provenance.cypher`:** it read `OWNED_BY`, a placeholder type that never existed. Fix: both statements now read `(a)<-[:OF]-(e:OwnershipEvent)`, with `OPTIONAL MATCH (e)-[:BY]->(p)` for the owner. The header comment was updated |
 
 ## Change 5 · The Chicago ingest: `raw.aic_*` → `core.*`
 
@@ -141,7 +141,7 @@ The fix moves the cost from readers to disk and to time. The rebuild takes longe
 
 ## The rerun: Q1–Q6 with both sources
 
-`make results-all`: the one protocol (1 cold and 10 warm runs per file, the container restarted before each), now also over the Chicago anchor. Results are in [`queries/RESULTS-all.md`](../queries/RESULTS-all.md), with a before/after-Chicago median column; the before medians are fixed in [`medians-before-aic.json`](medians-before-aic.json). The host's load average was about 5 during the run, against an unrecorded load for the run before.
+`make results-all`: the one protocol (1 cold and 10 warm runs per file, the container restarted before each), now also over the Chicago anchor. Results are in [`reports/RESULTS-all.md`](RESULTS-all.md), with a before/after-Chicago median column; the before medians are fixed in [`medians-before-aic.json`](medians-before-aic.json). The host's load average was about 5 during the run, against an unrecorded load for the run before.
 
 **Expected counts** ([`expected-counts.json`](expected-counts.json)) are now per source. The Met's own values were measured again under v1, by running the unchanged Q2–Q5 files over the Met alone: Chicago's rows were deleted in a transaction that was rolled back. They are unchanged (Q3 2,689 / 18,739). So Chicago's are the totals minus the Met's:
 - **Q3:** hop 1 +558, hop 2 +13,240, through constituents merged by D2 (Hokusai: 985 neighbours).
@@ -150,7 +150,7 @@ The fix moves the cost from readers to disk and to time. The rebuild takes longe
 
 **The Chicago anchor** is aic 111442, *The Child's Bath* by Mary Cassatt: 9 provenance events, 2 resolved, and an artist merged with the Met's Cassatt (136 Met works). It is a harness substitution: [`scripts/run-protocol.sh`](../scripts/run-protocol.sh) copies the Q1 and Q5 files with `met`/`45434` replaced by `aic`/`111442` on the anchor lines only. Q1 gives 17 naive rows (1 constituent, 17 terms, 1 place, 1 acquisition), and Q5 gives the 9 events in order with 2 owners resolved, in all three stores. Q5 is live.
 
-Query files the rerun broke, and the minimal fixes, outside the PREDICTIONS blocks:
+Query files the rerun broke, and the minimal fixes:
 
 | File | Broke | Fix (diff) |
 |---|---|---|

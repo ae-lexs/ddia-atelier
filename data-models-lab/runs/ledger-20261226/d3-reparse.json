@@ -1,0 +1,64 @@
+{
+ "event": "d3-reparse",
+ "period_s": 0.1,
+ "readers": {
+  "pg_doc": {
+   "baseline": {
+    "reads": 47,
+    "median_ms": 0.97,
+    "slowest_ms": 26.1,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 238,
+    "median_ms": 0.79,
+    "slowest_ms": 19.3,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 1.42,
+    "slowest_ms": 11.7,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  },
+  "pg_core": {
+   "baseline": {
+    "reads": 47,
+    "median_ms": 1.11,
+    "slowest_ms": 32.9,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 238,
+    "median_ms": 1.1,
+    "slowest_ms": 20.8,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 2.3,
+    "slowest_ms": 15.4,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

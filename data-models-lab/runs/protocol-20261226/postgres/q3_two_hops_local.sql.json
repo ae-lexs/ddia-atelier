@@ -1,0 +1,50 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q3_two_hops_local.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    0.36787521094083786,
+    0.18749991431832314,
+    0.12199999764561653,
+    0.15224982053041458,
+    0.11950032785534859,
+    0.11354219168424606,
+    0.1067090779542923,
+    0.11374987661838531,
+    0.10370789095759392,
+    0.11641625314950943,
+    0.10608276352286339
+   ]
+  },
+  {
+   "text": "WITH\nanchor AS (\n  SELECT artwork_id FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\ne0 AS (\n  SELECT 'c' AS k, ac.constituent_id AS id\n  FROM artwork_constituent ac\n  JOIN constituent c ON c.constituent_id = ac.constituent_id\n  WHERE ac.artwork_id = (SELECT artwork_id FROM anchor) AND NOT c.is_anonymous\n  UNION\n  SELECT 'p', aq.party_id\n  FROM artwork_acquisition aq\n  JOIN party p ON p.party_id = aq.party_id\n  WHERE aq.artwork_id = (SELECT artwork_id FROM anchor)\n    AND p.party_kind IN ('person', 'collection')      -- <- your DECISION\n),\nhop1 AS (\n  SELECT ac.artwork_id FROM e0 JOIN artwork_constituent ac ON e0.k = 'c' AND ac.constituent_id = e0.id\n  UNION\n  SELECT aq.artwork_id FROM e0 JOIN artwork_acquisition aq ON e0.k = 'p' AND aq.party_id = e0.id\n),\ne1 AS (\n  SELECT 'c' AS k, ac.constituent_id AS id\n  FROM hop1 h\n  JOIN artwork_constituent ac ON ac.artwork_id = h.artwork_id\n  JOIN constituent c          ON c.constituent_id = ac.constituent_id\n  WHERE NOT c.is_anonymous\n  UNION\n  SELECT 'p', aq.party_id\n  FROM hop1 h\n  JOIN artwork_acquisition aq ON aq.artwork_id = h.artwork_id\n  JOIN party p                ON p.party_id = aq.party_id\n  WHERE p.party_kind IN ('person', 'collection')      -- <- your DECISION\n),\nhop2 AS (\n  SELECT ac.artwork_id FROM e1 JOIN artwork_constituent ac ON e1.k = 'c' AND ac.constituent_id = e1.id\n  UNION\n  SELECT aq.artwork_id FROM e1 JOIN artwork_acquisition aq ON e1.k = 'p' AND aq.party_id = e1.id\n)\nSELECT\n  (SELECT count(*) FROM hop1 WHERE artwork_id <> (SELECT artwork_id FROM anchor)) AS hop1_works,\n  (SELECT count(*) FROM hop2\n     WHERE artwork_id NOT IN (SELECT artwork_id FROM hop1)) AS hop2_new_works,\n  (SELECT count(*) FROM e1) AS hop1_entities",
+   "ms": [
+    214.54750001430511,
+    34.65154208242893,
+    33.11470802873373,
+    29.54020770266652,
+    28.303999919444323,
+    28.442792128771544,
+    27.968042064458132,
+    26.863915845751762,
+    28.069500345736742,
+    26.93620789796114,
+    29.03066575527191
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "hop1_works": 3247,
+     "hop2_new_works": 31979,
+     "hop1_entities": 326
+    }
+   ],
+   "work": {
+    "rows": 66878
+   }
+  }
+ ]
+}

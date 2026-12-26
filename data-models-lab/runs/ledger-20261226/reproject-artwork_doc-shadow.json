@@ -1,0 +1,64 @@
+{
+ "event": "reproject-artwork_doc-shadow",
+ "period_s": 0.1,
+ "readers": {
+  "pg_doc": {
+   "baseline": {
+    "reads": 45,
+    "median_ms": 1.35,
+    "slowest_ms": 45.5,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 1392,
+    "median_ms": 0.69,
+    "slowest_ms": 34.1,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 1.03,
+    "slowest_ms": 2.4,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  },
+  "pg_core": {
+   "baseline": {
+    "reads": 45,
+    "median_ms": 1.49,
+    "slowest_ms": 76.8,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 1392,
+    "median_ms": 0.86,
+    "slowest_ms": 108.0,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 1.56,
+    "slowest_ms": 3.3,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

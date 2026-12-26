@@ -1,0 +1,35 @@
+{
+ "event": "neo4j-after-import",
+ "period_s": 0.1,
+ "readers": {
+  "neo4j": {
+   "baseline": {
+    "reads": 32,
+    "median_ms": 9.85,
+    "slowest_ms": 1306.1,
+    "over_1s": 1,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 1,
+    "median_ms": 47.16,
+    "slowest_ms": 47.2,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 7.51,
+    "slowest_ms": 49.0,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

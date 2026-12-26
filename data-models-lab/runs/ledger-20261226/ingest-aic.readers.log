@@ -1,0 +1,4 @@
+ Container data-models-lab-tools-run-66507bc4c3fc Creating 
+ Container data-models-lab-tools-run-66507bc4c3fc Created 
+ingest-aic pg_doc: applying 2266 reads, median 1.87 ms, slowest 115.2 ms, 0 over 1 s, 0 failed, 0 empty
+ingest-aic pg_core: applying 2263 reads, median 2.32 ms, slowest 114.8 ms, 0 over 1 s, 0 failed, 0 empty

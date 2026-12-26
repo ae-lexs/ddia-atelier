@@ -3,19 +3,6 @@
 //     (mongo version of q4_per_period.sql: Q4a coverage, Q4b top 30,
 //     Q4c Edo spellings, Q4d works per century)
 // No anchor: an aggregate over the whole Met collection.
-//
-// PREDICTIONS (fill in BEFORE running)
-//   stages:                         ?
-//   % of works with a period:       ?
-//   distinct period values:         ?
-//   time (ms):                      ?
-//   same 71 Edo spellings as Postgres? yes / no
-//
-// RESULT
-//   coverage / distinct values:
-//   execution time (cold / warm):
-//   documents / keys examined:
-//   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
 // stats(explain): totalDocsExamined / totalKeysExamined summed over the

@@ -1,0 +1,37 @@
+{
+ "event": "reproject-neo4j",
+ "period_s": 0.1,
+ "readers": {
+  "neo4j": {
+   "baseline": {
+    "reads": 48,
+    "median_ms": 8.24,
+    "slowest_ms": 91.3,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 147,
+    "median_ms": 5.21,
+    "slowest_ms": 93827.9,
+    "over_1s": 1,
+    "failed": 1,
+    "empty": 0,
+    "first_errors": [
+     "TransientError: {neo4j_code: Neo.TransientError.Transaction.BookmarkTimeout} {message: Database 'neo4j' not up to the requested version: 66. Latest database version is 19} {gql"
+    ]
+   },
+   "after": {
+    "reads": 0,
+    "median_ms": null,
+    "slowest_ms": null,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

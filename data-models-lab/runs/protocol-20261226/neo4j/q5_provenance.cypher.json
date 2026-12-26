@@ -1,0 +1,58 @@
+{
+ "store": "neo4j",
+ "file": "queries/neo4j/q5_provenance.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})<-[:OF]-(e:OwnershipEvent)\nOPTIONAL MATCH (e)-[:BY]->(p:Party)\nRETURN e.seq AS seq, e.start_year AS start_year, e.end_year AS end_year, p.name AS owner\nORDER BY seq",
+   "ms": [
+    473.40245824307203,
+    10.044082999229431,
+    3.0849999748170376,
+    2.6839999482035637,
+    3.298083785921335,
+    6.541749928146601,
+    22.634750232100487,
+    3.842333797365427,
+    4.012458957731724,
+    2.2413749247789383,
+    21.632916759699583
+   ],
+   "rows": 0,
+   "result": [],
+   "work": {
+    "db_hits": 3
+   }
+  },
+  {
+   "text": "MATCH (a:Artwork)\nRETURN a.source_id AS source_id, count(CASE WHEN EXISTS { (a)<-[:OF]-(:OwnershipEvent) } THEN 1 END) AS works_with_provenance\nORDER BY source_id",
+   "ms": [
+    1767.0588763430715,
+    393.50387500599027,
+    248.756917193532,
+    222.05483308061957,
+    321.8968748115003,
+    781.271459069103,
+    715.5867917463183,
+    263.09337513521314,
+    245.0593332760036,
+    254.51466720551252,
+    290.92691699042916
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "source_id": "aic",
+     "works_with_provenance": 36154
+    },
+    {
+     "source_id": "met",
+     "works_with_provenance": 0
+    }
+   ],
+   "work": {
+    "db_hits": 2040203
+   }
+  }
+ ]
+}

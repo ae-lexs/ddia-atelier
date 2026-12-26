@@ -1,0 +1,26 @@
+ Container data-models-lab-tools-run-49a7af9d1944 Creating 
+ Container data-models-lab-tools-run-49a7af9d1944 Created 
+{"export_s": 12.7, "exported_rows": {"artworks.csv": 644393, "constituents.csv": 77427, "parties.csv": 26828, "places.csv": 9134, "terms.csv": 7854, "made_by.csv": 601881, "acquired_from.csv": 685734, "located.csv": 234342, "within.csv": 5382, "tagged.csv": 1821278, "ownership_events.csv": 108609, "of.csv": 108609, "by.csv": 41197, "next.csv": 72455}}
+ Container data-models-lab-neo4j-1 Stopping 
+ Container data-models-lab-neo4j-1 Stopped 
+ Container data-models-lab-neo4j-run-b01fce2f7d20 Creating 
+ Container data-models-lab-neo4j-run-b01fce2f7d20 Created 
+WARNING: Using incubator modules: jdk.incubator.vector
+Dec 26, 2026 3:41:34 PM org.apache.lucene.internal.vectorization.PanamaVectorizationProvider <init>
+INFO: Java vector incubator API enabled; uses preferredBitSize=128; FMA enabled
+  Import data errors / violations (JSON formatted): report.json.log
+  Estimated number of nodes: 492.309
+  Estimated number of relationships: 3.603.290
+Importing nodes
+Imported Stats[processed=874245, created=874245, updated=0, deleted=0] nodes in 10s 567ms
+Importing relationships
+Imported Stats[processed=3570878, created=3570878, updated=0, deleted=0] relationships in 5s 90ms
+IMPORT DONE in 19s 641ms.
+ Container data-models-lab-neo4j-1 Starting 
+ Container data-models-lab-neo4j-1 Started 
+ Container data-models-lab-neo4j-1 Waiting 
+ Container data-models-lab-neo4j-1 Healthy 
+ Container data-models-lab-tools-run-9e9fa2ac712a Creating 
+ Container data-models-lab-tools-run-9e9fa2ac712a Created 
+{":Artwork": 644393, ":Constituent": 77427, ":Anonymous": 332, ":Party": 26828, ":Place": 9134, ":Term": 7854, "MADE_BY": 601881, "ACQUIRED_FROM": 685734, "LOCATED": 234342, "TAGGED": 1821278, "WITHIN": 5382, ":OwnershipEvent": 108609, "OF": 108609, "BY": 41197, "NEXT": 72455}
+command: make --no-print-directory project-neo4j; exit 0; wall 56.80 s

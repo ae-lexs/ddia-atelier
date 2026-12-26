@@ -1,0 +1,233 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q2_same_donor.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    0.4325001500546932,
+    0.19479217007756233,
+    0.593292061239481,
+    0.14620879665017128,
+    0.15145819634199142,
+    0.1727500930428505,
+    0.14066696166992188,
+    0.1137908548116684,
+    0.10933401063084602,
+    0.10204222053289413,
+    0.30174991115927696
+   ]
+  },
+  {
+   "text": "SELECT aq.seq, aq.mode, aq.year, p.name, p.party_kind\nFROM artwork a\nJOIN artwork_acquisition aq ON aq.artwork_id = a.artwork_id\nJOIN party p                ON p.party_id    = aq.party_id\nWHERE a.source_id = 'met' AND a.source_object_id = '45434'\nORDER BY aq.seq",
+   "ms": [
+    8.592665661126375,
+    1.478500198572874,
+    1.33470818400383,
+    0.9154579602181911,
+    0.8466672152280807,
+    0.8656247518956661,
+    0.8471659384667873,
+    0.7690000347793102,
+    0.8379160426557064,
+    0.776166096329689,
+    3.9597502909600735
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "seq": 1,
+     "mode": "collection",
+     "year": 1929,
+     "name": "H. O. Havemeyer Collection",
+     "party_kind": "collection"
+    },
+    {
+     "seq": 2,
+     "mode": "bequest",
+     "year": 1929,
+     "name": "Mrs. H. O. Havemeyer",
+     "party_kind": "person"
+    }
+   ],
+   "work": {
+    "rows": 5
+   }
+  },
+  {
+   "text": "WITH anchor AS (\n  SELECT artwork_id FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\nanchor_parties AS (\n  SELECT DISTINCT aq.party_id\n  FROM artwork_acquisition aq\n  JOIN party p ON p.party_id = aq.party_id\n  WHERE aq.artwork_id = (SELECT artwork_id FROM anchor)\n    AND p.party_kind IN ('person', 'collection')      -- <- your DECISION\n)\nSELECT p.name, p.party_kind, count(DISTINCT aq.artwork_id) AS works\nFROM anchor_parties ap\nJOIN artwork_acquisition aq ON aq.party_id = ap.party_id\nJOIN party p                ON p.party_id  = ap.party_id\nWHERE aq.artwork_id <> (SELECT artwork_id FROM anchor)\nGROUP BY p.name, p.party_kind\nORDER BY works DESC",
+   "ms": [
+    26.317291893064976,
+    4.319292027503252,
+    4.195916000753641,
+    3.6957920528948307,
+    3.2478333450853825,
+    3.503041807562113,
+    3.3941660076379776,
+    3.0518751591444016,
+    3.3959997817873955,
+    3.0722091905772686,
+    4.483999684453011
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "name": "H. O. Havemeyer Collection",
+     "party_kind": "collection",
+     "works": 2285
+    },
+    {
+     "name": "Mrs. H. O. Havemeyer",
+     "party_kind": "person",
+     "works": 2209
+    }
+   ],
+   "work": {
+    "rows": 4503
+   }
+  },
+  {
+   "text": "WITH anchor AS (\n  SELECT artwork_id FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\nanchor_parties AS (\n  SELECT DISTINCT aq.party_id\n  FROM artwork_acquisition aq\n  JOIN party p ON p.party_id = aq.party_id\n  WHERE aq.artwork_id = (SELECT artwork_id FROM anchor)\n    AND p.party_kind IN ('person', 'collection')      -- <- your DECISION\n)\nSELECT DISTINCT a2.source_object_id, a2.classification,\n       CASE WHEN a2.title_original IS NOT NULL THEN a2.title_display ELSE '' END AS english_title_if_packed,\n       a2.title_display AS title   -- migration 004 renamed title (reports/EVOLUTION-LEDGER.md, D5)\nFROM anchor_parties ap\nJOIN artwork_acquisition aq ON aq.party_id   = ap.party_id\nJOIN artwork a2             ON a2.artwork_id = aq.artwork_id\nWHERE a2.artwork_id <> (SELECT artwork_id FROM anchor)\nLIMIT 20",
+   "ms": [
+    124.9850420281291,
+    12.189874891191721,
+    10.343832895159721,
+    8.80370894446969,
+    8.91270861029625,
+    8.472124580293894,
+    8.688332978636026,
+    7.505500223487616,
+    7.416457869112492,
+    10.547541081905365,
+    10.725334286689758
+   ],
+   "rows": 20,
+   "result": [
+    {
+     "source_object_id": "196414",
+     "classification": "Sculpture",
+     "english_title_if_packed": "",
+     "title": "Virgin and Child"
+    },
+    {
+     "source_object_id": "196415",
+     "classification": "Sculpture",
+     "english_title_if_packed": "",
+     "title": "Madonna and Child crowned by angels"
+    },
+    {
+     "source_object_id": "196417",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish with the Incredulity of St. Thomas"
+    },
+    {
+     "source_object_id": "196418",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish with Lion of Saint Mark"
+    },
+    {
+     "source_object_id": "196419",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish with centaur and centauress battling"
+    },
+    {
+     "source_object_id": "196421",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196422",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196423",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196424",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196425",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196426",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196427",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196429",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196430",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196431",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196432",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196433",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196434",
+     "classification": "Ceramics-Pottery",
+     "english_title_if_packed": "",
+     "title": "Dish"
+    },
+    {
+     "source_object_id": "196439",
+     "classification": "Sculpture-Bronze",
+     "english_title_if_packed": "",
+     "title": "The Little Fourteen-Year-Old Dancer"
+    },
+    {
+     "source_object_id": "196492",
+     "classification": "Sculpture-Bronze",
+     "english_title_if_packed": "",
+     "title": "Horse Galloping on Right Foot"
+    }
+   ],
+   "work": {
+    "rows": 8997
+   }
+  }
+ ]
+}

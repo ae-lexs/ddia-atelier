@@ -1,0 +1,34 @@
+{
+ "store": "neo4j",
+ "file": "queries/neo4j/q3_depth_sweep.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})\nWITH a, [a] AS r0\nUNWIND r0 AS w\nMATCH (w)-[:MADE_BY|ACQUIRED_FROM]->(e)\nWHERE (e:Constituent AND NOT e:Anonymous) OR (e:Party AND e.party_kind IN ['person', 'collection'])\nWITH a, collect(DISTINCT e) AS es\nUNWIND es AS e\nMATCH (e)<-[:MADE_BY|ACQUIRED_FROM]-(x:Artwork)\nWITH a, collect(DISTINCT x) AS r1\nUNWIND r1 AS w\nMATCH (w)-[:MADE_BY|ACQUIRED_FROM]->(e)\nWHERE (e:Constituent AND NOT e:Anonymous) OR (e:Party AND e.party_kind IN ['person', 'collection'])\nWITH a, r1, collect(DISTINCT e) AS es\nUNWIND es AS e\nMATCH (e)<-[:MADE_BY|ACQUIRED_FROM]-(x:Artwork)\nWITH a, r1, collect(DISTINCT x) AS r2\nUNWIND r2 AS w\nMATCH (w)-[:MADE_BY|ACQUIRED_FROM]->(e)\nWHERE (e:Constituent AND NOT e:Anonymous) OR (e:Party AND e.party_kind IN ['person', 'collection'])\nWITH a, r1, r2, collect(DISTINCT e) AS es\nUNWIND es AS e\nMATCH (e)<-[:MADE_BY|ACQUIRED_FROM]-(x:Artwork)\nWITH r1, r2, count(DISTINCT x) AS reached3\nRETURN size(r1) - 1 AS k1_new_works, size(r2) - size(r1) AS k2_new_works, reached3 - size(r2) AS k3_new_works",
+   "ms": [
+    2729.7465433366597,
+    235.18049996346235,
+    467.13995886966586,
+    307.8793762251735,
+    293.8036252744496,
+    229.717249982059,
+    314.000875223428,
+    268.48379196599126,
+    197.76391703635454,
+    156.43662493675947,
+    137.6112918369472
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "k1_new_works": 3247,
+     "k2_new_works": 31979,
+     "k3_new_works": 197241
+    }
+   ],
+   "work": {
+    "db_hits": 1353038
+   }
+  }
+ ]
+}

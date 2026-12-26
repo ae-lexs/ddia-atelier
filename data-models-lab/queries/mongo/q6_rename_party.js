@@ -19,19 +19,6 @@
 //   refused by Postgres (UNIQUE (name, party_kind): that person already
 //   exists). `parties` has no unique index, so Mongo would accept the
 //   duplicate.
-//
-// PREDICTIONS (fill in BEFORE running)
-//   (a) documents matched / modified:   ?
-//   (a) time (ms):                      ?
-//   (b) documents matched / modified:   ?
-//   (b) time (ms):                      ?
-//   atomic across documents?            yes / no
-//
-// RESULT
-//   (a) matched / modified, time (cold / warm):
-//   (b) matched / modified, time (cold / warm):
-//   atomicity:
-//   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
 // stats(explain): totalDocsExamined / totalKeysExamined summed over the

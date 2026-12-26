@@ -10,17 +10,6 @@
 // that share them. A frontier contains the works it came from (each was
 // reached through one of its own edges), so the new works at a hop are the
 // size difference of two consecutive frontiers.
-//
-// PREDICTIONS (fill in BEFORE running)
-//   time vs Postgres local frontier (25.7 ms):   ?
-//   db hits:                                     ?
-//   counts identical to SQL?                     yes / no
-//
-// RESULT
-//   hop1 / hop2 counts:
-//   execution time (cold / warm):
-//   db hits:
-//   what surprised me (and: who plans the traversal here?):
 // =====================================================================
 MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})
 MATCH (a)-[:MADE_BY|ACQUIRED_FROM]->(e0)

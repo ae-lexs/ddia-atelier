@@ -1,6 +1,6 @@
 # The graph model: load, counts, and what it measured
 
-Session 4 of the lab ([`docs/briefs/BRIEF-04-neo4j.md`](../docs/briefs/BRIEF-04-neo4j.md)), following [`docs/GRAPH-DESIGN.md`](../docs/GRAPH-DESIGN.md). The query numbers for all three stores, under one protocol, are in [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`); the lab README has the summary table.
+Session 4 of the lab ([`docs/briefs/BRIEF-04-neo4j.md`](../docs/briefs/BRIEF-04-neo4j.md)), following [`docs/GRAPH-DESIGN.md`](../docs/GRAPH-DESIGN.md). The query numbers for all three stores, under one protocol, are in [`reports/RESULTS-all.md`](RESULTS-all.md) (`make results-all`); the lab README has the summary table.
 
 ## Load
 
@@ -39,7 +39,7 @@ Session 4 of the lab ([`docs/briefs/BRIEF-04-neo4j.md`](../docs/briefs/BRIEF-04-
 | Postgres `core` (12 tables) | 325.1 MiB | 217.0 MiB | |
 | Mongo (3 collections) | 631.6 MiB uncompressed, 384.0 MiB on disk | 47.0 MiB | measured after the protocol run, whose 11 merges and reverts each rewrite 2,211 documents; `reports/PROJECTION-mongo.md` has 308.3 MiB from just after a load |
 
-Every store runs with the same memory budget: a 3 GiB container and a 1 GiB database cache. For Neo4j that is a 1 GiB page cache, larger than its 540 MiB store, and a heap fixed at 1 GiB; for Postgres `shared_buffers` 1 GB; for Mongo `--wiredTigerCacheSizeGB 1`. Postgres also reads through the OS page cache inside its limit (`queries/RESULTS-all.md`, "Machine and memory"). Before this budget the page cache was 512 MiB, smaller than the store.
+Every store runs with the same memory budget: a 3 GiB container and a 1 GiB database cache. For Neo4j that is a 1 GiB page cache, larger than its 540 MiB store, and a heap fixed at 1 GiB; for Postgres `shared_buffers` 1 GB; for Mongo `--wiredTigerCacheSizeGB 1`. Postgres also reads through the OS page cache inside its limit (`reports/RESULTS-all.md`, "Machine and memory"). Before this budget the page cache was 512 MiB, smaller than the store.
 
 ## c6: one fact changed
 

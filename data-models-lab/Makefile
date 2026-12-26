@@ -10,7 +10,7 @@ DB_EXEC := $(COMPOSE) exec
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright/python:v1.66.1-noble
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lecture-pdf lock
+.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lecture-pdf lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -63,9 +63,13 @@ project-mongo: .env ## Rebuild the MongoDB collections (artworks, constituents, 
 project-neo4j: .env ## Rebuild the Neo4j database from core.* (CSV export, neo4j-admin import, constraints, indexes, count check)
 	@set -o pipefail; projection/core_to_neo4j.sh
 
-results-all: .env ## The one protocol: every query file in all three stores, 1 cold + 10 warm runs (logs/protocol/), then queries/RESULTS-all.md
+results-all: .env ## The one protocol: every query file in all three stores, 1 cold + 10 warm runs (logs/protocol/), then reports/RESULTS-all.md
 	scripts/run-protocol.sh
 	$(TOOLS) python -I tools/lab/results_all.py
+
+ledger-event: .env ## One measured schema change: readers run Q1 every 100 ms while CMD runs (logs/ledger/): make ledger-event EVENT=d5-postgres READERS=pg_doc,pg_core CMD="make migrate"
+	@test -n "$(EVENT)" -a -n "$(READERS)" -a -n "$(CMD)" || { echo "EVENT, READERS and CMD are required" >&2; exit 2; }
+	scripts/ledger-event.sh $(EVENT) $(READERS) $(CMD)
 
 lecture-pdf: ## Print every page in docs/lectures/ to docs/pdf/<name>.pdf (headless Chromium, A4, light theme, backgrounds on)
 	docker run --rm --init --ipc=host -v "$(CURDIR):/w" -w /w $(PLAYWRIGHT_IMAGE) sh -c \

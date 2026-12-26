@@ -24,13 +24,7 @@ Every design doc has the same seven sections, in the same order, so the three ca
 
 ## The measurement protocol
 
-One protocol for every query file in all three stores (`make results-all`, [`queries/RESULTS-all.md`](../queries/RESULTS-all.md)):
-
-- **Runs:** restart the database container, then 1 cold run and 10 warm runs; report the cold time and the warm median, p95 and max.
-- **Time:** client wall time from one Python harness (`tools/lab/protocol.py`), around sending the query through the store's driver and reading every row. No instrumentation: plain SQL, plain find / aggregate / update, Cypher without PROFILE. Writes include their commit.
-- **Work:** a separate profiling run: rows read (Postgres `EXPLAIN (ANALYZE, BUFFERS)`), documents and keys examined (Mongo explain), db hits (Neo4j `PROFILE`).
-- **Memory:** every store in a 3 GiB container with a 1 GiB database cache; Postgres also uses the OS page cache inside its limit.
-- **Lines:** non-comment lines of query code.
+Every query file in all three stores is measured by `make results-all` under [protocol v1](../../docs/measurement-protocol.md), profile A: a container restart, 1 cold run and 10 warm runs, one Python harness, and a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. The output is [`reports/RESULTS-all.md`](../reports/RESULTS-all.md). **Deviation from v1:** the generator still prints a p95 of the 10 warm runs, which v1 no longer counts as a tail; read it as a near-maximum.
 
 ## Fairness rule for the comparison
 
@@ -46,21 +40,16 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 | Design starts from | entities and functional dependencies | access patterns and aggregates | entities and the paths between them |
 | Unit of consistency | the transaction, across any rows | the document (multi-document needs a transaction and a replica set) | the transaction, across any nodes and relationships |
 | Redundancy | eliminated (normal forms) | chosen deliberately (extended reference) | none: a relationship is stored once, readable from both ends |
-| Cost of reading the page (Q1) | 13 rows, 55 lines of SQL, 1.7 ms warm; as a JSONB row (`q1_jsonb_read_model.sql`), 2 rows, 4 lines, 0.9 ms | 1 document, 2 lines, 0.1 ms warm | 65 db hits, 25 lines of Cypher, 3.4 ms warm |
-| Cost of two hops (Q3) | 2,065 ms declarative, 22.8 ms hand-planned (45 lines) | 123.8 ms in one pipeline, 48.0 ms app-side end to end | 51.1 ms, one pattern (15 lines) |
-| Cost of three hops | 250.2 ms, p95 364.3 (62 lines) | not written | 118.0 ms, p95 161.4 (24 lines) |
-| Cost of a rename | 1 row, 0.5 ms warm; 47.6 ms with every JSONB copy, atomic | 1 party + 2,210 documents, 16.2 ms warm, not atomic across documents | 1 node, 4.7 ms warm, 4 db hits |
-| Cost of an identity merge | depends on which ID survives: 1.8 ms (keep the larger) vs 10.7 ms (keep the smaller) | 2,211 documents either way: 16.5 ms (keep the larger) vs 26.4 ms (keep the smaller) | 1 node removed, 1 renamed, 1 relationship recreated (a relationship can't be repointed), 10.2 ms, one statement, 7.4 ms |
-| Provenance (Q5) | designed (`provenance_event`), empty for the Met | not designed; `m5` reads a placeholder `provenance` array | not designed; `c5` reads a placeholder `OWNED_BY` type |
+| Reading the page (Q1) | a join across the link tables, or one row of the JSONB read model (`core.artwork_doc`) | one document | one pattern from the artwork node |
+| Two hops (Q3) | declarative over an edge view, or hand-planned hop by hop | one pipeline, or application-side round trips | one pattern |
+| A rename | one row; every JSONB copy too when the read model stays atomic with it | the party and every document that copies its name, not atomic across documents | one node |
+| An identity merge | the cost depends on which ID survives | every citing document, either way | a relationship can't be repointed: delete and recreate it |
+| Provenance (Q5, phase 2) | `provenance_event` rows, ordered by `seq` | an embedded `provenance[]`, ordered | `:OwnershipEvent` nodes chained by `NEXT` |
 | Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added | the loader, plus constraints and indexes; no property is required |
 
-The decision drawn from this table is [ADR-001](../adr/ADR-001-data-model-selection.md): Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only if a measured trigger is met (deep traversals with a p95 budget below Postgres's, or four or more hops).
+Every number behind these rows is in [`reports/RESULTS-all.md`](../reports/RESULTS-all.md). The decision drawn from them is [ADR-001](../adr/ADR-001-data-model-selection.md). How the schema then changes, with a second source, is [ADR-002](../adr/ADR-002-schema-evolution.md), from [`reports/EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md).
 
-How the schema then changes, with a second source, is [ADR-002](../adr/ADR-002-schema-evolution.md), from [`reports/EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md).
-
-Numbers are warm medians under the shared protocol (lab README, "Results across models").
-
-Note: the Met CSV's pipe-packed columns are what you get when you force a document into a flat row. A one-to-few relationship has nowhere to go in a single row, so it gets packed with pipes. Your first single-table sketch was a document squashed into a row.
+The Met CSV's pipe-packed columns are a document forced into a flat row: a one-to-few relationship has nowhere to go in a single row, so it gets packed with pipes.
 
 ## References
 
@@ -72,6 +61,7 @@ Note: the Met CSV's pipe-packed columns are what you get when you force a docume
 
 ## Changelog
 
+- **2026-12-26**: Protocol cited from the repo's protocol v1; comparison table without copied numbers, provenance row from phase 2.
 - **2026-12-26**: Link to ADR-002.
 - **2026-12-25**: One naming scheme (`docs/findings/lab-structure-audit.md`): `ingest/` (source → core), `projection/` (core → each projection), `reports/`, queries in `queries/postgres|mongo|neo4j/` with one stem per question, one `make query`, `make ingest` and `make project` umbrellas; findings renamed `<scope>-<topic>.md` and indexed.
 - **2026-12-25**: Comparison table from the rerun with `core.artwork_doc`; ADR-001's final decision.

@@ -1,0 +1,138 @@
+{
+ "store": "postgres",
+ "file": "logs/protocol/anchor/q5_provenance.aic.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    0.3658751957118511,
+    0.20499993115663528,
+    0.1422092318534851,
+    0.16037514433264732,
+    0.1809578388929367,
+    0.13008294627070427,
+    0.13958383351564407,
+    0.114459078758955,
+    0.11145835742354393,
+    0.138833187520504,
+    0.12945802882313728
+   ]
+  },
+  {
+   "text": "SELECT pe.seq, pe.start_year, pe.end_year,\n       coalesce(p.name, '(unresolved)') AS owner,\n       pe.owner_text\nFROM artwork a\nJOIN provenance_event pe ON pe.artwork_id = a.artwork_id\nLEFT JOIN party p        ON p.party_id    = pe.party_id\nWHERE a.source_id = 'aic' AND a.source_object_id = '111442'   -- phase 2: source_id = 'aic'\nORDER BY pe.seq",
+   "ms": [
+    11.007290799170732,
+    1.2464579194784164,
+    1.0243328288197517,
+    1.3227080926299095,
+    1.211082562804222,
+    0.8921660482883453,
+    1.4879591763019562,
+    0.8117919787764549,
+    0.8961251005530357,
+    0.8284999057650566,
+    0.8211252279579639
+   ],
+   "rows": 9,
+   "result": [
+    {
+     "seq": 1,
+     "start_year": null,
+     "end_year": null,
+     "owner": "(unresolved)",
+     "owner_text": "The artist"
+    },
+    {
+     "seq": 2,
+     "start_year": 1893,
+     "end_year": 1893,
+     "owner": "(unresolved)",
+     "owner_text": "sold to Galeries Durand-Ruel, Paris, Nov. 24, 1893 [Galeries Durand-Ruel 1893, cat. 1"
+    },
+    {
+     "seq": 3,
+     "start_year": 1979,
+     "end_year": 1979,
+     "owner": "(unresolved)",
+     "owner_text": "this and the following according to letter from Charles Durand-Ruel, Jan. 30, 1979"
+    },
+    {
+     "seq": 4,
+     "start_year": null,
+     "end_year": null,
+     "owner": "(unresolved)",
+     "owner_text": "copy in curatorial object file]"
+    },
+    {
+     "seq": 5,
+     "start_year": 1893,
+     "end_year": 1893,
+     "owner": "(unresolved)",
+     "owner_text": "sold to Durand-Ruel Galleries (Durand-Ruel & Son Galleries), New York, Dec. 27, 1893"
+    },
+    {
+     "seq": 6,
+     "start_year": 1894,
+     "end_year": 2026,
+     "owner": "(unresolved)",
+     "owner_text": "sold to (Arthur) Harris Whittemore, Jr. (1864–1927), Naugatuck, CT, Jan. 17, 1894 [personal communication from Flavie Durand-Ruel and Caroline Durand-Ruel Godfroy, Mar. 23, 2026"
+    },
+    {
+     "seq": 7,
+     "start_year": null,
+     "end_year": null,
+     "owner": "(unresolved)",
+     "owner_text": "copy in curatorial object file]"
+    },
+    {
+     "seq": 8,
+     "start_year": 1899,
+     "end_year": 1899,
+     "owner": "Durand-Ruel",
+     "owner_text": "sold to Durand-Ruel, New York, Feb. 4, 1899"
+    },
+    {
+     "seq": 9,
+     "start_year": 1910,
+     "end_year": 1910,
+     "owner": "the Art Institute of Chicago",
+     "owner_text": "sold to the Art Institute of Chicago, 1910."
+    }
+   ],
+   "work": {
+    "rows": 12
+   }
+  },
+  {
+   "text": "SELECT a.source_id, count(DISTINCT pe.artwork_id) AS works_with_provenance\nFROM artwork a\nLEFT JOIN provenance_event pe ON pe.artwork_id = a.artwork_id\nGROUP BY a.source_id",
+   "ms": [
+    453.8992499001324,
+    272.12883392348886,
+    244.95362490415573,
+    298.39412588626146,
+    252.810041885823,
+    240.3134577907622,
+    227.76058362796903,
+    240.82458298653364,
+    236.9780419394374,
+    241.06483301147819,
+    228.01933297887444
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "source_id": "aic",
+     "works_with_provenance": 36154
+    },
+    {
+     "source_id": "met",
+     "works_with_provenance": 0
+    }
+   ],
+   "work": {
+    "rows": 753002
+   }
+  }
+ ]
+}

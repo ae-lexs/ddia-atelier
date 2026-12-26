@@ -1,0 +1,64 @@
+{
+ "event": "d6-007-postgres",
+ "period_s": 0.1,
+ "readers": {
+  "pg_doc": {
+   "baseline": {
+    "reads": 48,
+    "median_ms": 1.23,
+    "slowest_ms": 21.4,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 11,
+    "median_ms": 0.93,
+    "slowest_ms": 5.1,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 1.51,
+    "slowest_ms": 4.2,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  },
+  "pg_core": {
+   "baseline": {
+    "reads": 48,
+    "median_ms": 1.13,
+    "slowest_ms": 22.9,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 11,
+    "median_ms": 1.23,
+    "slowest_ms": 3.7,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 1.58,
+    "slowest_ms": 4.2,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

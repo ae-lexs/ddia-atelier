@@ -1,0 +1,4 @@
+ Container data-models-lab-tools-run-486ab71897d9 Creating 
+ Container data-models-lab-tools-run-486ab71897d9 Created 
+d2-006-postgres pg_doc: applying 11 reads, median 1.03 ms, slowest 4.3 ms, 0 over 1 s, 0 failed, 0 empty
+d2-006-postgres pg_core: applying 11 reads, median 1.33 ms, slowest 19.2 ms, 0 over 1 s, 0 failed, 0 empty

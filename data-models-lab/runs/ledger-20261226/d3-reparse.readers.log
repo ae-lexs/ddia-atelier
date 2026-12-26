@@ -1,0 +1,4 @@
+ Container data-models-lab-tools-run-84c0cd6f185e Creating 
+ Container data-models-lab-tools-run-84c0cd6f185e Created 
+d3-reparse pg_doc: applying 238 reads, median 0.79 ms, slowest 19.3 ms, 0 over 1 s, 0 failed, 0 empty
+d3-reparse pg_core: applying 238 reads, median 1.1 ms, slowest 20.8 ms, 0 over 1 s, 0 failed, 0 empty

@@ -1,0 +1,4 @@
+ Container data-models-lab-tools-run-20d864e60d87 Creating 
+ Container data-models-lab-tools-run-20d864e60d87 Created 
+reproject-artwork_doc pg_doc: applying 117 reads, median 0.61 ms, slowest 96626.2 ms, 1 over 1 s, 0 failed, 0 empty
+reproject-artwork_doc pg_core: applying 1071 reads, median 0.53 ms, slowest 23.2 ms, 0 over 1 s, 0 failed, 0 empty

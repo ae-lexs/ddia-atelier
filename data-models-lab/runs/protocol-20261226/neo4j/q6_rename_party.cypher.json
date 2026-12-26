@@ -1,0 +1,141 @@
+{
+ "store": "neo4j",
+ "file": "queries/neo4j/q6_rename_party.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (p:Party {name: 'Mrs. H. O. Havemeyer', party_kind: 'person'})\nSET p.name = 'Louisine Waldron Havemeyer'\nRETURN count(p) AS nodes_renamed",
+   "ms": [
+    551.8768751062453,
+    5.11391693726182,
+    4.451958928257227,
+    4.0452503599226475,
+    3.917999565601349,
+    4.039000254124403,
+    4.057416692376137,
+    3.9885002188384533,
+    2.856832928955555,
+    2.6779170148074627,
+    8.144124876707792
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "nodes_renamed": 1
+    }
+   ],
+   "work": {
+    "db_hits": 4
+   }
+  },
+  {
+   "text": "MATCH (p:Party {name: 'Louisine Waldron Havemeyer', party_kind: 'person'})\nSET p.name = 'Mrs. H. O. Havemeyer'\nRETURN count(p) AS nodes_renamed",
+   "ms": [
+    22.787791211158037,
+    4.148166161030531,
+    4.511874634772539,
+    4.8542083241045475,
+    4.042041953653097,
+    3.3578327856957912,
+    3.9407918229699135,
+    3.3232918940484524,
+    2.5797910057008266,
+    2.3162090219557285,
+    5.098958034068346
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "nodes_renamed": 1
+    }
+   ],
+   "work": {
+    "db_hits": 4
+   }
+  },
+  {
+   "text": "MATCH (big:Party {name: 'Mrs. H. O. Havemeyer', party_kind: 'person'}),\n      (small:Party {name: 'Louisine W. Havemeyer', party_kind: 'person'})\nMATCH (w:Artwork)-[r:ACQUIRED_FROM]->(small)\nCREATE (w)-[moved:ACQUIRED_FROM]->(big)\nSET moved = properties(r), moved.m6_moved_from = small.party_id\nDELETE r\nWITH big, small, count(moved) AS relationships_moved\nDELETE small\nSET big.name = 'Louisine W. Havemeyer'\nRETURN relationships_moved, 1 AS parties_removed, 1 AS parties_renamed",
+   "ms": [
+    385.6450002640486,
+    8.281166665256023,
+    6.469250191003084,
+    4.822374787181616,
+    6.667334120720625,
+    4.205042030662298,
+    5.757917184382677,
+    6.271250080317259,
+    4.145834129303694,
+    3.570584114640951,
+    11.026166845113039
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "relationships_moved": 1,
+     "parties_removed": 1,
+     "parties_renamed": 1
+    }
+   ],
+   "work": {
+    "db_hits": 25
+   }
+  },
+  {
+   "text": "MATCH (big:Party {name: 'Louisine W. Havemeyer', party_kind: 'person'})\nSET big.name = 'Mrs. H. O. Havemeyer'\nWITH big\nMATCH (w:Artwork)-[moved:ACQUIRED_FROM]->(big)\nWHERE moved.m6_moved_from IS NOT NULL\nMERGE (small:Party {party_id: moved.m6_moved_from})\n  ON CREATE SET small.name = 'Louisine W. Havemeyer', small.party_kind = 'person'\nCREATE (w)-[r:ACQUIRED_FROM]->(small)\nSET r = properties(moved)\nREMOVE r.m6_moved_from\nDELETE moved\nRETURN count(r) AS relationships_restored",
+   "ms": [
+    206.24175015836954,
+    12.119665741920471,
+    11.100499890744686,
+    9.076000191271305,
+    8.332707919180393,
+    7.485250011086464,
+    7.374374661594629,
+    6.0713328421115875,
+    5.528749898076057,
+    4.79070795699954,
+    11.585416737943888
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "relationships_restored": 1
+    }
+   ],
+   "work": {
+    "db_hits": 6654
+   }
+  },
+  {
+   "text": "MATCH (p:Party {party_kind: 'person'})\nWHERE p.name IN ['Mrs. H. O. Havemeyer', 'Louisine W. Havemeyer', 'Louisine Waldron Havemeyer']\nRETURN p.name AS name, COUNT { (p)<-[:ACQUIRED_FROM]-() } AS acquisition_relationships,\n       COUNT { (p)<-[r:ACQUIRED_FROM]-() WHERE r.m6_moved_from IS NOT NULL } AS markers_left\nORDER BY name",
+   "ms": [
+    129.8136659897864,
+    6.406540982425213,
+    5.401833914220333,
+    5.217500030994415,
+    4.78191627189517,
+    4.054124932736158,
+    4.568540956825018,
+    3.200999926775694,
+    3.152125049382448,
+    2.631209325045347,
+    6.892041303217411
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "name": "Louisine W. Havemeyer",
+     "acquisition_relationships": 1,
+     "markers_left": 0
+    },
+    {
+     "name": "Mrs. H. O. Havemeyer",
+     "acquisition_relationships": 2210,
+     "markers_left": 0
+    }
+   ],
+   "work": {
+    "db_hits": 4433
+   }
+  }
+ ]
+}

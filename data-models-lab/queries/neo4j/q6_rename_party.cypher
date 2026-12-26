@@ -12,15 +12,6 @@
 //       removing the original; the copy carries the removed party's id in
 //       m6_moved_from, kept to revert it (the role the temporary tables play
 //       in the SQL).
-//
-// PREDICTIONS (fill in BEFORE running)
-//   (a) nodes changed, time (ms):                    ?
-//   (b) nodes / relationships changed, time (ms):    ?
-//
-// RESULT
-//   (a) nodes changed, time (cold / warm):
-//   (b) nodes / relationships changed, time (cold / warm):
-//   what surprised me:
 // =====================================================================
 
 // (a) attribute change, then back

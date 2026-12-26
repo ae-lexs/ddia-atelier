@@ -1,0 +1,5 @@
+docker compose run --rm -T -e FORCE= tools python -I projection/core_to_mongo.py
+ Container data-models-lab-tools-run-51a218fc1c16 Creating 
+ Container data-models-lab-tools-run-51a218fc1c16 Created 
+{"titles_with_original": 9579, "artworks": 644393, "constituents": 77427, "parties": 26828, "load_s": 96.5, "index_s": 7.0}
+command: make --no-print-directory project-mongo; exit 0; wall 105.81 s

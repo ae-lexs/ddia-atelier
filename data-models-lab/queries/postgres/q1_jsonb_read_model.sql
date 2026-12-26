@@ -6,16 +6,6 @@
 --   found by its source id (unique index on core.artwork), then read by
 --   primary key: two index lookups, against Mongo's one.
 -- Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
---
--- PREDICTIONS (fill in BEFORE running)
---   time against Q1b (ms):                ?
---   time against m1 (ms):                 ?
---   rows examined:                        ?
---
--- RESULT
---   time (cold / warm):
---   rows examined:
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, public;

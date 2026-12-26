@@ -3,18 +3,6 @@
 // Definition: the anchor with its constituents (role on the relationship),
 //   terms, acquisition parties and place paths, as one map.
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
-//
-// PREDICTIONS (fill in BEFORE running)
-//   naive rows:                           ?
-//   db hits:                              ?
-//   time (ms):                            ?
-//   hardest part to write:                ?
-//
-// RESULT
-//   naive rows:
-//   db hits:
-//   execution time (cold / warm):
-//   what surprised me:
 // =====================================================================
 
 // C1a. Naive: every relationship type in one MATCH. A comma pattern is

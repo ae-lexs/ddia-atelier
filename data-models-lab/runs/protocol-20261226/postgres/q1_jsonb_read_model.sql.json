@@ -1,0 +1,133 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q1_jsonb_read_model.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, public",
+   "ms": [
+    0.39449986070394516,
+    0.09754206985235214,
+    0.0866246409714222,
+    0.06412528455257416,
+    0.09629083797335625,
+    0.0904998742043972,
+    0.11112494394183159,
+    0.13741571456193924,
+    0.1476663164794445,
+    0.12791575863957405,
+    0.09520910680294037
+   ]
+  },
+  {
+   "text": "SELECT d.doc\nFROM artwork_doc d\nWHERE d.artwork_id = (SELECT artwork_id FROM artwork\n                      WHERE source_id = 'met' AND source_object_id = '45434')",
+   "ms": [
+    6.657750345766544,
+    1.5309159643948078,
+    0.8354159072041512,
+    0.4508751444518566,
+    0.8535003289580345,
+    0.5967500619590282,
+    0.8414997719228268,
+    0.6751660257577896,
+    0.6546247750520706,
+    0.7587089203298092,
+    0.5439999513328075
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "doc": {
+      "_id": "4ccd9530-ece4-5054-9094-f549ea3bc770",
+      "date": {
+       "end": 1842,
+       "begin": 1820,
+       "display": "ca. 1830–32"
+      },
+      "reign": null,
+      "terms": [
+       {
+        "aat": null,
+        "key": "14475746-77fe-5e92-9c6c-7acd0913f7cb",
+        "kind": "classification",
+        "label": "Prints"
+       },
+       {
+        "aat": "http://vocab.getty.edu/page/aat/300178749",
+        "key": "a298fb16-c29a-5265-ae42-a86261f52c09",
+        "kind": "subject",
+        "label": "Boats"
+       },
+       {
+        "aat": "http://vocab.getty.edu/page/aat/300343616",
+        "key": "20a9ac58-8da0-5cbe-9438-5956f61ce20b",
+        "kind": "subject",
+        "label": "Waves"
+       }
+      ],
+      "title": {
+       "display": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+       "english": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+       "original": "「富嶽三十六景　神奈川沖浪裏」"
+      },
+      "medium": "Woodblock print; ink and color on paper",
+      "period": "Edo period (1615–1868)",
+      "places": [],
+      "source": {
+       "id": "met",
+       "object_id": "45434",
+       "accession_number": "JP1847"
+      },
+      "culture": "Japan",
+      "dynasty": null,
+      "department": "Asian Art",
+      "dimensions": "10 1/8 x 14 15/16 in. (25.7 x 37.9 cm)",
+      "provenance": [],
+      "acquisition": [
+       {
+        "seq": 1,
+        "mode": "collection",
+        "year": 1929,
+        "party": "H. O. Havemeyer Collection",
+        "party_key": "88a1c6aa-c358-5eca-a915-2755f3139687",
+        "party_kind": "collection"
+       },
+       {
+        "seq": 2,
+        "mode": "bequest",
+        "year": 1929,
+        "party": "Mrs. H. O. Havemeyer",
+        "party_key": "e0008376-a01f-53ed-a560-8349886045f0",
+        "party_kind": "person"
+       }
+      ],
+      "credit_line": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
+      "object_name": "Woodblock print",
+      "constituents": [
+       {
+        "key": "17bb2a12-ac93-56f8-b28c-61f552b69f95",
+        "born": 1760,
+        "died": 1849,
+        "name": "Katsushika Hokusai",
+        "role": "Artist",
+        "order": 1,
+        "qualifier": null,
+        "nationality": "Japanese",
+        "is_anonymous": false,
+        "identity_basis": "ulan"
+       }
+      ],
+      "accession_year": 1929,
+      "classification": [
+       "Prints"
+      ],
+      "is_public_domain": true
+     }
+    }
+   ],
+   "work": {
+    "rows": 2
+   }
+  }
+ ]
+}

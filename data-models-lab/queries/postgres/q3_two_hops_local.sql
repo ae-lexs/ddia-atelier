@@ -5,16 +5,6 @@
 -- Purpose: separate the cost of the QUERY SHAPE (q3_two_hops.sql builds a
 -- global edge set, so its cost scales with the whole collection) from the
 -- cost of the MODEL (any relational traversal). Counts must match q3b exactly.
---
--- PREDICTIONS (fill in BEFORE running)
---   time vs q3b (2,044 ms):  ?
---   counts identical?         yes / no
---
--- RESULT
---   hop1 / hop2 counts:
---   execution time (cold / warm):
---   shared hit / read buffers:
---   what this says about who plans the traversal:
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

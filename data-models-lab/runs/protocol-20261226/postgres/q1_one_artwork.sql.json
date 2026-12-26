@@ -1,0 +1,101 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q1_one_artwork.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    1.0938327759504318,
+    0.1360410824418068,
+    0.10962504893541336,
+    0.05462486296892166,
+    0.09716581553220749,
+    0.256457831710577,
+    0.9621251374483109,
+    0.11491682380437851,
+    0.14116661623120308,
+    0.14187488704919815,
+    0.13541709631681442
+   ]
+  },
+  {
+   "text": "SELECT count(*) AS naive_rows\nFROM artwork a\nLEFT JOIN artwork_constituent ac ON ac.artwork_id = a.artwork_id\nLEFT JOIN artwork_term        at ON at.artwork_id = a.artwork_id\nLEFT JOIN artwork_place       ap ON ap.artwork_id = a.artwork_id\nLEFT JOIN artwork_acquisition aq ON aq.artwork_id = a.artwork_id\nWHERE a.source_id = 'met' AND a.source_object_id = '45434'",
+   "ms": [
+    7.021416909992695,
+    1.54599966481328,
+    1.2709167785942554,
+    0.7360419258475304,
+    1.0558334179222584,
+    1.7275833524763584,
+    3.3724578097462654,
+    0.9278329089283943,
+    0.8952086791396141,
+    0.8746660314500332,
+    0.834291335195303
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "naive_rows": 6
+    }
+   ],
+   "work": {
+    "rows": 10
+   }
+  },
+  {
+   "text": "SELECT\n  (SELECT count(*) FROM artwork_constituent WHERE artwork_id = a.artwork_id) AS constituents,\n  (SELECT count(*) FROM artwork_term        WHERE artwork_id = a.artwork_id) AS terms,\n  (SELECT count(*) FROM artwork_place       WHERE artwork_id = a.artwork_id) AS places,\n  (SELECT count(*) FROM artwork_acquisition WHERE artwork_id = a.artwork_id) AS acquisitions\nFROM artwork a\nWHERE a.source_id = 'met' AND a.source_object_id = '45434'",
+   "ms": [
+    0.19137514755129814,
+    0.17870822921395302,
+    0.1632501371204853,
+    0.1089172437787056,
+    0.168707687407732,
+    0.1805839128792286,
+    0.37054112181067467,
+    0.1817089505493641,
+    0.15320908278226852,
+    0.15504099428653717,
+    0.1848330721259117
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "constituents": 1,
+     "terms": 3,
+     "places": 0,
+     "acquisitions": 2
+    }
+   ],
+   "work": {
+    "rows": 7
+   }
+  },
+  {
+   "text": "WITH RECURSIVE\nanchor AS (\n  SELECT * FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\nplace_up AS (          -- walk each linked place up to the root\n  SELECT ap.relation, ap.place_id AS start_id,\n         pl.place_id, pl.name, pl.parent_place_id, 0 AS depth\n  FROM artwork_place ap\n  JOIN place pl ON pl.place_id = ap.place_id\n  WHERE ap.artwork_id = (SELECT artwork_id FROM anchor)\n  UNION ALL\n  SELECT u.relation, u.start_id,\n         pl.place_id, pl.name, pl.parent_place_id, u.depth + 1\n  FROM place_up u\n  JOIN place pl ON pl.place_id = u.parent_place_id\n),\nplace_paths AS (\n  SELECT relation, start_id, string_agg(name, ', ' ORDER BY depth) AS path\n  FROM place_up\n  GROUP BY relation, start_id\n)\nSELECT jsonb_pretty(jsonb_build_object(\n  'artwork', to_jsonb(a),\n  'constituents', (\n      SELECT jsonb_agg(jsonb_build_object(\n               'name', c.display_name, 'role', ac.role,\n               'qualifier', ac.attribution_qualifier,\n               'nationality', c.nationality,\n               'born', c.birth_year, 'died', c.death_year,\n               'identity_basis', c.identity_basis)\n             ORDER BY ac.display_order)\n      FROM artwork_constituent ac\n      JOIN constituent c ON c.constituent_id = ac.constituent_id\n      WHERE ac.artwork_id = a.artwork_id),\n  'terms', (\n      SELECT jsonb_agg(jsonb_build_object(\n               'label', t.label, 'kind', at.term_kind, 'aat', t.aat_uri)\n             ORDER BY at.term_kind, t.label)\n      FROM artwork_term at\n      JOIN term t ON t.term_id = at.term_id\n      WHERE at.artwork_id = a.artwork_id),\n  'acquisition', (\n      SELECT jsonb_agg(jsonb_build_object(\n               'seq', aq.seq, 'party', p.name, 'party_kind', p.party_kind,\n               'mode', aq.mode, 'year', aq.year)\n             ORDER BY aq.seq)\n      FROM artwork_acquisition aq\n      JOIN party p ON p.party_id = aq.party_id\n      WHERE aq.artwork_id = a.artwork_id),\n  'places', (\n      SELECT jsonb_agg(jsonb_build_object('relation', relation, 'path', path))\n      FROM place_paths)\n)) AS document\nFROM anchor a",
+   "ms": [
+    5.330333951860666,
+    1.798124983906746,
+    1.496957615017891,
+    0.9975829161703587,
+    1.5229173004627228,
+    2.0497082732617855,
+    2.3017083294689655,
+    1.108500175178051,
+    1.089292112737894,
+    1.0875002481043339,
+    1.088291872292757
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "document": "{\n    \"terms\": [\n        {\n            \"aat\": null,\n            \"kind\": \"classification\",\n            \"label\": \"Prints\"\n        },\n        {\n            \"aat\": \"http://vocab.getty.edu/page/aat/300178749\",\n            \"kind\": \"subject\",\n            \"label\": \"Boats\"\n        },\n        {\n            \"aat\": \"http://vocab.getty.edu/page/aat/300343616\",\n            \"kind\": \"subject\",\n            \"label\": \"Waves\"\n        }\n    ],\n    \"places\": null,\n    \"artwork\": {\n        \"extra\": null,\n        \"reign\": null,\n        \"period\": \"Edo period (1615–1868)\",\n        \"culture\": \"Japan\",\n        \"dynasty\": null,\n        \"end_year\": 1842,\n        \"source_id\": \"met\",\n        \"artwork_id\": \"4ccd9530-ece4-5054-9094-f549ea3bc770\",\n        \"begin_year\": 1820,\n        \"department\": \"Asian Art\",\n        \"credit_line\": \"H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929\",\n        \"object_name\": \"Woodblock print\",\n        \"date_display\": \"ca. 1830–32\",\n        \"title_display\": \"Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)\",\n        \"accession_year\": 1929,\n        \"classification\": \"Prints\",\n        \"medium_display\": \"Woodblock print; ink and color on paper\",\n        \"title_original\": \"「富嶽三十六景　神奈川沖浪裏」\",\n        \"accession_number\": \"JP1847\",\n        \"is_public_domain\": true,\n        \"source_object_id\": \"45434\",\n        \"dimensions_display\": \"10 1/8 x 14 15/16 in. (25.7 x 37.9 cm)\",\n        \"source_constituent_ids_raw\": \"16456\"\n    },\n    \"acquisition\": [\n        {\n            \"seq\": 1,\n            \"mode\": \"collection\",\n            \"year\": 1929,\n            \"party\": \"H. O. Havemeyer Collection\",\n            \"party_kind\": \"collection\"\n        },\n        {\n            \"seq\": 2,\n            \"mode\": \"bequest\",\n            \"year\": 1929,\n            \"party\": \"Mrs. H. O. Havemeyer\",\n            \"party_kind\": \"person\"\n        }\n    ],\n    \"constituents\": [\n        {\n            \"born\": 1760,\n            \"died\": 1849,\n            \"name\": \"Katsushika Hokusai\",\n            \"role\": \"Artist\",\n            \"qualifier\": null,\n            \"nationality\": \"Japanese\",\n            \"identity_basis\": \"ulan\"\n        }\n    ]\n}"
+    }
+   ],
+   "work": {
+    "rows": 13
+   }
+  }
+ ]
+}

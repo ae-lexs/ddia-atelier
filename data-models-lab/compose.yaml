@@ -8,7 +8,7 @@ services:
     image: postgres:19.0
     # One memory budget for every store: a 3 GiB container limit and a 1 GiB
     # database cache. Postgres also reads through the OS page cache, inside the
-    # same container limit (queries/RESULTS-all.md, "Machine and memory").
+    # same container limit (reports/RESULTS-all.md, "Machine and memory").
     command: ["postgres", "-c", "shared_buffers=1GB"]
     mem_limit: 3g
     environment:

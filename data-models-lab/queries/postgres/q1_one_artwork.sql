@@ -10,12 +10,6 @@
 --   rows from the NAIVE flat join (Q1a):  10
 --   time for Q1b (ms):                    15ms
 --   hardest part to write:                ?
---
--- RESULT
---   Q1a rows:
---   Q1b execution time (cold / warm):
---   Q1b shared hit / read buffers:
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

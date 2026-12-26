@@ -1,4 +1,4 @@
-"""Write queries/RESULTS-all.md: every query, three stores, one protocol.
+"""Write reports/RESULTS-all.md: every query, three stores, one protocol.
 
 Reads what scripts/run-protocol.sh leaves in logs/protocol/: one JSON per query
 file and store (tools/lab/protocol.py) and environment.txt. Checks every count
@@ -16,7 +16,7 @@ import re
 import statistics
 
 LOG = pathlib.Path("logs/protocol")
-OUT = pathlib.Path("queries/RESULTS-all.md")
+OUT = pathlib.Path("reports/RESULTS-all.md")
 TXN = re.compile(r"(BEGIN|COMMIT|ROLLBACK)\b", re.I)
 
 
@@ -123,7 +123,7 @@ QUESTIONS = [
      ("q6_rename_party.js", ["m6b' merge, keeping the smaller"], "(b')"), None),
 ]
 STORES = ("postgres", "mongo", "neo4j")
-DIRS = {"postgres": "postgres/", "mongo": "mongo/", "neo4j": "neo4j/"}
+DIRS = {"postgres": "../queries/postgres/", "mongo": "../queries/mongo/", "neo4j": "../queries/neo4j/"}
 WORK = {"postgres": "rows", "mongo": "docs / keys", "neo4j": "db hits"}
 
 
@@ -151,7 +151,7 @@ def main():
              f"{s} {gib(env[s + '_mem_limit_bytes'])}" for s in STORES) + ".",
          f"- Each store's own cache: Postgres `shared_buffers` {env['postgres_shared_buffers']}; Mongo WiredTiger cache "
          f"{wt / 2**30:.1f} GiB (`--wiredTigerCacheSizeGB 1`); Neo4j page cache {env['neo4j_pagecache']}, heap "
-         f"{env['neo4j_heap_initial']} initial and {env['neo4j_heap_max']} max (all set in docker-compose.yml). The three "
+         f"{env['neo4j_heap_initial']} initial and {env['neo4j_heap_max']} max (all set in compose.yaml). The three "
          "3 GiB limits add up to more than the VM; they are caps, and only one store is queried at a time.",
          "- **One budget, one structural difference.** Each store gets a 3 GiB container and a 1 GiB database cache. Postgres "
          "also reads through the OS page cache, inside the same container limit: `shared_buffers` sits in front of the "

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (lab decision, data-models-lab, DDIA Chapters 3 and 5). It appends to [ADR-001](ADR-001-data-model-selection.md) and doesn't revise it. ADR-001 chose where data lives; this ADR chooses how that data changes. The candidate decision was revised in one place, migrations with a backfill (§1, "Revised from the candidate").
 - **Date:** 2026-12-26
-- **Evidence:** [`reports/EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md): seven changes plus the fix 7b, one row per change per store, each measured under a closed loop of Q1 reads every 100 ms. Also [`queries/RESULTS-all.md`](../queries/RESULTS-all.md): Q1–Q6 rerun with both sources, 62 of 62 count checks matching across the three stores. And the brief, [`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions.md).
+- **Evidence:** [`reports/EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md): seven changes plus the fix 7b, one row per change per store, each measured under a closed loop of Q1 reads every 100 ms. Also [`queries/RESULTS-all.md`](../reports/RESULTS-all.md): Q1–Q6 rerun with both sources, 62 of 62 count checks matching across the three stores. And the brief, [`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions.md).
 - **Findings:** [`aic-profile-vs-schema.md`](../docs/findings/aic-profile-vs-schema.md), [`aic-ingest-decisions.md`](../docs/findings/aic-ingest-decisions.md); [`reports/REPARSE-credit.md`](../reports/REPARSE-credit.md) for the parser diff.
 - **Environment:** as ADR-001. One laptop, Docker Compose, every store in a 3 GiB container with a 1 GiB database cache. The data is now 644,393 works: the Met's 504,013 and Chicago's 140,380. Host load varied from about 3 to 13 during the session; each number below says when it matters.
 
@@ -150,7 +150,7 @@ The decision puts the cost on **writers of migrations and parsers**: an extra ba
 
 Each fix is listed with its diff in the ledger; none touched a PREDICTIONS block.
 
-**Before and after Chicago** (warm medians, ms; the full table is in [`queries/RESULTS-all.md`](../queries/RESULTS-all.md)). **Noise caveat:** the host's load average was about 5 during the rerun, and the earlier run's load wasn't recorded. A before/after change is cited here only if it is large, has an explanation, and is beyond run-to-run noise.
+**Before and after Chicago** (warm medians, ms; the full table is in [`queries/RESULTS-all.md`](../reports/RESULTS-all.md)). **Noise caveat:** the host's load average was about 5 during the rerun, and the earlier run's load wasn't recorded. A before/after change is cited here only if it is large, has an explanation, and is beyond run-to-run noise.
 
 | Question | Store | Before (Met) | After (Met + Chicago) | Cited? |
 |---|---|---|---|---|

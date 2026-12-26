@@ -5,17 +5,6 @@
 -- queries/neo4j/q3_depth_sweep.cypher. k = 1 and k = 2 must equal 2,689
 -- and 18,739; k = 3 must equal the Cypher.
 -- Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
---
--- PREDICTIONS (fill in BEFORE running)
---   new works at k = 3:              ?
---   time at k = 3 vs k = 2:          ?
---   counts identical to Cypher?      yes / no
---
--- RESULT
---   new works at k = 1 / 2 / 3:
---   execution time (cold / warm):
---   rows examined:
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

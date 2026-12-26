@@ -1,0 +1,50 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q3_depth_sweep.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    0.36949990317225456,
+    0.2687913365662098,
+    0.14233402907848358,
+    0.15037506818771362,
+    0.12041721493005753,
+    0.24737510830163956,
+    0.1410827971994877,
+    0.13416679576039314,
+    0.17145927995443344,
+    0.12562517076730728,
+    0.18733274191617966
+   ]
+  },
+  {
+   "text": "WITH\nanchor AS (\n  SELECT artwork_id FROM artwork\n  WHERE source_id = 'met' AND source_object_id = '45434'\n),\ne0 AS (\n  SELECT 'c' AS k, ac.constituent_id AS id\n  FROM artwork_constituent ac\n  JOIN constituent c ON c.constituent_id = ac.constituent_id\n  WHERE ac.artwork_id = (SELECT artwork_id FROM anchor) AND NOT c.is_anonymous\n  UNION\n  SELECT 'p', aq.party_id\n  FROM artwork_acquisition aq\n  JOIN party p ON p.party_id = aq.party_id\n  WHERE aq.artwork_id = (SELECT artwork_id FROM anchor)\n    AND p.party_kind IN ('person', 'collection')\n),\nhop1 AS (\n  SELECT ac.artwork_id FROM e0 JOIN artwork_constituent ac ON e0.k = 'c' AND ac.constituent_id = e0.id\n  UNION\n  SELECT aq.artwork_id FROM e0 JOIN artwork_acquisition aq ON e0.k = 'p' AND aq.party_id = e0.id\n),\ne1 AS (\n  SELECT 'c' AS k, ac.constituent_id AS id\n  FROM hop1 h\n  JOIN artwork_constituent ac ON ac.artwork_id = h.artwork_id\n  JOIN constituent c          ON c.constituent_id = ac.constituent_id\n  WHERE NOT c.is_anonymous\n  UNION\n  SELECT 'p', aq.party_id\n  FROM hop1 h\n  JOIN artwork_acquisition aq ON aq.artwork_id = h.artwork_id\n  JOIN party p                ON p.party_id = aq.party_id\n  WHERE p.party_kind IN ('person', 'collection')\n),\nhop2 AS (\n  SELECT ac.artwork_id FROM e1 JOIN artwork_constituent ac ON e1.k = 'c' AND ac.constituent_id = e1.id\n  UNION\n  SELECT aq.artwork_id FROM e1 JOIN artwork_acquisition aq ON e1.k = 'p' AND aq.party_id = e1.id\n),\ne2 AS (\n  SELECT 'c' AS k, ac.constituent_id AS id\n  FROM hop2 h\n  JOIN artwork_constituent ac ON ac.artwork_id = h.artwork_id\n  JOIN constituent c          ON c.constituent_id = ac.constituent_id\n  WHERE NOT c.is_anonymous\n  UNION\n  SELECT 'p', aq.party_id\n  FROM hop2 h\n  JOIN artwork_acquisition aq ON aq.artwork_id = h.artwork_id\n  JOIN party p                ON p.party_id = aq.party_id\n  WHERE p.party_kind IN ('person', 'collection')\n),\nhop3 AS (\n  SELECT ac.artwork_id FROM e2 JOIN artwork_constituent ac ON e2.k = 'c' AND ac.constituent_id = e2.id\n  UNION\n  SELECT aq.artwork_id FROM e2 JOIN artwork_acquisition aq ON e2.k = 'p' AND aq.party_id = e2.id\n)\nSELECT\n  (SELECT count(*) FROM hop1 WHERE artwork_id <> (SELECT artwork_id FROM anchor)) AS k1_new_works,\n  (SELECT count(*) FROM hop2 WHERE artwork_id NOT IN (SELECT artwork_id FROM hop1)) AS k2_new_works,\n  (SELECT count(*) FROM hop3 WHERE artwork_id NOT IN (SELECT artwork_id FROM hop2)) AS k3_new_works",
+   "ms": [
+    1013.1267500109971,
+    339.7777499631047,
+    325.39558317512274,
+    299.91924995556474,
+    298.2735838741064,
+    375.52808364853263,
+    409.6425003372133,
+    540.2294169180095,
+    330.40312491357327,
+    325.4494173452258,
+    361.32270796224475
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "k1_new_works": 3247,
+     "k2_new_works": 31979,
+     "k3_new_works": 197241
+    }
+   ],
+   "work": {
+    "rows": 584208
+   }
+  }
+ ]
+}

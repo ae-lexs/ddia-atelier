@@ -5,15 +5,6 @@
 --   in core.party AND in every copy of the name in core.artwork_doc, in one
 --   transaction. The copies are found through the GIN index on
 --   doc -> 'acquisition'. Then reverted the same way.
---
--- PREDICTIONS (fill in BEFORE running)
---   artwork_doc rows rewritten:     ?
---   time (ms):                      ?
---   against Mongo's 2,210 documents (17.2 ms):  ?
---
--- RESULT
---   rows rewritten, time (cold / warm):
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, public;

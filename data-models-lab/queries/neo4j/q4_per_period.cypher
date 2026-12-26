@@ -3,18 +3,6 @@
 //     (graph version of q4_per_period.sql: Q4a coverage, Q4b top 30,
 //     Q4c Edo spellings, Q4d works per century)
 // No anchor: an aggregate over the whole Met collection.
-//
-// PREDICTIONS (fill in BEFORE running)
-//   % of works with a period:       ?
-//   distinct period values:         ?
-//   db hits:                        ?
-//   time (ms):                      ?
-//
-// RESULT
-//   coverage / distinct values:
-//   execution time (cold / warm):
-//   db hits:
-//   what surprised me:
 // =====================================================================
 
 // C4a. Coverage

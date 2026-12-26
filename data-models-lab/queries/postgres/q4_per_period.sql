@@ -1,19 +1,6 @@
 -- =====================================================================
 -- Q4. How many works per period (and per culture)
 -- No anchor: this is an aggregate over the whole Met collection.
---
--- PREDICTIONS (fill in BEFORE running)
---   joins:                          ?
---   % of works with a period:       ?
---   distinct period values:         ?
---   time (ms):                      ?
---   will "Edo period" appear under more than one spelling? yes / no
---
--- RESULT
---   coverage / distinct values:
---   execution time (cold / warm):
---   spelling variants found:
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

@@ -1,0 +1,4 @@
+ Container data-models-lab-tools-run-db98bef10c5f Creating 
+ Container data-models-lab-tools-run-db98bef10c5f Created 
+reproject-artwork_doc-shadow pg_doc: applying 1392 reads, median 0.69 ms, slowest 34.1 ms, 0 over 1 s, 0 failed, 0 empty
+reproject-artwork_doc-shadow pg_core: applying 1392 reads, median 0.86 ms, slowest 108.0 ms, 0 over 1 s, 0 failed, 0 empty

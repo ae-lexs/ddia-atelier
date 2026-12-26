@@ -1,6 +1,6 @@
 # queries/
 
-The questions of the chapter 3 experiment, written by hand against each model. One folder per store, named for the store; one file per question, with the same stem in every folder and the extension for the language:
+The questions of the chapter 3 experiment, one per model. Claude wrote them (see the lab README, Working agreement). One folder per store, named for the store; one file per question, with the same stem in every folder and the extension for the language:
 
 | # | Question | Postgres (`postgres/`, `.sql`) | MongoDB (`mongo/`, `.js`) | Neo4j (`neo4j/`, `.cypher`) |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ The questions of the chapter 3 experiment, written by hand against each model. O
 
 `q1_jsonb_read_model.sql` and `q6_rename_with_doc.sql` are the absorption test of [ADR-001](../adr/ADR-001-data-model-selection.md) §6. They read `core.artwork_doc` (migration 005), so run `make project-artwork_doc` after `make migrate` and before `make results-all`; on an empty table `q1_jsonb_read_model.sql` returns no document and its check fails.
 
-Every file starts with the same header: the question, its anchor (object 45434, the Havemeyer Great Wave), the decisions it makes, an empty **PREDICTIONS** block to fill in before running, and a **RESULT** block. The queries and predictions are part of the experiment, and Alexis writes them.
+Every file starts with the same header: the question, its anchor (object 45434, the Havemeyer Great Wave) and the decisions it makes. The measured results are in [`reports/RESULTS-all.md`](../reports/RESULTS-all.md), not in the files.
 
 ## Running one
 
@@ -28,7 +28,7 @@ Each runs the file in its database container and stops at the first error. A Mon
 
 ## Measuring all of them
 
-`make results-all` runs every file in all three stores under one protocol and writes [`RESULTS-all.md`](RESULTS-all.md): see the lab README, "Results across models". [`RESULTS-postgres.md`](RESULTS-postgres.md) and [`RESULTS-mongo.md`](RESULTS-mongo.md) are archived session 3 reports, superseded.
+`make results-all` runs every file in all three stores under one protocol and writes [`reports/RESULTS-all.md`](../reports/RESULTS-all.md). [`RESULTS-postgres.md`](../reports/archive/RESULTS-postgres.md) and [`RESULTS-mongo.md`](../reports/archive/RESULTS-mongo.md) are archived session 3 reports, superseded.
 
 ## References
 
@@ -38,6 +38,7 @@ Each runs the file in its database container and stops at the first error. A Mon
 
 ## Changelog
 
+- **2026-12-26**: Authorship stated; empty PREDICTIONS and RESULT blocks removed from the headers; results moved to `reports/`.
 - **2026-12-25**: One naming scheme (`docs/findings/lab-structure-audit.md`): `ingest/` (source → core), `projection/` (core → each projection), `reports/`, queries in `queries/postgres|mongo|neo4j/` with one stem per question, one `make query`, `make ingest` and `make project` umbrellas; findings renamed `<scope>-<topic>.md` and indexed.
 - **2026-12-25**: q1c and q6c, the JSONB read model's read and write (the absorption test).
 - **2026-12-25**: SQL files moved into `sql/`, next to `mongo/` and `cypher/`; the Postgres side of m6 moved from `mongo/m6_rename_party.sql` to `sql/q6_rename_party.sql`. The README lists all six questions in all three stores.

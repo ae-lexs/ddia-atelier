@@ -1,0 +1,35 @@
+{
+ "event": "reproject-mongo",
+ "period_s": 0.1,
+ "readers": {
+  "mongo": {
+   "baseline": {
+    "reads": 48,
+    "median_ms": 1.76,
+    "slowest_ms": 32.4,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 916,
+    "median_ms": 62.67,
+    "slowest_ms": 1031.3,
+    "over_1s": 1,
+    "failed": 0,
+    "empty": 299,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 50,
+    "median_ms": 1.65,
+    "slowest_ms": 6.0,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

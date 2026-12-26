@@ -15,19 +15,6 @@
 //   filtered per edge (is_anonymous, party_kind), while restrictSearchWithMatch
 //   filters documents, not array elements. Each hop is therefore an explicit
 //   $lookup on an indexed array field (localField = an array of keys).
-//
-// PREDICTIONS (fill in BEFORE running)
-//   (a) time (ms):                ?
-//   (b) time (ms):                ?
-//   (b) round trips:              ?
-//   documents examined (a / b):   ?
-//   counts identical to SQL?      yes / no
-//
-// RESULT
-//   hop1 / hop2 counts:
-//   execution time (cold / warm), (a) and (b):
-//   documents / keys examined:
-//   what surprised me (and: who plans the traversal here?):
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
 // stats(explain): totalDocsExamined / totalKeysExamined summed over the

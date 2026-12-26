@@ -7,16 +7,6 @@
 // OWNED_BY placeholder. The Met has no provenance, so its counts stay 0;
 // the Chicago anchor is a harness substitution (reports/EVOLUTION-LEDGER.md).
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
-//
-// PREDICTIONS (fill in BEFORE running, for phase 2)
-//   pattern elements:                       ?
-//   chain length for a typical painting:    ?
-//   % of owners resolved to a party:        ?
-//
-// RESULT
-//   Met (today):
-//   Chicago (phase 2):
-//   what surprised me:
 // =====================================================================
 
 // C5a. Provenance chain of the anchor, in order

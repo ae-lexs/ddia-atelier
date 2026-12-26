@@ -14,12 +14,6 @@
 --   works returned:       100
 --   time (ms):            15ms
 --   hardest part:         ?
---
--- RESULT
---   works returned (by party):
---   execution time (cold / warm):
---   shared hit / read buffers:
---   what surprised me:
 -- =====================================================================
 \timing on
 SET search_path = core, raw, public;

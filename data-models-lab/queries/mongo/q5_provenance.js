@@ -6,16 +6,6 @@
 // works with provenance today. In phase 2, switch the anchor to a
 // Chicago work.
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
-//
-// PREDICTIONS (fill in BEFORE running, for phase 2)
-//   stages:                                 ?
-//   chain length for a typical painting:    ?
-//   % of owners resolved to a party:        ?
-//
-// RESULT
-//   Met (today):
-//   Chicago (phase 2):
-//   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
 // stats(explain): totalDocsExamined / totalKeysExamined summed over the

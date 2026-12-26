@@ -1,0 +1,272 @@
+{
+ "store": "neo4j",
+ "file": "logs/protocol/anchor/q1_one_artwork.aic.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (a:Artwork {source_id: 'aic', source_object_id: '111442'}),\n      (a)-[:MADE_BY]->(c), (a)-[:TAGGED]->(t), (a)-[:ACQUIRED_FROM]->(p), (a)-[:LOCATED]->(l)\nRETURN count(*) AS naive_rows",
+   "ms": [
+    616.860750131309,
+    4.895832855254412,
+    3.109167329967022,
+    2.0515001378953457,
+    2.133000176399946,
+    2.078666817396879,
+    1.9703330472111702,
+    1.7717909067869186,
+    1.7578750848770142,
+    1.6666669398546219,
+    7.159125059843063
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "naive_rows": 17
+    }
+   ],
+   "work": {
+    "db_hits": 26
+   }
+  },
+  {
+   "text": "MATCH (a:Artwork {source_id: 'aic', source_object_id: '111442'})\nOPTIONAL MATCH (a)-[:MADE_BY]->(c)\nOPTIONAL MATCH (a)-[:TAGGED]->(t)\nOPTIONAL MATCH (a)-[:ACQUIRED_FROM]->(p)\nOPTIONAL MATCH (a)-[:LOCATED]->(l)\nRETURN count(*) AS naive_rows",
+   "ms": [
+    161.23370779678226,
+    3.0654161237180233,
+    2.5294581428170204,
+    2.511042170226574,
+    2.2611250169575214,
+    2.0548333413898945,
+    2.001542132347822,
+    2.0065000280737877,
+    1.9404999911785126,
+    1.7516673542559147,
+    5.074541084468365
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "naive_rows": 17
+    }
+   ],
+   "work": {
+    "db_hits": 26
+   }
+  },
+  {
+   "text": "MATCH (a:Artwork {source_id: 'aic', source_object_id: '111442'})\nCALL (a) {\n  OPTIONAL MATCH (a)-[r:MADE_BY]->(c:Constituent)\n  WITH r, c ORDER BY r.order\n  RETURN collect(CASE WHEN c IS NOT NULL THEN {name: c.display_name, role: r.role, qualifier: r.qualifier,\n           nationality: c.nationality, born: c.birth_year, died: c.death_year,\n           identity_basis: c.identity_basis} END) AS constituents\n}\nCALL (a) {\n  OPTIONAL MATCH (a)-[r:TAGGED]->(t:Term)\n  WITH r, t ORDER BY r.kind, t.label\n  RETURN collect(CASE WHEN t IS NOT NULL THEN {label: t.label, kind: r.kind, aat: t.aat_uri} END) AS terms\n}\nCALL (a) {\n  OPTIONAL MATCH (a)-[r:ACQUIRED_FROM]->(p:Party)\n  WITH r, p ORDER BY r.seq\n  RETURN collect(CASE WHEN p IS NOT NULL THEN {seq: r.seq, party: p.name, party_kind: p.party_kind,\n           mode: r.mode, year: r.year} END) AS acquisition\n}\nCALL (a) {\n  OPTIONAL MATCH path = (a)-[r:LOCATED]->(:Place)-[:WITHIN*0..]->(root:Place)\n  WHERE NOT (root)-[:WITHIN]->()\n  RETURN collect(CASE WHEN path IS NOT NULL THEN {relation: r.relation, path: [n IN nodes(path)[1..] | n.name]} END) AS places\n}\nRETURN {artwork: properties(a), constituents: constituents, terms: terms, acquisition: acquisition, places: places} AS document",
+   "ms": [
+    560.281959362328,
+    6.210917141288519,
+    5.100416950881481,
+    4.450999666005373,
+    4.02624998241663,
+    4.086541943252087,
+    3.8952501490712166,
+    3.5630417987704277,
+    3.4420001320540905,
+    3.0194581486284733,
+    14.40295809879899
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "document": {
+      "places": [
+       {
+        "path": [
+         "France"
+        ],
+        "relation": "Made in"
+       }
+      ],
+      "terms": [
+       {
+        "aat": null,
+        "kind": "classification",
+        "label": "american arts"
+       },
+       {
+        "aat": null,
+        "kind": "classification",
+        "label": "painting"
+       },
+       {
+        "aat": null,
+        "kind": "material",
+        "label": "oil paint (paint)"
+       },
+       {
+        "aat": null,
+        "kind": "material",
+        "label": "organic material"
+       },
+       {
+        "aat": null,
+        "kind": "style",
+        "label": "Impressionism"
+       },
+       {
+        "aat": null,
+        "kind": "style",
+        "label": "Modernism"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "children"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "domestic scenes"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "emotions"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "everyday life (genre)"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "fashion"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "people"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "portraits"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "water"
+       },
+       {
+        "aat": null,
+        "kind": "subject",
+        "label": "women"
+       },
+       {
+        "aat": null,
+        "kind": "technique",
+        "label": "oil painting"
+       },
+       {
+        "aat": null,
+        "kind": "technique",
+        "label": "painting (image making)"
+       }
+      ],
+      "acquisition": [
+       {
+        "mode": "fund",
+        "party_kind": "fund",
+        "year": null,
+        "party": "Robert A. Waller Fund",
+        "seq": 1
+       }
+      ],
+      "artwork": {
+       "category_titles": "[\"Art Institute Icons\", \"Essentials\", \"Women artists\", \"Arts of the Americas\", \"Save Ferris\"]",
+       "license_links": "[\"https://creativecommons.org/publicdomain/zero/1.0/\", \"https://www.artic.edu/terms\"]",
+       "suggest_autocomplete_all": "[{\"input\": [\"1910.2\"], \"contexts\": {\"groupings\": [\"accession\"]}}, {\"input\": [\"The Child's Bath\"], \"weight\": 138650, \"contexts\": {\"groupings\": [\"title\"]}}]",
+       "alt_style_ids": "[\"TM-5981\"]",
+       "publication_history": "Galeries Durand-Ruel, <em>Exposition de Tableaux, Pastels et Gravures de Mary Cassatt</em>, sales cat. (Galeries Durand–Ruel, 1893), 9, cat. 1.\nDurand-Ruel Galleries, <em>Exposition of Paintings, Pastels and Etchings by Miss Mary Cassatt</em>, sales cat. (Durand-Ruel Galleries, 1895), cat. 21, as <em>La Toilette</em>.\n\nPennsylvania Academy of the Fine Arts, <em>Catalogue of the Sixty–Seventh Annual Exhibition of the Pennsylvania Academy of the Fine Arts</em>, exh. cat. (Pennsylvania Academy of the Fine Arts, 1898), cat. 62 (ill.), as <em>The Toilet</em>.\n\n“Annual Academy Exhibition Open to the Public Tomorrow,” <em>Philadelphia Inquirer—Sunday Morning</em> (Jan. 9, 1898): 9 (ill.).\n\n<em>Public Ledger</em> (Jan. 10, 1898): 14\n\nCincinnati Museum Association, <em>Catalogue of the Seventh Annual Exhibition of American Art in the Art Museum</em>, exh. cat. (Cincinnati Museum Association, 1900), 5, cat. 13 (ill.), as <em>La Toilette</em>.\n\n“The Seventh Annual Exhibition of American Art at Cincinnati,” <em>Brush & Pencil</em> 6 (July 1900): 182–183 (ill.), as <em>La Toilette</em>.\n\nSadakichi Hartman, <em>A History of American Art</em>, vol. 2 (L.C. Page and Company, 1902), 189 (ill.), as <em>The Toilet</em>.\n\n“The Cassatt Oils and Pastels at Durand–Ruel,” <em>New York Times</em> (Nov. 6, 1903): 7, col. 1.\n\nArt Institute of Chicago, <em>General Catalogue of Sculpture, Paintings and Other Objects in the Museum</em> (Art Institute of Chicago, 1910), 188.\n\n“Work of Miss Cassatt, The American Painter Living in France, who is a Chevalier of Legion of Honor,” <em>New York Times</em> (Nov. 27, 1910): section 5, 15 (ill.), as <em>La Tollette</em>.\n\nAchille Segard, <em>Mary Cassatt, un Peintre des Enfants et des Meres</em> (Librairie Paul Ollendorff, 1913), 52 (ill.).\n\nArt Institute of Chicago, <em>General Catalogue of Paintings, Sculpture and Other Objects in the Museum</em> (Art Institute of Chicago, 1913), 130.\n\nMinneapolis Institute of Arts, <em>Catalogue of the Inaugural Exhibition</em>, exh. cat. (Minneapolis Society of Fine Arts, 1915), 34, cat. 151, as <em>The Toilet</em>. \n\nM. Knoedler & Co., <em>Loan Exhibition of Masterpieces by Old and Modern Painters</em>, exh. cat. (Knoedler & Co., 1915), n.p.\n\n<em>Handbook of Paintings and Drawings</em>, part 2, Paintings (Art Institute of Chicago, 1920), 50, cat. 507, as <em>The Toilet</em>.\n\n<em>Handbook of Paintings and Drawings</em>, part 2, Paintings (Art Institute of Chicago, 1922), 54, cat. 507.\n\nArt Institute of Chicago <em>Handbook of Sculpture, Architecture, and Paintings</em>, part 2 <em>Paintings</em> (Art Institute of Chicago, 1923), 54, cat. 507, as <em>The Toilet</em>.\n\nArt Institute of Chicago, <em>A Guide to the Paintings in the Permanent Collection</em> (Art Institute of Chicago, 1925), 93, cat. 507 (ill.), as <em>The Toilet</em>.\n\nArt Institute of Chicago, <em>Catalogue of a Memorial Collection of the Works of Mary Cassatt</em>, exh. cat. (Art Institute of Chicago, 1926), n.p., cat. 29 (ill.), as <em>The Toilet</em>.\n\n“Mary Cassatt Dies: An American Artist,” <em>New York Times</em> (June 16, 1926): 25, as <em>The Bath</em>.\n\nÉdith Valerio, <em>Mary Cassatt</em> (Èditions G. Cres & Cie, 1930), 17, no. 5 (ill.).\n\nForbes Watson, <em>Mary Cassatt</em> (Whitney Museum of Art, American Artists Series, 1932), 42–43 (ill.), as <em>La Toilette</em>.\n\n<em>Guide to Paintings of the Permanent Collection</em> (Art Institute of Chicago, 1932), 115 (ill.), as <em>La Toilet</em>.\n\nArt Institute of Chicago, <em>A Century of Progress Exhibition of Paintings and Sculpture</em>, exh. cat. (Art Institute of Chicago, 1933), 60, cat. 439, as <em>The Toilet</em>.\n\nC.J. Bulliet, <em>Art Masterpieces in a Century of Progress Fine Arts Exhibition at the Art Institute of Chicago</em> (Sterling North of Chicago, 1933), cat. 47 (ill.).\n\nArt Institute of Chicago, <em>Catalogue of A Century of Progress Exhibition of Paintings and Sculpture</em>, exh. cat. (Art Institute of Chicago, 1934), 65, cat. 440, as <em>The Toilet</em>.\n\n“A Rearrangement of the Paintings Galleries,” <em>Bulletin of the Art Institute of Chicago</em>, 27, no. 7 (Dec. 1933): 188 (ill.), as <em>The Toilet</em>.\n\nCleveland Museum of Art, <em>Catalogue of an Exhibition of American Painting from 1860 until Today</em>, exh. cat. (Cleveland Museum of Art, 1937), 16, cat. 27, pl. 12 (ill.), as <em>The Toilet</em>.\n\nBrooklyn Museum, <em>Leaders of American Impressionism</em>, exh. cat. (Brooklyn Museum, 1937), 25, cat. 22, as <em>La Toilette</em>.\n\nMuseum of Modern Art, <em>Art in Our Time</em>, exh. cat. (Museum of Modern Art, 1939), 48, cat 48 (ill.).\n\nSanta Barbara Museum of Art, <em>Paintings Today and Yesterday in the United States</em>, exh. cat. (Santa Barbara Museum of Art, 1941), n.p., plate 19 (ill.).\n\n“Santa Barbara’s New Museum,”<em>Magazine of Art</em> 34 (June 1941): 295 (ill.), as <em>La Toilet</em>.\n\n“Paintings in the United States and the Santa Barbara Museum of Art,” <em>Apollo</em> 34 (Sept. 1941): 56, fig. 4 (ill.), as <em>La Toilette</em>.\n\nBaltimore Museum of Art, <em>Mary Cassatt: The Catalogue of a Comprehensive Exhibition of Her Work</em>, exh. cat. (Baltimore Museum of Art, 1941), n.p., cat. 25 (ill.), as <em>The Toilet</em>.\n\n“Spinster Mary,” <em>Time Magazine</em> (Dec. 15, 1941): <em>Mother and Child</em> (ill.).\n\n<em>Pictures on Exhibit</em> 5, no. 3 (Dec. 1941): 2, 36-37 (ill.), as <em>La Toilette</em>.\n\n“Baltimore Stages Retrospective of Mary Cassatt, Famed Expatriate,” <em>Art Digest</em> 16, no. 6 (Dec. 15, 1941): 8–9, cover (ill.).\n\n“Big Baltimore Show Reviews Curious Case of Mary Cassatt,” <em>Life</em> 12, no. 3 (Jan. 19, 1942): 55 (ill.), as <em>The Toilet</em>.\n\n\nJohn Walker et al., <em>Great American Paintings from Smibert to Bellows, 1729–1924</em> (Oxford University Press, 1943), 21, pl. 77 (ill.), as <em>La Toilette</em>.\n\nMargaret Breuning, <em>Mary Cassatt</em> (Hyperion Press, 1944), 39 (ill.), as <em>The Toilet</em>.\n\nEdward Alden Jewell, <em>French Impressionists and their Contemporaries</em> (Hyperion Press, Random House, 1944), 89, as <em>The Toilet</em> (ill.)\n\nPalma Viardo, “Pittura Nord Americana,” <em>Emporium</em> 101, no. 601 (Jan. 1945): 32-33 (ill.), as <em>La Toilette</em>.\n\nWildenstein Company, <em>A Loan Exhibition of Mary Cassatt for the Benefit of the Goddard Neighborhood Center</em>, exh. cat. (Wildenstein Company, 1947), 32, 37, cat. 25 (ill.), as <em>The Toilet</em>. \n\n<em>Art Digest</em> (Nov. 15, 1947).\n\nAdelyn D. Breeskin, <em>The Graphic Work of Mary Cassatt, A Catalogue Raisonné</em> (H. Bittner and Company, 1948), 29, as <em>The Toilet</em>.\n\n\"New York: Una Retrospetiva di Mary Cassatt,\" <em>Emporium</em> 107 (Feb. 1948), 89 (ill.), as <em>La Toilette</em>.\n\nJames Thomas Flaexner, <em>A Short History of American Painting</em> (Mifflin Company, 1950), 68, pl. 26 (ill.), as <em>La Toilette</em>.\n\nJames Thomas Flexner, <em>The Pocket History of American Painting</em> (Washington Square Press Book, 1966), 68, 113, pl. 26 (ill.), as <em>La Toilette</em>.\n\nFrederick A. Sweet, <em>Sargent, Whistler and Mary Cassatt</em>, exh. cat. (Art Institute of Chicago, 1954), 28, 113, cat. 19, as <em>The Bath</em>.\n\nFrederick A. Sweet, “Mary Cassatt (1844-1926),” <em>Bulletin of The Art Institute of Chicago</em> 48, no. 1 (Feb. 1, 1954): 6-7 (ill.), as <em>The Bath</em>.\n\nPennsylvania Academy of the Fine Arts, <em>Catalogue of the One Hundred and Fiftieth Anniversary Exhibition</em>, exh. cat. (Pennsylvania Academy of the Fine Arts, 1955), 75, 81, cat. 119 (ill.), as <em>The Bath</em>.\n\n<em>Revista de Arte</em> 5 (Mar.-Apr. 1955): 286, no. 3 (ill.).\n\nDaniel M. Mendelowitz, <em>A History of American Art</em> (Holt, Rinehart & Winston, 1960), 294, fig. 400 (ill.), <em>La Toilette</em>.\n\nArt Institute of Chicago, <em>Paintings in the Art Institute of Chicago: A Catalogue of the Picture Collection</em> (Art Institute of Chicago, 1961), 69-70, 369 (ill.).\n\nJames Thomas Flexner, <em>The Pocket History of American Painting</em> (Washington Square Press, 1966), pl. 26 (ill.).\n\n<em>American Artists</em> 26 (Jan. 1962): 54 (ill.).\n\nKnoedler Galleries, <em>The Paintings of Mary Cassatt</em>, exh. cat. (Knoedler Galleries, 1966), n.p., cat. 21 (ill.), as <em>The Bath</em>.\n\nLloyd Goodrich, Art of the United States: 1670-1966, exh. cat. (Whitney Museum of American Art, 1966), 64, 147, cat. 39 (ill.), as <em>The Bath</em>.\n\nJulia M. H. Carson, <em>Mary Cassatt</em> (McKay Company, 1966), 89 (ill.), as <em>The Bath (La Toilette)</em>.\n\nSamuel M. Green, <em>American Art, A Historical Survey</em> (Ronald Press, 1966), 384, fig. 5-42 (ill.).\n\nFrederick Sweet, <em>Miss Mary Cassatt, Impressionist from Pennsylvania</em> (University of Oklahoma Press, 1966), 137, 156, color pl. 6 (ill.).\n\nFrederick A. Sweet, “Paintings and Pastels by Mary Cassatt,” <em>Art Institute of Chicago Museum Studies</em> 2 (1967): 40, fig. 7 (ill.), as <em>The Bath</em>.\n\nRichard McLanathan, <em>The American Tradition in the Arts</em> (Harcourt, Brace, and World, 1968), 332 (ill.), as <em>The Bath</em>.\n\nAdelyn Dohme Breeskin, <em>Mary Cassatt: A Catalogue Raisonné of the Oils, Pastels, Watercolors, and Drawings</em> (Smithsonian Institution Press, 1970), 104, cat. 205 (ill.).\n\nAdelyn Dohme Breeskin, <em>Mary Cassatt 1844-1926</em>, exh. cat. (National Gallery of Art, 1970), 27, cat. 49 (ill.), as <em>The Bath</em>.\n\nMetropolitan Museum of Art, <em>19th–Century America: Paintings and Sculpture</em>, exh. cat. (Metropolitan Museum of Art, 1970), n.p., cat. 169, as <em>La Toilette</em>.\n\nJohn Maxon, <em>The Art Institute of Chicago</em> (Thames and Hudson, 1970), 104–105 (ill.), as <em>The Bath</em>.\n\nJames Thomas Flaexner, <em>Nineteenth Century American Painting</em> (Putnam’s Sons, 1970), 240-241 (ill.), as <em>The Bath</em>.\n\nRussell Lynes, <em>The Art Makers of Nineteenth Century America</em> (Atheneum, 1970), 445 (ill.), as <em>The Bath</em>.\n\nJohn E. Bullard, <em>Mary Cassatt, Oils and Pastels</em> (National Gallery of Art/Watson–Guptil Publications, 1972), 52-53, pl. 16 (ill.), as <em>The Bath</em>.\n\nDonelson Hoopes, <em>The American Impressionists</em> (Watson–Guptil Publication, 1972), 36-37, pl. 9 (ill.), as <em>The Bath</em>.\n\n<em>The Vincent Price Treasury of American Art</em> (Country Beautiful Corporation, 1972), 168-169 (ill.), as <em>The Bath (La Toilette)</em>.\n\nNewport Harbor Art Museum, <em>Mary Cassatt 1844–1926</em>, exh. cat. (Newport Harbor Museum, 1973), cat. 7, as <em>The Bath</em>.\n\n“American Paintings at the Art Institute of Chicago, Part II: The Nineteenth Century,” <em>Magazine Antiques</em> (Nov. 1973): 904 (ill.).\n\nNancy Hale, <em>Mary Cassatt</em> (Doubleday and Company, 1975), 195 (ill.), as <em>The Bath</em>.\n\nMilton W. Brown, <em>American Art to 1900: Painting, Sculpture, Architecture</em> (Abrams, 1977), 569, pl. 67 (ill.), as <em>The Bath</em>.\n\nGuy Hubbard and Mary J. Rouse, <em>Art: Choosing and Expressing</em> (Benefic Press, 1977), 229 (ill.), as <em>The Bath</em>.\n\nDonna G. Bachmann and Sherry Piland, <em>Woman Artists: An Historical, Contemporary and Feminist Biography</em> (The Scarecrow Press, 1978), 158 (ill.).\n\nArt Institute of Chicago<em>The Art Institute of Chicago: One Hundred Masterpieces</em> (Art Institute of Chicago/Rand McNally and Company, 1978), 114-115 (ill.).\n\nJay Roudebush, <em>Mary Cassatt</em> (Crown Publishers, 1979), 49 (ill.), as <em>The Bath</em>.\n\nChicago Historical Society, “The Art Institute of Chicago: A Centennial Perspective,” <em>Chicago History</em> 9, no. 1 (Spring 1979): 36 (ill.), as <em>The Bath</em>.\n\nGermaine Greer, “The Repression of Women Artists,” <em>The Atlantic</em> (Sept. 1979): 71 (ill.).\n\nMahonri Sharp–Young, <em>American Realists: Homer to Hopper</em> (Watson–Guptill, 1981), 26, 52 (ill.), as <em>The Bath</em>.\n\nArt Institute of Chicago<em>Pocketguide to The Art Institute of Chicago</em> (Art Institute of Chicago, 1983), 38, cat. 52 (ill.).\n\nTheodore E. Stebbins, Jr., Carol Troyen, and Trevor Fairbrother, A New World: Masterpieces of American Painting 1760-1910, exh. cat. (Museum of Fine Arts, Boston, 1983), n.p., cat. 94 (ill), as <em>The Bath</em>.\n\nJohn Russell, “‘New World’ Exhibition Arrives in Paris,” <em>New York Times</em> (Apr. 2, 1094): 18.\n\nNancy Mowll Mathews, ed., <em>Cassatt and Her Circle: Selected Letters</em> (Abbeville Press, 1984), 257, 259, fig. 36 (ill.), as <em>The Bath</em>.\n\nSuzanne G. Lindsay, <em>Mary Cassatt and Philadelphia</em>, exh. cat. (Philadelphia Museum of Art, 1985), 24, 32, fig. 29 (ill.), as <em>The Bath</em>.\n\nRobert H. Pelfrey with Mary Hall-Pelfrey, <em>Art and Mass Media</em> (Harper and Row, 1985), 175, fig. 7.12 (ill.).\n\nJohn Maxon, <em>The Art Institute of Chicago</em> (Thames and Hudson, 1987), 104–105 (ill.), as <em>The Bath</em>.\n\nDouglas Druick, <em>Master Paintings in The Art Institute of Chicago</em> (Art Institute of Chicago, 1988), 99, (ill.).\n\nMilo M. Naeve, “The Edwardian Era and Patrons of American Art at the Art Institute of Chicago: The Birth of a Tradition,” <em>America’s International Exposition of Fine Arts and Antiques</em> (Lakeside Group, 1988), 23, fig. 5 (ill.).\n\nTom Armstrong, “The New Field–McCormick Galleries in the Art Institute of Chicago,” <em>Magazine Antiques</em> 134, no. 4 (Oct. 1988): 822–35, pl. 14 (ill.).\n\nJames Wood and Katharine C. Lee, <em>Master Paintings in The Art Institute of Chicago</em> (Art Institute of Chicago, 1988), 99 (ill.), as <em>The Bath</em>.\n\nLita Solis–Cohen, “Chicago Shows Off—Tastefully,” <em>Maine Antique Digest</em> (Dec. 1988): 12B–15B (ill.).\n\nHorst de la Croix, Richard G. Tansey, and Diane Kirkpatrick, <em>Gardner’s Art Through the Ages</em>, 9th edition (Harcourt Brace Jovanovich, Inc., 1991), 929, fig. 21-77 (ill.).\n\nAlison Effeny, <em>Cassatt</em> (Studio Editions, 1991), 106-107 (ill.).\n\n“Tempo Women,” <em>Chicago Tribune</em> (Apr. 21, 1991): Sec. 6C, 7 (ill.).\n\nLeslie Sills, <em>Visions: Stories About Women Artists</em> (Albert Whitman and Co., 1992): 17 (ill.).\n\n<em>The Art Institute of Chicago: The Essential Guide</em> (Art Institute of Chicago, 1993), cover, 36 (ill.), as <em>The Bath</em>.\n\nRobert Henkes, <em>Themes in American Painting: A Reference Work to Common Styles and Genres</em> (McFarland & Company, 1993), 1-4 (ill.).\n\nRenee Enna, “Painting a Picture of Mary Cassatt,” <em>Pioneer Press</em> (Apr. 21, 1983): B1 (ill.).\n\nH. Barbara Weinberg, Doreen Bolger, and David Park Curry, <em>American Impressionism and Realism: The Painting of Modern Life, 1885–1915</em>, exh. cat. (Metropolitan Museum of Art, 1994), 246–47, 294–95, 365, cat. 13, fig. 303 (ill.), as <em>The Bath</em>.\n\nWayne Craven, <em>American Art History and Culture</em> (Brown and Benchmark, 1994), 347, fig. 23.24 (ill.).\n\nJudith A. Barter, et al., <em>American Arts at The Art Institute of Chicago: From Colonial Times to World War I</em> (Art Institute of Chicago, 1998), 263–65, no. 128 (ill.).\n\nJudith A. Barter, <em>Mary Cassatt: Modern Woman</em>, exh. cat. (Art Institute of Chicago, 1998), 151, 159, 325, cat. 72 (ill.).\n\nJames Wood, <em>Master Paintings in The Art Institute of Chicago</em> (Art Institute of Chicago, 1999), 100 (ill.).\n\nJames N. Wood with N. Mancoff, <em>Treasures from the Art Institute of Chicago</em> (Art Institute of Chicago, 2000), 177 (ill.).\n\nJames N. Wood, <em>Impressionism and Post Impressionism in the Art Institute of Chicago</em> (Art Institute of Chicago, 2000), 150 (ill.).\n\nGriselda Pollock, <em>Mary Cassatt</em> (Chaucer Books, 2005), 110, cat. 67 (ill.).\n\nJames Cuno, <em>Master Paintings in the Art Institute of Chicago</em> (Art Institute of Chicago, 2009), 93 (ill.).\n\nJudith A. Barter, et al., <em>The Age of American Impressionism: Masterpieces from the Art Institute of Chicago</em> (Art Institute of Chicago, 2011), 56, 58, 61, cat. 24 (ill.).\n\nSylvie Patry, ed., <em>Inventing Impressionism: Paul Durand-Ruel and the Modern Art Market</em>, exh. cat. (The National Gallery, 2014), 138, 236, fig. 90, cat. 4 (ill.). \n\nJennifer A. Thompson, “Durand-Ruel and America” in <em>Inventing Impressionism: Paul Durand-Ruel and the Modern Art Market</em>, Sylvie Patry, editor, exh. cat. (London: The National Gallery, 2014), 151.\n\nKen Johnson, \"Paul Durand–Ruel, the Paris Dealer Who Put Impressionism on the Map,\" <em>New York Times</em> (July 24, 2015): section C, 24 (ill.).\n\nArt Institute of Chicago, <em>Paintings at the Art Institute of Chicago: Highlights of the Collection</em> (Art Institute of Chicago/Yale University Press, 2017), 78 (ill.).\n\nFlavie Durand-Ruel Mouraux, “Mary Cassatt (1844-1926) and Paul Durand-Ruel (1831-1922): A Dynamic Duo,” in <em>Mary Cassatt: An American Impressionist in Paris</em>, exh. cat., Nancy Mowll Mathews and Pierre Curie, eds. (Musée Jacquemart-André, 2018), 148, 150, 153.\n\nJudith A. Barter, \"Prolog: Ein neue Welt der Kunst,\" in <em>Es war einmal in Amerika – 300 Jahre US-amerikanische Kunst [Once Upon a Time in America: Three Centuries of American Art]</em>, Barbara Schaefer and Anita Hachmann, eds. (Wallraf-Richartz-Museum & Fondation Corboud, 2018), 21, fig. 6 (ill.).\n\nRuth E. Iskin, <em>Mary Cassatt Between Paris and New York: The Making of a Transatlantic Legacy</em> (University of California Press, 2025), 178, 208, fig. 5.17 (ill.); fig. 6.3 (installation in 1915 exhibition, Knoedler Gallery).\n\nAnnelise K. Madsen, <em>Mary Cassatt: After Impressionism</em>, ex. cat. (Art Institute of Chicago, 2026), 27, 156-157, 198, cat. 53 (ill.).",
+       "alt_technique_ids": "[\"TM-3891\"]",
+       "classification_ids": "[\"TM-9\", \"TM-2191\"]",
+       "credit_line": "Robert A. Waller Fund",
+       "latlon": "41.87927789184,-87.621943039009",
+       "text_ids": "[\"f85bee6b-d18b-5577-a9e6-f429421b4654\", \"cb4b2557-071d-cb64-7195-2adc92592584\"]",
+       "is_on_view": "true",
+       "classification_id": "TM-9",
+       "term_titles": "[\"painting\", \"oil paint (paint)\", \"Impressionism\", \"people\", \"oil painting\", \"organic material\", \"american arts\", \"domestic scenes\", \"emotions\", \"portraits\", \"water\", \"women\", \"children\", \"everyday life (genre)\", \"painting (image making)\", \"fashion\", \"Modernism\"]",
+       "category_ids": "[\"PC-109\", \"PC-831\", \"PC-825\", \"PC-3\", \"PC-839\"]",
+       "alt_subject_ids": "[\"TM-10120\", \"TM-10122\", \"TM-8658\", \"TM-8681\", \"TM-8735\", \"TM-10118\", \"TM-10096\", \"TM-8663\"]",
+       "longitude": "-87.6219430390091",
+       "internal_department_id": "21",
+       "document_ids": "[\"f85bee6b-d18b-5577-a9e6-f429421b4654\", \"250077c6-5410-0eca-c0fe-be8524b65ca9\", \"cb4b2557-071d-cb64-7195-2adc92592584\"]",
+       "thumbnail": "{\"lqip\": \"data:image/gif;base64,R0lGODlhAwAFAPMAAE5NSWBSSmRbVmJkVmpbYWdmYm9oZmxrcmxtd2pueIJ3eXN9iouFj4eJkKGanQAAACH5BAAAAAAAIf8LSW1hZ2VNYWdpY2sOZ2FtbWE9MC40NTQ1NDUALAAAAAADAAUAAAQLsICRlEDuELaCaREAOw==\", \"width\": 8470, \"height\": 12853, \"alt_text\": \"Painting of mother in blue, purple, and green-stripped dress washing child's feet.\"}",
+       "alt_classification_ids": "[\"TM-2191\"]",
+       "is_boosted": "true",
+       "alt_material_ids": "[\"TM-2601\"]",
+       "artist_display": "Mary Cassatt (American, 1844–1926)",
+       "style_title": "Impressionism",
+       "classification": "painting",
+       "artist_id": "33890",
+       "iiif_url": "https://www.artic.edu/iiif/2",
+       "source_object_id": "111442",
+       "suggest_autocomplete_boosted": "The Child's Bath",
+       "artist_titles": "[\"Mary Cassatt\"]",
+       "style_ids": "[\"TM-7543\", \"TM-5981\"]",
+       "subject_ids": "[\"TM-8810\", \"TM-10120\", \"TM-10122\", \"TM-8658\", \"TM-8681\", \"TM-8735\", \"TM-10118\", \"TM-10096\", \"TM-8663\"]",
+       "publishing_verification_level": "Web Cataloged",
+       "date_display": "1893",
+       "has_multimedia_resources": "true",
+       "image_id": "3b885ae0-4d46-5fe4-d70a-00474827f02c",
+       "dimensions_detail": "[{\"depth\": null, \"width\": 67, \"height\": 101, \"diameter\": null, \"clarification\": null}]",
+       "subject_id": "TM-8810",
+       "short_description": "Known for her sensitive yet unsentimental scenes of women and children, Mary Cassatt was the only American invited to exhibit with the original French Impressionist group. In <em>The Child’s Bath</em>, one of her masterworks, she used cropped forms, bold patterns and outlines, and a flattened perspective, all of which she derived from her study of Japanese woodblock prints.",
+       "colorfulness": "0",
+       "color": "{\"h\": 353, \"l\": 42, \"s\": 35, \"percentage\": 0.0000027557088872805757, \"population\": 3}",
+       "source_updated_at": "2026-12-08T16:51:11-06:00",
+       "latitude": "41.8792778918397",
+       "is_zoomable": "true",
+       "artist_title": "Mary Cassatt",
+       "material_ids": "[\"TM-2451\", \"TM-2601\"]",
+       "technique_ids": "[\"TM-4273\", \"TM-3891\"]",
+       "exhibition_history": "Paris, Galeries Durand–Ruel, <em>Exposition de Tableaux, Pastels et Gravures de Mary Cassatt</em>, Nov.–Dec. 1893, cat. 1.\n\nNew York, Durand–Ruel Galleries, <em>Exposition of Paintings, Pastels and Etchings by Miss Mary Cassatt</em>, Apr. 16–30, 1895, cat. 21, as <em>La Toilette</em>. \n\nPhiladelphia, Pennsylvania Academy of the Fine Arts, <em>Sixty–Seventh Annual Exhibition of the Pennsylvania Academy of the Fine Arts</em>, Jan. 10–Feb. 22, 1898, cat. 62, as <em>The Toilet</em>.\n\nCincinnati Museum Association, <em>Seventh Annual Exhibition of American Art in the Art Museum</em>, May 19–July 9, 1900, cat. 13, as <em>La Toilette</em>. \n\nNew York, Durand–Ruel Galleries, <em>Exhibition of Paintings and Pastels by Mary Cassatt</em>, Nov. 5–21, 1903, cat. 6, as <em>La Toilette</em>.\n\nMinneapolis Institute of Arts, <em>Inaugural Exhibition</em>, Jan. 7–Feb. 7, 1915, cat. 151, as <em>The Toilet</em>.\n\nNew York, M. Knoedler & Co. Gallery, <em>Loan Exhibition of Masterpieces by Old and Modern Painters</em>, Apr. 6–24, 1915.\n\nArt Institute of Chicago, <em>Memorial Collection of the Works of Mary Cassatt</em>, Dec. 21, 1926–Jan. 24, 1927, cat. 29, as <em>The Toilet</em>.\n\nPittsburgh, Carnegie Institute, <em>A Memorial Exhibition of the Work of Mary Cassatt</em>, Mar. 15–Apr. 15, 1928, cat. 38 or 39, as <em>The Toilet</em>. \n\nArt Institute of Chicago, <a href=\"https://www.artic.edu/exhibitions/5592/a-survey-of-american-painting-from-the-permanent-collection-of-the-art-institute\"><em>A Survey of American Painting from the Permanent Collection of the Art Institute</em></a>, July 21–Oct. 9, 1932, as <em>La Toilette</em>, [downloadable checklist available].\n\nArt Institute of Chicago, <a href=\"https://www.artic.edu/exhibitions/5626/a-century-of-progress-loan-exhibition-of-paintings-and-sculpture-1933\"><em>A Century of Progress: Exhibition of Paintings and Sculpture</em></a>, May 23–Oct. 31, 1933, cat. 439, as <em>The Toilet</em>.\n\nArt Institute of Chicago, <a href=\"https://www.artic.edu/exhibitions/3355/a-century-of-progress-loan-exhibition-of-art-for-1934\"><em>A Century of Progress: Exhibition of Paintings and Sculpture</em></a>, June 1–Nov. 1, 1934, cat. 440, as <em>The Toilet</em>.\n\nCleveland Museum of Art, Ohio, <em>Exhibition of American Painting from 1860 until Today</em>, June 23–Oct. 4, 1937, cat. 27, as <em>The Toilet</em>.\n\nNew York, Brooklyn Museum, <em>Leaders of American Impressionism: Mary Cassatt, Childe Hassam, John H. Twachtman, J. Alden Weir</em>, Oct. 1937, cat. 22, as <em>La Toilette</em>.\n\nNew York, Museum of Modern Art, <em>Art in Our Time</em>, May 1–Sept. 25, 1939, cat. 48, as <em>The Toilet</em>.\n\nSanta Barbara Museum of Art, <em>Painting Today and Yesterday in the United States</em>, June 5–Sept. 1, 1941, cat. 23, as <em>La Toilette</em>.\n\nBaltimore Museum of Art, <em>Mary Cassatt: A Comprehensive Exhibition of Her Work</em>, Nov. 28, 1941–Jan. 11, 1942, cat. 25, as <em>The Toilet</em>.\n\nNew York, Wildenstein Company, <em>A Loan Exhibition of Mary Cassatt for the Benefit of the Goddard Neighborhood Center</em>, Oct. 29–Dec. 6, 1947, cat. 25, as <em>The Toilet</em>. \n\nDes Moines Art Center, <em>Nineteenth and Twentieth Century European and American Art</em>, June–July, 1948, cat. 16, as <em>La Toilette</em>.\n\nSpringfield, MA, Museum of Fine Arts, <em>Fifteen Fine Paintings</em>, Oct. 7–Nov. 7, 1948, no cat., as <em>La Toilette</em>.\n\nNew York, Wildenstein and Company, <em>Landmarks in American Art, 1670–1950</em>, Feb. 26–Mar. 28, 1953, cat. 38, as <em>La Toilette</em>.\n\nArt Institute of Chicago, <a href=\"https://www.artic.edu/exhibitions/3816/sargent-whistler-and-mary-cassatt\"><em>Sargent, Whistler and Mary Cassatt</em></a>, Jan. 14–Feb. 25, 1954, cat. 19, as <em>The Bath</em>; New York, Metropolitan Museum of Art, Mar. 25-May 23, 1954.\n\nPhiladelphia, Pennsylvania Academy of the Fine Arts, <em>The One Hundred and Fiftieth Anniversary Exhibition</em>, Apr. 22–May 3, 1956, cat. 119, as <em>The Bath</em>.\n\nMilwaukee, WI, Marquette University, Brooks Memorial Union, <em>Seventy–Fifth Anniversary Exhibition, Festival of the American Arts</em>, Apr. 22–May 3, cat. 12, as <em>The Bath</em>. \n\nDetroit Institute of Arts, <em>Painting in America, The Story of 450 Years</em>, Apr. 23–June 9, 1957, cat. 122, as <em>The Bath</em>.\n\nArt Institute of Chicago, <a href=\"https://www.artic.edu/exhibitions/4071/two-centuries-of-american-art-1750-1950\"><em>Two Centuries of American Art, 1750-1950</em></a>, Oct. 1, 1959–Jan. 10, 1960, no cat. [downloadable checklist available].\n\nNew York, Knoedler Galleries, <em>The Paintings of Mary Cassatt</em>, Feb. 1–26, 1966, cat. 21, as <em>The Bath</em>.\n\nNew York, Whitney Museum of American Art, <em>Art of the United States: 1670–1966</em>, Sept. 28–Nov. 27, 1966, cat. 39, as <em>The Bath</em>.\n\nWashington, D.C., National Gallery of Art, <em>Mary Cassatt, 1844-1926</em>, Sept. 27, 1970–Nov. 8, 1970, cat. 49, as <em>The Bath</em>.\n\nOmaha, Joslyn Art Museum, <em>Mary Cassatt Among the Impressionists</em>, Apr. 10–June 1, 1978, cat. 4, as <em>The Bath (La Toilette) </em>.\n\nNew York, Metropolitan Museum of Art, <em>19th–Century America: Paintings and Sculpture</em>, Apr. 16–Sept. 7, 1970, cat. 169, as <em>La Toilette</em>.\n\nWashington, D.C., National Gallery of Art, <em>Mary Cassatt, 1844–1926</em>, Sept. 27–Nov. 8, 1970, cat. 49, as <em>The Bath</em>.\n\nNewport Beach, CA, Newport Harbor Art Museum, <em>Mary Cassatt 1844–1926</em>, Dec. 12, 1973–Jan. 20, 1974, cat. 7, as <em>The Bath</em>; Santa Barbara Museum of Art, Feb. 2-Mar. 17, 1974.\n\nMuseum of Fine Arts, Boston, <em>Mary Cassatt at Home</em>, Aug. 5–Sept. 24, 1978, cat. 19, as <em>The Bath</em>.\n\nMuseum of Fine Arts, Boston, <em>A New World: Masterpieces of American Painting, 1790–1910</em>, Sept. 7–Nov. 13, 1983, cat. 94, as <em>The Bath</em>; Washington, D.C., Corcoran Art Gallery, Dec. 7, 1983–Feb. 12, 1984; Paris, Grand Palais, Mar. 16, 1984–June 11, 1984.\n\nNew York, Metropolitan Museum of Art, <em>American Impressionism and Realism: The Painting of Modern Life, 1885–1915</em>, May 10–July 24, 1994, cat. 13, as <em>The Bath</em>; Fort Worth, Amon Carter Museum, Aug. 21–Oct. 30, 1994; Denver Art Museum, Dec. 3, 1994–Feb. 5, 1995; Los Angeles County Museum of Art, Mar. 12–May 14, 1995 (New York only).\n\nOmaha, Joslyn Art Museum, <em>On View to the World: Paintings at the Trans–Mississippi Exposition</em>, May 30–Sept. 6, 1998.\n\nArt Institute of Chicago, <em>Mary Cassatt: Modern Woman</em>, Oct. 13, 1998–Jan. 10, 1999, cat. 72; Museum of Fine Arts, Boston, Feb. 14–May 9, 1999; Washington, D.C., National Gallery, June 6–Sept. 6, 1999.\n\nParis, Musée du Luxembourg, <em>Paul Durand-Ruel: Le Pari de l’Impressionnisme</em>, Oct. 9, 2014–Feb. 8, 2015, cat. 4; London, The National Gallery, <em>Inventing Impressionism: Paul Durand-Ruel and the Modern Art Market</em>, Mar. 4-May 31. 2015; Philadelphia Museum of Art, <em>Discovering the Impressionists: Paul Durand-Ruel; and the New Painting</em>, June 24-Sept. 13, 2015. \n\nArt Institute of Chicago, <a href=\"https://www.artic.edu/exhibitions/10487/mary-cassatt-after-impressionism\"><em>Mary Cassatt: After Impressionism</em></a>, Sept. 6, 2026–Jan. 3, 2027, cat. 53.",
+       "updated_at": "2026-12-19T23:28:01-06:00",
+       "title_display": "The Child's Bath",
+       "has_not_been_viewed_much": "false",
+       "api_link": "https://api.artic.edu/api/v1/artworks/111442",
+       "gallery_id": "23999",
+       "department": "Arts of the Americas",
+       "begin_year": 1893,
+       "department_id": "PC-3",
+       "inscriptions": "Signed recto, bottom-left, on floor, in blue paint:  \"Mary Cassatt\".",
+       "has_educational_resources": "true",
+       "theme_titles": "[\"Art Institute Icons\", \"Women artists\", \"Essentials\", \"Save Ferris\"]",
+       "gallery_title": "Gallery 184",
+       "api_model": "artworks",
+       "sound_ids": "[\"250077c6-5410-0eca-c0fe-be8524b65ca9\"]",
+       "max_zoom_window_size": "-1",
+       "license_text": "The `description` field in this response is licensed under a Creative Commons Attribution 4.0 Generic License (CC-By) and the Terms and Conditions of artic.edu. All other data in this response is licensed under a Creative Commons Zero (CC0) 1.0 designation and the Terms and Conditions of artic.edu.",
+       "material_id": "TM-2451",
+       "technique_id": "TM-4273",
+       "source_id": "aic",
+       "has_advanced_imaging": "false",
+       "artwork_id": "b28eacb2-533c-526b-903e-4e11c0e48057",
+       "style_id": "TM-7543",
+       "end_year": 1893,
+       "artwork_type_id": "1"
+      },
+      "constituents": [
+       {
+        "role": "Artist",
+        "nationality": "American",
+        "qualifier": null,
+        "born": 1844,
+        "name": "Mary Cassatt",
+        "died": 1926,
+        "identity_basis": "ulan"
+       }
+      ]
+     }
+    }
+   ],
+   "work": {
+    "db_hits": 221
+   }
+  }
+ ]
+}

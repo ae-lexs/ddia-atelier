@@ -1,0 +1,44 @@
+{
+ "store": "mongo",
+ "file": "queries/mongo/q2_same_donor.js",
+ "runs": 11,
+ "units": [
+  {
+   "text": "m2 works per shared party",
+   "ms": [
+    118.28933330252767,
+    10.417333338409662,
+    7.702415809035301,
+    7.136458996683359,
+    6.97362469509244,
+    7.072167005389929,
+    7.001083344221115,
+    7.130749989300966,
+    6.952250376343727,
+    7.271874696016312,
+    7.126291748136282
+   ],
+   "work": {
+    "docs": 2304,
+    "keys": 4498
+   },
+   "result": [
+    {
+     "_id": {
+      "party": "H. O. Havemeyer Collection",
+      "kind": "collection"
+     },
+     "works": 2285
+    },
+    {
+     "_id": {
+      "party": "Mrs. H. O. Havemeyer",
+      "kind": "person"
+     },
+     "works": 2209
+    }
+   ],
+   "rows": 2
+  }
+ ]
+}

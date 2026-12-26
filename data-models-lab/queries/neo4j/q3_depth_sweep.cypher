@@ -4,17 +4,6 @@
 //   queries/postgres/q3_depth_sweep.sql. k = 1 and k = 2 must equal 2,689 and
 //   18,739; k = 3 must equal the SQL.
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
-//
-// PREDICTIONS (fill in BEFORE running)
-//   new works at k = 3:                          ?
-//   time at k = 3 vs SQL:                        ?
-//   does the graph's advantage grow with k?      yes / no
-//
-// RESULT
-//   new works at k = 1 / 2 / 3:
-//   execution time (cold / warm):
-//   db hits:
-//   what surprised me:
 // =====================================================================
 MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})
 WITH a, [a] AS r0

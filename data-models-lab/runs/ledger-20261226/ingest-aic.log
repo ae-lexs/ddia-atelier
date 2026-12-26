@@ -1,0 +1,5 @@
+docker compose run --rm -T -e FORCE= tools python -I ingest/aic_to_core.py
+ Container data-models-lab-tools-run-704c94f48692 Creating 
+ Container data-models-lab-tools-run-704c94f48692 Created 
+ingest done in 206.8 s; wrote reports/INGEST-aic.md
+command: make --no-print-directory ingest-aic; exit 0; wall 231.59 s

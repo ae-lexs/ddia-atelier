@@ -1,0 +1,116 @@
+{
+ "store": "mongo",
+ "file": "queries/mongo/q1_one_artwork.js",
+ "runs": 11,
+ "units": [
+  {
+   "text": "m1 one document",
+   "ms": [
+    21.861417219042778,
+    1.6187499277293682,
+    0.27445796877145767,
+    0.2265828661620617,
+    0.21537533029913902,
+    0.1509999856352806,
+    0.2608750946819782,
+    0.2437499351799488,
+    0.17079105600714684,
+    0.16754213720560074,
+    0.5270829424262047
+   ],
+   "work": {
+    "docs": 1,
+    "keys": 1
+   },
+   "result": [
+    {
+     "_id": "4ccd9530-ece4-5054-9094-f549ea3bc770",
+     "source": {
+      "id": "met",
+      "object_id": "45434",
+      "accession_number": "JP1847"
+     },
+     "title": {
+      "display": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+      "original": "「富嶽三十六景　神奈川沖浪裏」",
+      "english": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)"
+     },
+     "object_name": "Woodblock print",
+     "classification": [
+      "Prints"
+     ],
+     "department": "Asian Art",
+     "medium": "Woodblock print; ink and color on paper",
+     "dimensions": "10 1/8 x 14 15/16 in. (25.7 x 37.9 cm)",
+     "date": {
+      "display": "ca. 1830–32",
+      "begin": 1820,
+      "end": 1842
+     },
+     "culture": "Japan",
+     "period": "Edo period (1615–1868)",
+     "dynasty": null,
+     "reign": null,
+     "credit_line": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
+     "accession_year": 1929,
+     "is_public_domain": true,
+     "constituents": [
+      {
+       "key": "17bb2a12-ac93-56f8-b28c-61f552b69f95",
+       "born": 1760,
+       "died": 1849,
+       "name": "Katsushika Hokusai",
+       "role": "Artist",
+       "order": 1,
+       "qualifier": null,
+       "nationality": "Japanese",
+       "is_anonymous": false,
+       "identity_basis": "ulan"
+      }
+     ],
+     "acquisition": [
+      {
+       "seq": 1,
+       "mode": "collection",
+       "year": 1929,
+       "party": "H. O. Havemeyer Collection",
+       "party_key": "88a1c6aa-c358-5eca-a915-2755f3139687",
+       "party_kind": "collection"
+      },
+      {
+       "seq": 2,
+       "mode": "bequest",
+       "year": 1929,
+       "party": "Mrs. H. O. Havemeyer",
+       "party_key": "e0008376-a01f-53ed-a560-8349886045f0",
+       "party_kind": "person"
+      }
+     ],
+     "places": [],
+     "terms": [
+      {
+       "aat": null,
+       "key": "14475746-77fe-5e92-9c6c-7acd0913f7cb",
+       "kind": "classification",
+       "label": "Prints"
+      },
+      {
+       "aat": "http://vocab.getty.edu/page/aat/300178749",
+       "key": "a298fb16-c29a-5265-ae42-a86261f52c09",
+       "kind": "subject",
+       "label": "Boats"
+      },
+      {
+       "aat": "http://vocab.getty.edu/page/aat/300343616",
+       "key": "20a9ac58-8da0-5cbe-9438-5956f61ce20b",
+       "kind": "subject",
+       "label": "Waves"
+      }
+     ],
+     "provenance": []
+    }
+   ],
+   "rows": 1
+  }
+ ]
+}

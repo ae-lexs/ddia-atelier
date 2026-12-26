@@ -83,13 +83,13 @@ How to read the diagram: boxes are node labels with their properties. Arrows are
 - **Cardinality.** Nothing stops an artwork from having 149 `MADE_BY` relationships, or none. The model has no 1:1 or 1:N; everything is N:M.
 - **Duplicate entities,** since uniqueness is only on the ID.
 
-**Predictions to write in the PREDICTIONS blocks before running:**
+**Predictions, written here before running:**
 - Q3 two hops: **2 to 5 times faster than Postgres's local frontier (25.7 ms)**, not orders of magnitude. The cost is still the sum of degrees at the frontier. Index-free adjacency removes the per-edge index lookup, not the edges.
 - Depth sweep (k = 1, 2, 3): the graph's advantage should **grow with depth**, because each extra hop is one more pattern element in Cypher, but another pair of CTEs and indexes in SQL.
 
 ## 5. Measured results
 
-Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Load, counts, size and c6 are in [`reports/PROJECTION-neo4j.md`](../reports/PROJECTION-neo4j.md).
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`reports/RESULTS-all.md`](../reports/RESULTS-all.md) (`make results-all`). Load, counts, size and c6 are in [`reports/PROJECTION-neo4j.md`](../reports/PROJECTION-neo4j.md).
 
 | Question | Postgres ms | Mongo ms | Neo4j ms | Neo4j cold ms | Neo4j db hits | Lines (SQL / JS / Cypher) |
 |---|---|---|---|---|---|---|
@@ -105,7 +105,7 @@ Protocol (the same for all three stores): restart the database container, then 1
 
 **New works at each depth** (Postgres and Neo4j agree): k = 1 2,689; k = 2 18,739; **k = 3 154,197**. Three hops from one artwork reach 175,625 works, 35 % of the collection.
 
-Counts agree across the three stores: 49 of 49 checks in `queries/RESULTS-all.md`.
+Counts agree across the three stores: 49 of 49 checks in `reports/RESULTS-all.md`.
 
 **Reading the table:**
 
@@ -189,3 +189,7 @@ Counts agree across the three stores: 49 of 49 checks in `queries/RESULTS-all.md
 **Move 6: where the schema lives**
 - Neo4j Operations and Cypher manuals, "Constraints." Uniqueness constraints are available in Community Edition; property existence, property type and node key constraints are Enterprise only.
 - Martin Fowler, "Schemaless Data Structures" (2013), DDIA ref 19. The same question as in the other two docs.
+
+## Changelog
+
+- **2026-12-26**: Section added; results links now point to `reports/`; the predictions line no longer asks for PREDICTIONS blocks.

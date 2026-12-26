@@ -35,7 +35,7 @@ These were open after the first review because fixing them changes measured numb
 ## References
 
 - [`docs/README.md`](../README.md): the fairness rule and the protocol.
-- [`queries/RESULTS-all.md`](../../queries/RESULTS-all.md): the numbers, the machine and the caches.
+- [`queries/RESULTS-all.md`](../../reports/RESULTS-all.md): the numbers, the machine and the caches.
 - PostgreSQL, `CREATE INDEX`: <https://www.postgresql.org/docs/current/sql-createindex.html>
 - MongoDB, WiredTiger cache size: <https://www.mongodb.com/docs/manual/core/wiredtiger/#memory-use>
 - Neo4j Operations Manual, memory configuration: <https://neo4j.com/docs/operations-manual/current/performance/memory-configuration/>

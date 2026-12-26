@@ -1,0 +1,64 @@
+{
+ "event": "ingest-aic",
+ "period_s": 0.1,
+ "readers": {
+  "pg_doc": {
+   "baseline": {
+    "reads": 45,
+    "median_ms": 0.93,
+    "slowest_ms": 59.0,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 2266,
+    "median_ms": 1.87,
+    "slowest_ms": 115.2,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 49,
+    "median_ms": 0.77,
+    "slowest_ms": 1.5,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  },
+  "pg_core": {
+   "baseline": {
+    "reads": 45,
+    "median_ms": 1.15,
+    "slowest_ms": 69.7,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "applying": {
+    "reads": 2263,
+    "median_ms": 2.32,
+    "slowest_ms": 114.8,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   },
+   "after": {
+    "reads": 50,
+    "median_ms": 0.94,
+    "slowest_ms": 2.7,
+    "over_1s": 0,
+    "failed": 0,
+    "empty": 0,
+    "first_errors": []
+   }
+  }
+ }
+}

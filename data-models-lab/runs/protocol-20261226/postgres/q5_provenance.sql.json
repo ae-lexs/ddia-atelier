@@ -1,0 +1,74 @@
+{
+ "store": "postgres",
+ "file": "queries/postgres/q5_provenance.sql",
+ "runs": 11,
+ "units": [
+  {
+   "text": "SET search_path = core, raw, public",
+   "ms": [
+    0.6537497974932194,
+    0.16508297994732857,
+    0.12099975720047951,
+    0.10950025171041489,
+    0.12337509542703629,
+    0.11537503451108932,
+    0.11679204180836678,
+    0.20233308896422386,
+    0.14004157856106758,
+    0.1321667805314064,
+    0.12983288615942
+   ]
+  },
+  {
+   "text": "SELECT pe.seq, pe.start_year, pe.end_year,\n       coalesce(p.name, '(unresolved)') AS owner,\n       pe.owner_text\nFROM artwork a\nJOIN provenance_event pe ON pe.artwork_id = a.artwork_id\nLEFT JOIN party p        ON p.party_id    = pe.party_id\nWHERE a.source_id = 'met' AND a.source_object_id = '45434'   -- phase 2: source_id = 'aic'\nORDER BY pe.seq",
+   "ms": [
+    8.491583168506622,
+    1.0135830380022526,
+    1.0064160451292992,
+    0.9038327261805534,
+    1.1477498337626457,
+    0.766540877521038,
+    0.7562087848782539,
+    1.402625348418951,
+    0.9717918001115322,
+    1.0457499884068966,
+    0.7794159464538097
+   ],
+   "rows": 0,
+   "result": [],
+   "work": {
+    "rows": 1
+   }
+  },
+  {
+   "text": "SELECT a.source_id, count(DISTINCT pe.artwork_id) AS works_with_provenance\nFROM artwork a\nLEFT JOIN provenance_event pe ON pe.artwork_id = a.artwork_id\nGROUP BY a.source_id",
+   "ms": [
+    509.7995833493769,
+    258.0149997957051,
+    260.4364170692861,
+    259.9778329022229,
+    239.19454216957092,
+    233.03879098966718,
+    250.15016738325357,
+    294.8442497290671,
+    239.89712540060282,
+    236.5432921797037,
+    234.24870893359184
+   ],
+   "rows": 2,
+   "result": [
+    {
+     "source_id": "aic",
+     "works_with_provenance": 36154
+    },
+    {
+     "source_id": "met",
+     "works_with_provenance": 0
+    }
+   ],
+   "work": {
+    "rows": 753002
+   }
+  }
+ ]
+}

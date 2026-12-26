@@ -1,0 +1,124 @@
+{
+ "store": "mongo",
+ "file": "logs/protocol/anchor/q5_provenance.aic.js",
+ "runs": 11,
+ "units": [
+  {
+   "text": "m5a provenance chain of the anchor",
+   "ms": [
+    16.347957774996758,
+    2.1323752589523792,
+    1.4813337475061417,
+    0.5277087911963463,
+    1.2122499756515026,
+    1.9378331489861012,
+    0.5197497084736824,
+    0.41850004345178604,
+    0.4652081988751888,
+    0.48733316361904144,
+    1.6726250760257244
+   ],
+   "work": {
+    "docs": 1,
+    "keys": 1
+   },
+   "result": [
+    {
+     "seq": 1,
+     "end_year": null,
+     "party_key": null,
+     "owner_text": "The artist",
+     "start_year": null
+    },
+    {
+     "seq": 2,
+     "end_year": 1893,
+     "party_key": null,
+     "owner_text": "sold to Galeries Durand-Ruel, Paris, Nov. 24, 1893 [Galeries Durand-Ruel 1893, cat. 1",
+     "start_year": 1893
+    },
+    {
+     "seq": 3,
+     "end_year": 1979,
+     "party_key": null,
+     "owner_text": "this and the following according to letter from Charles Durand-Ruel, Jan. 30, 1979",
+     "start_year": 1979
+    },
+    {
+     "seq": 4,
+     "end_year": null,
+     "party_key": null,
+     "owner_text": "copy in curatorial object file]",
+     "start_year": null
+    },
+    {
+     "seq": 5,
+     "end_year": 1893,
+     "party_key": null,
+     "owner_text": "sold to Durand-Ruel Galleries (Durand-Ruel & Son Galleries), New York, Dec. 27, 1893",
+     "start_year": 1893
+    },
+    {
+     "seq": 6,
+     "end_year": 2026,
+     "party_key": null,
+     "owner_text": "sold to (Arthur) Harris Whittemore, Jr. (1864–1927), Naugatuck, CT, Jan. 17, 1894 [personal communication from Flavie Durand-Ruel and Caroline Durand-Ruel Godfroy, Mar. 23, 2026",
+     "start_year": 1894
+    },
+    {
+     "seq": 7,
+     "end_year": null,
+     "party_key": null,
+     "owner_text": "copy in curatorial object file]",
+     "start_year": null
+    },
+    {
+     "seq": 8,
+     "end_year": 1899,
+     "party_key": "c5708129-de0c-5fc3-afca-0a69369a71e2",
+     "owner_text": "sold to Durand-Ruel, New York, Feb. 4, 1899",
+     "start_year": 1899
+    },
+    {
+     "seq": 9,
+     "end_year": 1910,
+     "party_key": "0bdebad9-4dcb-55ba-9499-4df99c0f6415",
+     "owner_text": "sold to the Art Institute of Chicago, 1910.",
+     "start_year": 1910
+    }
+   ],
+   "rows": 9
+  },
+  {
+   "text": "m5b works with provenance per source",
+   "ms": [
+    1950.4163758829236,
+    881.6996673122048,
+    915.3206250630319,
+    995.91362522915,
+    935.9037512913346,
+    912.2292511165142,
+    741.3556673564017,
+    669.9333759024739,
+    731.005041860044,
+    1016.015584114939,
+    1081.4467510208488
+   ],
+   "work": {
+    "docs": 644393,
+    "keys": 0
+   },
+   "result": [
+    {
+     "_id": "aic",
+     "works_with_provenance": 36154
+    },
+    {
+     "_id": "met",
+     "works_with_provenance": 0
+    }
+   ],
+   "rows": 2
+  }
+ ]
+}

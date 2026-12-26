@@ -1,0 +1,11 @@
+docker compose run --rm -T -e FORCE= tools python -I tools/lab/migrate.py
+ Container data-models-lab-tools-run-47181cea74d1 Creating 
+ Container data-models-lab-tools-run-47181cea74d1 Created 
+001_core_schema.sql: already applied
+002_profile_corrections.sql: already applied
+003_fairness_indexes.sql: already applied
+004_title_split.sql: already applied
+005_artwork_doc.sql: already applied
+006_identity_crosswalk.sql: already applied
+007_artwork_extra.sql: applied in 0.006 s (connect, run and commit)
+command: make --no-print-directory migrate; exit 0; wall 1.09 s

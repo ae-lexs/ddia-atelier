@@ -1,0 +1,143 @@
+{
+ "store": "neo4j",
+ "file": "queries/neo4j/q1_one_artwork.cypher",
+ "runs": 11,
+ "units": [
+  {
+   "text": "MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'}),\n      (a)-[:MADE_BY]->(c), (a)-[:TAGGED]->(t), (a)-[:ACQUIRED_FROM]->(p), (a)-[:LOCATED]->(l)\nRETURN count(*) AS naive_rows",
+   "ms": [
+    553.2407080754638,
+    5.184833891689777,
+    2.200791612267494,
+    2.038000151515007,
+    2.1192501299083233,
+    1.738749910145998,
+    1.7534168437123299,
+    1.7820000648498535,
+    1.5824157744646072,
+    1.6722502186894417,
+    6.967917084693909
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "naive_rows": 0
+    }
+   ],
+   "work": {
+    "db_hits": 3
+   }
+  },
+  {
+   "text": "MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})\nOPTIONAL MATCH (a)-[:MADE_BY]->(c)\nOPTIONAL MATCH (a)-[:TAGGED]->(t)\nOPTIONAL MATCH (a)-[:ACQUIRED_FROM]->(p)\nOPTIONAL MATCH (a)-[:LOCATED]->(l)\nRETURN count(*) AS naive_rows",
+   "ms": [
+    159.91799999028444,
+    3.002791665494442,
+    2.273624762892723,
+    2.368750050663948,
+    2.2225421853363514,
+    1.9711670465767384,
+    2.035374753177166,
+    2.0176656544208527,
+    1.8660002388060093,
+    1.8333331681787968,
+    4.9117496237158775
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "naive_rows": 6
+    }
+   ],
+   "work": {
+    "db_hits": 16
+   }
+  },
+  {
+   "text": "MATCH (a:Artwork {source_id: 'met', source_object_id: '45434'})\nCALL (a) {\n  OPTIONAL MATCH (a)-[r:MADE_BY]->(c:Constituent)\n  WITH r, c ORDER BY r.order\n  RETURN collect(CASE WHEN c IS NOT NULL THEN {name: c.display_name, role: r.role, qualifier: r.qualifier,\n           nationality: c.nationality, born: c.birth_year, died: c.death_year,\n           identity_basis: c.identity_basis} END) AS constituents\n}\nCALL (a) {\n  OPTIONAL MATCH (a)-[r:TAGGED]->(t:Term)\n  WITH r, t ORDER BY r.kind, t.label\n  RETURN collect(CASE WHEN t IS NOT NULL THEN {label: t.label, kind: r.kind, aat: t.aat_uri} END) AS terms\n}\nCALL (a) {\n  OPTIONAL MATCH (a)-[r:ACQUIRED_FROM]->(p:Party)\n  WITH r, p ORDER BY r.seq\n  RETURN collect(CASE WHEN p IS NOT NULL THEN {seq: r.seq, party: p.name, party_kind: p.party_kind,\n           mode: r.mode, year: r.year} END) AS acquisition\n}\nCALL (a) {\n  OPTIONAL MATCH path = (a)-[r:LOCATED]->(:Place)-[:WITHIN*0..]->(root:Place)\n  WHERE NOT (root)-[:WITHIN]->()\n  RETURN collect(CASE WHEN path IS NOT NULL THEN {relation: r.relation, path: [n IN nodes(path)[1..] | n.name]} END) AS places\n}\nRETURN {artwork: properties(a), constituents: constituents, terms: terms, acquisition: acquisition, places: places} AS document",
+   "ms": [
+    537.5184169970453,
+    4.140292294323444,
+    4.040540661662817,
+    3.4237918443977833,
+    3.990042023360729,
+    3.3907080069184303,
+    3.2206657342612743,
+    3.275875002145767,
+    2.846708055585623,
+    3.004749771207571,
+    14.119042083621025
+   ],
+   "rows": 1,
+   "result": [
+    {
+     "document": {
+      "places": [],
+      "terms": [
+       {
+        "aat": null,
+        "kind": "classification",
+        "label": "Prints"
+       },
+       {
+        "aat": "http://vocab.getty.edu/page/aat/300178749",
+        "kind": "subject",
+        "label": "Boats"
+       },
+       {
+        "aat": "http://vocab.getty.edu/page/aat/300343616",
+        "kind": "subject",
+        "label": "Waves"
+       }
+      ],
+      "acquisition": [
+       {
+        "mode": "collection",
+        "party_kind": "collection",
+        "year": 1929,
+        "party": "H. O. Havemeyer Collection",
+        "seq": 1
+       },
+       {
+        "mode": "bequest",
+        "party_kind": "person",
+        "year": 1929,
+        "party": "Mrs. H. O. Havemeyer",
+        "seq": 2
+       }
+      ],
+      "artwork": {
+       "period": "Edo period (1615–1868)",
+       "classification": "Prints",
+       "title_original": "「富嶽三十六景　神奈川沖浪裏」",
+       "credit_line": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
+       "source_object_id": "45434",
+       "title_display": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+       "culture": "Japan",
+       "date_display": "ca. 1830–32",
+       "source_id": "met",
+       "artwork_id": "4ccd9530-ece4-5054-9094-f549ea3bc770",
+       "department": "Asian Art",
+       "end_year": 1842,
+       "begin_year": 1820
+      },
+      "constituents": [
+       {
+        "role": "Artist",
+        "nationality": "Japanese",
+        "qualifier": null,
+        "born": 1760,
+        "name": "Katsushika Hokusai",
+        "died": 1849,
+        "identity_basis": "ulan"
+       }
+      ]
+     }
+    }
+   ],
+   "work": {
+    "db_hits": 65
+   }
+  }
+ ]
+}

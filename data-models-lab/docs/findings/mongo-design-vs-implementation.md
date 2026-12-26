@@ -120,7 +120,7 @@ The design says Q2 "goes through a multikey index". It was not explained again f
 
 ## References
 
-- [`docs/DOCUMENT-DESIGN.md`](../DOCUMENT-DESIGN.md), [`DOCUMENTS.md`](../../reports/PROJECTION-mongo.md), [`queries/RESULTS-mongo.md`](../../queries/RESULTS-mongo.md), `ingest/core_to_mongo.py`.
+- [`docs/DOCUMENT-DESIGN.md`](../DOCUMENT-DESIGN.md), [`DOCUMENTS.md`](../../reports/PROJECTION-mongo.md), [`queries/RESULTS-mongo.md`](../../reports/archive/RESULTS-mongo.md), `ingest/core_to_mongo.py`.
 - MongoDB, `$objectToArray`: <https://www.mongodb.com/docs/manual/reference/operator/aggregation/objectToArray/>
 - MongoDB, `db.getCollectionInfos()`: <https://www.mongodb.com/docs/manual/reference/method/db.getCollectionInfos/>
 - MongoDB, "Building with Patterns: The Outlier Pattern": <https://www.mongodb.com/blog/post/building-with-patterns-the-outlier-pattern>

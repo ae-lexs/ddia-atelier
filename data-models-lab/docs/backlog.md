@@ -18,7 +18,7 @@ Findings from the relational phase, to address later. Nothing here is fixed yet.
 
 ## Q3 cost scales with the sum of degrees of the frontier
 
-The global edge set (`q3_two_hops.sql`, Q3b) took 2,044 ms, and the indexed local version (`q3_two_hops_local.sql`) 852 ms. In the run recorded in `queries/RESULTS-postgres.md`: Q3b 2,016.8 ms cold and 1,914.3 ms warm; local 647.5 ms cold and 25.7 ms warm. Both return hop 1 = 2,689 and hop 2 = 18,739.
+The global edge set (`q3_two_hops.sql`, Q3b) took 2,044 ms, and the indexed local version (`q3_two_hops_local.sql`) 852 ms. In the run recorded in `reports/archive/RESULTS-postgres.md`: Q3b 2,016.8 ms cold and 1,914.3 ms warm; local 647.5 ms cold and 25.7 ms warm. Both return hop 1 = 2,689 and hop 2 = 18,739.
 
 ## Credit-line parser v1: the `, Inc.` run-on
 
@@ -39,7 +39,7 @@ The D7 rule splits on every `;`, so 12,919 segments carry half a bracketed note.
 ## References
 
 - The Met Open Access CSV: <https://github.com/metmuseum/openaccess>
-- `queries/RESULTS-postgres.md`, `reports/PROFILE.md`
+- `reports/archive/RESULTS-postgres.md`, `reports/PROFILE.md`
 
 ## Changelog
 

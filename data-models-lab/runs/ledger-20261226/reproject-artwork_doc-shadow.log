@@ -1,0 +1,65 @@
+Timing is on.
+SET
+Time: 0.275 ms
+Time: 11.102 ms
+NOTICE:  table "artwork_doc_new" does not exist, skipping
+DROP TABLE
+Time: 1.068 ms
+CREATE TABLE
+Time: 12.072 ms
+BEGIN
+Time: 0.040 ms
+SELECT 9134
+Time: 22.956 ms
+INSERT 0 644393
+Time: 121414.565 ms (02:01.415)
+COMMIT
+Time: 16.242 ms
+ALTER TABLE
+Time: 4413.617 ms (00:04.414)
+CREATE INDEX
+Time: 3227.380 ms (00:03.227)
+ANALYZE
+Time: 322.147 ms
+ documents | table_with_toast |  heap  | indexes | avg_doc_bytes_stored | avg_doc_bytes_as_text 
+-----------+------------------+--------+---------+----------------------+-----------------------
+    644393 | 1312 MB          | 765 MB | 30 MB   |                 1881 |                  2152
+(1 row)
+
+Time: 3458.179 ms (00:03.458)
+ extra_disk_at_peak | extra_disk_bytes | shadow_total_bytes 
+--------------------+------------------+--------------------
+ 1341 MB            |       1406238720 |         1406238720
+(1 row)
+
+Time: 6.872 ms
+docker compose run --rm -T -e FORCE= tools python -I projection/check_artwork_doc.py artwork_doc_new
+ Container data-models-lab-tools-run-23b6dab45748 Creating 
+ Container data-models-lab-tools-run-23b6dab45748 Created 
+core.artwork_doc_new: 644393 documents; compared 5992 with core.*, 0 differ
+Timing is on.
+SET
+Time: 0.999 ms
+Time: 16.622 ms
+Time: 0.129 ms
+BEGIN
+Time: 0.146 ms
+SET
+Time: 0.160 ms
+ALTER TABLE
+Time: 2.997 ms
+ALTER INDEX
+Time: 2.459 ms
+ALTER INDEX
+Time: 0.125 ms
+ALTER TABLE
+Time: 0.485 ms
+ALTER INDEX
+Time: 0.164 ms
+ALTER INDEX
+Time: 0.089 ms
+COMMIT
+Time: 1.044 ms
+DROP TABLE
+Time: 44.262 ms
+command: make --no-print-directory project-artwork_doc; exit 0; wall 141.20 s

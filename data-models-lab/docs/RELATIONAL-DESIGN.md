@@ -207,7 +207,7 @@ These are the hooks for the next phases:
 
 ## 5. Measured results
 
-Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`).
+Protocol (the same for all three stores): restart the database container, then 1 cold run and 10 warm runs. Times are client wall time in one Python harness, with no instrumentation (plain SQL, plain find / aggregate / update, Cypher without PROFILE), around sending the query and reading every row; writes include their commit. Work comes from a separate profiling run. Every store runs in a 3 GiB container with a 1 GiB database cache. Cells are warm median / p95 ms. Full tables, cold and max included: [`reports/RESULTS-all.md`](../reports/RESULTS-all.md) (`make results-all`).
 
 | Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
 |---|---|---|---|---|
@@ -249,7 +249,7 @@ The JSONB read model (migration 005, the absorption test of ADR-001): `q1_jsonb_
 - `period` should become a table with year intervals and a certainty field.
 - The CSV header itself is inconsistent (`AccessionYear`).
 
-**Superseded: single-run numbers (session 3, `queries/RESULTS-postgres.md`).** Before the graph phase, §5 reported one warm run per query, timed with psql. They are kept here and replaced above by the shared protocol:
+**Superseded: single-run numbers (session 3, `reports/archive/RESULTS-postgres.md`).** Before the graph phase, §5 reported one warm run per query, timed with psql. They are kept here and replaced above by the shared protocol:
 
 | Question | ms (warm) | Rows examined | Lines of SQL |
 |---|---|---|---|
@@ -348,3 +348,7 @@ The largest change is Q3's declarative edge view, 1,914 ms then against 2,829 ms
 
 **Ordered lists**
 - Joe Nelson, "User-defined Order in SQL" (begriffs.com, 2018), DDIA ref 16.
+
+## Changelog
+
+- **2026-12-26**: Section added; results links now point to `reports/`.

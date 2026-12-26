@@ -1,0 +1,895 @@
+{
+ "store": "mongo",
+ "file": "queries/mongo/q4_per_period.js",
+ "runs": 11,
+ "units": [
+  {
+   "text": "m4a coverage",
+   "ms": [
+    5991.802835837007,
+    4814.2054611817,
+    4680.8759602718055,
+    4591.269502881914,
+    4593.246126547456,
+    4647.469001822174,
+    4779.697252903134,
+    4700.263211037964,
+    4910.8335031196475,
+    4819.973626639694,
+    5619.635543785989
+   ],
+   "work": {
+    "docs": 504013,
+    "keys": 504013
+   },
+   "result": [
+    {
+     "works": 504013,
+     "with_period": 91589,
+     "with_culture": 210094,
+     "pct_period": 18.17,
+     "distinct_periods": 1933,
+     "distinct_cultures": 7636
+    }
+   ],
+   "rows": 1
+  },
+  {
+   "text": "m4b top 30 periods",
+   "ms": [
+    879.6903332695365,
+    777.9415012337267,
+    722.9709168896079,
+    726.0486669838428,
+    712.7940421923995,
+    721.7532498762012,
+    693.8788760453463,
+    665.0636671110988,
+    844.6388337761164,
+    983.320333994925,
+    809.1496252454817
+   ],
+   "work": {
+    "docs": 91589,
+    "keys": 91590
+   },
+   "result": [
+    {
+     "_id": "Edo period (1615–1868)",
+     "works": 9269
+    },
+    {
+     "_id": "Archaic",
+     "works": 8108
+    },
+    {
+     "_id": "New Kingdom",
+     "works": 7169
+    },
+    {
+     "_id": "Classical",
+     "works": 6941
+    },
+    {
+     "_id": "Middle Kingdom",
+     "works": 4673
+    },
+    {
+     "_id": "Qing dynasty (1644–1911)",
+     "works": 4200
+    },
+    {
+     "_id": "New Kingdom, Ramesside",
+     "works": 3715
+    },
+    {
+     "_id": "Archaic/Classical",
+     "works": 1968
+    },
+    {
+     "_id": "Third Intermediate Period",
+     "works": 1334
+    },
+    {
+     "_id": "Early Imperial",
+     "works": 1247
+    },
+    {
+     "_id": "Edo (1615–1868) or Meiji period (1868–1912)",
+     "works": 1238
+    },
+    {
+     "_id": "Late Archaic",
+     "works": 1194
+    },
+    {
+     "_id": "Late Period",
+     "works": 1193
+    },
+    {
+     "_id": "Qing dynasty (1644–1911), Qianlong period (1736–95)",
+     "works": 1116
+    },
+    {
+     "_id": "New Kingdom, Amarna Period",
+     "works": 1097
+    },
+    {
+     "_id": "Ming dynasty (1368–1644)",
+     "works": 1096
+    },
+    {
+     "_id": "Hellenistic",
+     "works": 1093
+    },
+    {
+     "_id": "Meiji period (1868–1912)",
+     "works": 974
+    },
+    {
+     "_id": "Sasanian",
+     "works": 918
+    },
+    {
+     "_id": "Late Period–Ptolemaic Period",
+     "works": 885
+    },
+    {
+     "_id": "Late Archaic/Early Classical",
+     "works": 770
+    },
+    {
+     "_id": "Imperial",
+     "works": 743
+    },
+    {
+     "_id": "Late Classical",
+     "works": 725
+    },
+    {
+     "_id": "Roman Period",
+     "works": 704
+    },
+    {
+     "_id": "Late Imperial",
+     "works": 673
+    },
+    {
+     "_id": "Qing dynasty (1644–1911), Kangxi period (1662–1722)",
+     "works": 633
+    },
+    {
+     "_id": "Second Intermediate Period",
+     "works": 565
+    },
+    {
+     "_id": "Old Kingdom",
+     "works": 521
+    },
+    {
+     "_id": "Ptolemaic Period",
+     "works": 520
+    },
+    {
+     "_id": "Late Period, Saite",
+     "works": 515
+    }
+   ],
+   "rows": 30
+  },
+  {
+   "text": "m4c Edo spellings",
+   "ms": [
+    373.32654232159257,
+    294.08354219049215,
+    102.72962506860495,
+    127.68920883536339,
+    87.12987508624792,
+    75.30958345159888,
+    101.02716693654656,
+    102.70345769822598,
+    94.2533751949668,
+    124.23241697251797,
+    103.29825012013316
+   ],
+   "work": {
+    "docs": 11086,
+    "keys": 91589
+   },
+   "result": [
+    {
+     "_id": "Edo period (1615–1868)",
+     "works": 9269
+    },
+    {
+     "_id": "Edo (1615–1868) or Meiji period (1868–1912)",
+     "works": 1238
+    },
+    {
+     "_id": "Edo (1615–1868)",
+     "works": 317
+    },
+    {
+     "_id": "Momoyama (1573–1615) or Edo period (1615–1868)",
+     "works": 44
+    },
+    {
+     "_id": "middle Edo period (1615–1868)",
+     "works": 33
+    },
+    {
+     "_id": "early Edo period (1615–1868)",
+     "works": 29
+    },
+    {
+     "_id": "Edo (1615–1868) or Meiji (1868–1912) period",
+     "works": 18
+    },
+    {
+     "_id": "Momoyama (1573–1615) or Edo (1615–1868) period",
+     "works": 12
+    },
+    {
+     "_id": "probably Edo period (1615–1868)",
+     "works": 10
+    },
+    {
+     "_id": "Edo period  (1615–1868)",
+     "works": 8
+    },
+    {
+     "_id": "Edo (1615–1868)–Meiji (1868–1912) period",
+     "works": 8
+    },
+    {
+     "_id": "Edo period (1615–1868)–Meiji period (1868–1912)",
+     "works": 8
+    },
+    {
+     "_id": "late Edo period (1615–1868)",
+     "works": 7
+    },
+    {
+     "_id": "late Edo (1615–1868)–early Meiji (1868–1912) period",
+     "works": 6
+    },
+    {
+     "_id": "Edo (1615–1868)–Meiji period (1868–1912)",
+     "works": 5
+    },
+    {
+     "_id": "Edo period (1615-1868)",
+     "works": 5
+    },
+    {
+     "_id": "Edo",
+     "works": 3
+    },
+    {
+     "_id": "Momoyama period (1573–1615)–Edo period (1615–1868)",
+     "works": 3
+    },
+    {
+     "_id": "Edo period (1615–1868) or Meiji period (1868–1912)",
+     "works": 3
+    },
+    {
+     "_id": "Momoyama (1573–1615)–Edo period (1615–1868)",
+     "works": 3
+    },
+    {
+     "_id": "Late Edo period (1615–1868)",
+     "works": 2
+    },
+    {
+     "_id": "Momoyama period (1573–1615) or Edo period (1615–1868)",
+     "works": 2
+    },
+    {
+     "_id": "Late Edo period (1615–1868) or Early Meiji period (1868–1912)",
+     "works": 2
+    },
+    {
+     "_id": "Edo period (1615–1868), Kyōhō (1716–36)",
+     "works": 2
+    },
+    {
+     "_id": "late Edo period (1615–1868)–early Meiji period (1868–1912) ?",
+     "works": 2
+    },
+    {
+     "_id": "late Edo (1615–1868)-early Meiji period (1868–1912)",
+     "works": 2
+    },
+    {
+     "_id": "Momoyama (1573–1615)–Edo (1615–1868) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868)\r\nKihei.",
+     "works": 1
+    },
+    {
+     "_id": "Late Momoyama (1573–1615)–early Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868)d",
+     "works": 1
+    },
+    {
+     "_id": "Edo Period (1615-1868)",
+     "works": 1
+    },
+    {
+     "_id": "Edo (1615–1868)–Meji period (1868–1912",
+     "works": 1
+    },
+    {
+     "_id": "Box: Edo period (1615–1868), 18th century; Mirror: Kamakura period (1185–1392)",
+     "works": 1
+    },
+    {
+     "_id": "Momoyama (1573–1615)–Edo period 1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "late Edo (1615–1868) or early Meiji (1868–1912) period",
+     "works": 1
+    },
+    {
+     "_id": "late Momoyama (1573–1615)–early Edo (1615–1868) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo (period 1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868)–early Bunka period (1804–18)",
+     "works": 1
+    },
+    {
+     "_id": "Edo (1615–1868) or Meiji (1868–1912)",
+     "works": 1
+    },
+    {
+     "_id": "Edo period(1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "late Edo (1615–1868) or Meiji (1868–1912) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo Period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1644–1911)",
+     "works": 1
+    },
+    {
+     "_id": "late Edo (1615–1868)–early Meiji (1867-1912) period",
+     "works": 1
+    },
+    {
+     "_id": "probably late Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Muromachi (1392–1573)–Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Edo (1615–1868) or Meiji (1868–1912) period, mid-19th century",
+     "works": 1
+    },
+    {
+     "_id": "Late Edo (1615–1868) or early Meiji (1868–1912) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo perid (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Nara (710–794)–Edo (1615–1868) period",
+     "works": 1
+    },
+    {
+     "_id": "Momoyama (1573–1615)–early Edo (1615–1868) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868) ?",
+     "works": 1
+    },
+    {
+     "_id": ": Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "late Momoyama (1573–1615) or early Edo (1615–1868) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868), probably Kyōhō era (1716–36)",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1868)Vertical ōban;",
+     "works": 1
+    },
+    {
+     "_id": "Late Edo (1615–1868) or Meiji (1868–1912) period",
+     "works": 1
+    },
+    {
+     "_id": "Edo period (1615–1867",
+     "works": 1
+    },
+    {
+     "_id": "Ming dynasty (1368–1644), Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Late Edo (1615–1868)–early Meiji (1868–1912) period",
+     "works": 1
+    },
+    {
+     "_id": "Qing dynasty (1644–1911), Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Probably Edo period (1615–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Late Edo period (1615–1868) or early Meiji period (1868–1912)",
+     "works": 1
+    },
+    {
+     "_id": "Muromachi 1392–1573), Momoyama (1573–1615), or Edo (1615–1868) period",
+     "works": 1
+    },
+    {
+     "_id": "early Edo period (1615–1868), Kanei era (1624–43)",
+     "works": 1
+    },
+    {
+     "_id": "Late Edo (1615–1868) or Meiji period (1868–1912)",
+     "works": 1
+    },
+    {
+     "_id": "Edo (1615–1868)–Shôwa period (1926–89)",
+     "works": 1
+    },
+    {
+     "_id": "late Edo Period",
+     "works": 1
+    },
+    {
+     "_id": "Ming (1368–1644) or Qing dynasty (1644–1911); or Japan, Edo period (1603–1868)",
+     "works": 1
+    },
+    {
+     "_id": "Momoyama (1573–1615)– Edo (1615–1868) period",
+     "works": 1
+    }
+   ],
+   "rows": 71
+  },
+  {
+   "text": "m4d works per century",
+   "ms": [
+    4613.794459961355,
+    4931.61791888997,
+    4984.396044164896,
+    5433.060335926712,
+    4752.920960076153,
+    4550.709709059447,
+    4660.347044002265,
+    5237.017668783665,
+    5534.404001198709,
+    6557.553795166314,
+    14664.980089757591
+   ],
+   "work": {
+    "docs": 504013,
+    "keys": 504013
+   },
+   "result": [
+    {
+     "_id": -700000.0,
+     "works": 9
+    },
+    {
+     "_id": -600000.0,
+     "works": 1
+    },
+    {
+     "_id": -400000.0,
+     "works": 2
+    },
+    {
+     "_id": -300000.0,
+     "works": 14
+    },
+    {
+     "_id": -240000.0,
+     "works": 5
+    },
+    {
+     "_id": -95000.0,
+     "works": 1
+    },
+    {
+     "_id": -90000.0,
+     "works": 17
+    },
+    {
+     "_id": -35000.0,
+     "works": 2
+    },
+    {
+     "_id": -12500.0,
+     "works": 2
+    },
+    {
+     "_id": -11000.0,
+     "works": 4
+    },
+    {
+     "_id": -10100.0,
+     "works": 11
+    },
+    {
+     "_id": -10000.0,
+     "works": 1
+    },
+    {
+     "_id": -8000.0,
+     "works": 8
+    },
+    {
+     "_id": -7500.0,
+     "works": 20
+    },
+    {
+     "_id": -7300.0,
+     "works": 23
+    },
+    {
+     "_id": -7000.0,
+     "works": 1492
+    },
+    {
+     "_id": -6900.0,
+     "works": 42
+    },
+    {
+     "_id": -6800.0,
+     "works": 1
+    },
+    {
+     "_id": -6600.0,
+     "works": 2
+    },
+    {
+     "_id": -6500.0,
+     "works": 7
+    },
+    {
+     "_id": -6000.0,
+     "works": 21
+    },
+    {
+     "_id": -5800.0,
+     "works": 1
+    },
+    {
+     "_id": -5700.0,
+     "works": 1
+    },
+    {
+     "_id": -5600.0,
+     "works": 9
+    },
+    {
+     "_id": -5500.0,
+     "works": 13
+    },
+    {
+     "_id": -5400.0,
+     "works": 1
+    },
+    {
+     "_id": -5300.0,
+     "works": 4
+    },
+    {
+     "_id": -5100.0,
+     "works": 1
+    },
+    {
+     "_id": -5000.0,
+     "works": 94
+    },
+    {
+     "_id": -4600.0,
+     "works": 67
+    },
+    {
+     "_id": -4500.0,
+     "works": 102
+    },
+    {
+     "_id": -4400.0,
+     "works": 26
+    },
+    {
+     "_id": -4300.0,
+     "works": 1
+    },
+    {
+     "_id": -4200.0,
+     "works": 2
+    },
+    {
+     "_id": -4100.0,
+     "works": 7
+    },
+    {
+     "_id": -4000.0,
+     "works": 146
+    },
+    {
+     "_id": -3900.0,
+     "works": 747
+    },
+    {
+     "_id": -3800.0,
+     "works": 12
+    },
+    {
+     "_id": -3700.0,
+     "works": 127
+    },
+    {
+     "_id": -3600.0,
+     "works": 26
+    },
+    {
+     "_id": -3500.0,
+     "works": 130
+    },
+    {
+     "_id": -3400.0,
+     "works": 3
+    },
+    {
+     "_id": -3300.0,
+     "works": 80
+    },
+    {
+     "_id": -3200.0,
+     "works": 146
+    },
+    {
+     "_id": -3100.0,
+     "works": 328
+    },
+    {
+     "_id": -3000.0,
+     "works": 286
+    },
+    {
+     "_id": -2900.0,
+     "works": 101
+    },
+    {
+     "_id": -2800.0,
+     "works": 38
+    },
+    {
+     "_id": -2700.0,
+     "works": 274
+    },
+    {
+     "_id": -2600.0,
+     "works": 367
+    },
+    {
+     "_id": -2500.0,
+     "works": 247
+    },
+    {
+     "_id": -2400.0,
+     "works": 349
+    },
+    {
+     "_id": -2300.0,
+     "works": 329
+    },
+    {
+     "_id": -2200.0,
+     "works": 355
+    },
+    {
+     "_id": -2100.0,
+     "works": 1295
+    },
+    {
+     "_id": -2000.0,
+     "works": 4090
+    },
+    {
+     "_id": -1900.0,
+     "works": 1275
+    },
+    {
+     "_id": -1800.0,
+     "works": 476
+    },
+    {
+     "_id": -1700.0,
+     "works": 843
+    },
+    {
+     "_id": -1600.0,
+     "works": 2841
+    },
+    {
+     "_id": -1500.0,
+     "works": 2362
+    },
+    {
+     "_id": -1400.0,
+     "works": 4601
+    },
+    {
+     "_id": -1300.0,
+     "works": 3150
+    },
+    {
+     "_id": -1200.0,
+     "works": 1365
+    },
+    {
+     "_id": -1100.0,
+     "works": 1288
+    },
+    {
+     "_id": -1000.0,
+     "works": 1075
+    },
+    {
+     "_id": -900.0,
+     "works": 1064
+    },
+    {
+     "_id": -800.0,
+     "works": 1615
+    },
+    {
+     "_id": -700.0,
+     "works": 6857
+    },
+    {
+     "_id": -600.0,
+     "works": 10174
+    },
+    {
+     "_id": -500.0,
+     "works": 8156
+    },
+    {
+     "_id": -400.0,
+     "works": 2661
+    },
+    {
+     "_id": -300.0,
+     "works": 1617
+    },
+    {
+     "_id": -200.0,
+     "works": 806
+    },
+    {
+     "_id": -100.0,
+     "works": 2593
+    },
+    {
+     "_id": 0.0,
+     "works": 4278
+    },
+    {
+     "_id": 100.0,
+     "works": 1468
+    },
+    {
+     "_id": 200.0,
+     "works": 2083
+    },
+    {
+     "_id": 300.0,
+     "works": 2137
+    },
+    {
+     "_id": 400.0,
+     "works": 1227
+    },
+    {
+     "_id": 500.0,
+     "works": 2055
+    },
+    {
+     "_id": 600.0,
+     "works": 2016
+    },
+    {
+     "_id": 700.0,
+     "works": 2355
+    },
+    {
+     "_id": 800.0,
+     "works": 3639
+    },
+    {
+     "_id": 900.0,
+     "works": 1956
+    },
+    {
+     "_id": 1000.0,
+     "works": 1471
+    },
+    {
+     "_id": 1100.0,
+     "works": 3077
+    },
+    {
+     "_id": 1200.0,
+     "works": 2729
+    },
+    {
+     "_id": 1300.0,
+     "works": 3709
+    },
+    {
+     "_id": 1400.0,
+     "works": 7513
+    },
+    {
+     "_id": 1500.0,
+     "works": 30780
+    },
+    {
+     "_id": 1600.0,
+     "works": 35722
+    },
+    {
+     "_id": 1700.0,
+     "works": 65507
+    },
+    {
+     "_id": 1800.0,
+     "works": 141859
+    },
+    {
+     "_id": 1900.0,
+     "works": 117632
+    },
+    {
+     "_id": 2000.0,
+     "works": 4349
+    }
+   ],
+   "rows": 96
+  }
+ ]
+}
