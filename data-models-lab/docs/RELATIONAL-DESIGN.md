@@ -223,16 +223,16 @@ Protocol (the same for all three stores): restart the database container, then 1
 | Rename a party | 1 | 0.5 / 5.9 |
 | Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT) | 3 | 1.8 / 2.8 |
 | Merge, keeping the smaller party's ID (rolled back) | 2,211 | 10.7 / 15.7 |
-| Rename, with every `core.artwork_doc` copy, one transaction (`q6c_rename_with_doc.sql`) | 1 party + 2,210 documents | 47.6 / 69.7 |
+| Rename, with every `core.artwork_doc` copy, one transaction (`q6_rename_with_doc.sql`) | 1 party + 2,210 documents | 47.6 / 69.7 |
 
-The JSONB read model (migration 005, the absorption test of ADR-001): `q1c_jsonb_read_model.sql` reads the anchor's document in 0.9 / 1.4 ms (cold 3.8), 2 rows examined, 4 lines; `core.artwork_doc` holds 504,013 documents, 753 MB, built in 58 s by `make doc-load`.
+The JSONB read model (migration 005, the absorption test of ADR-001): `q1_jsonb_read_model.sql` reads the anchor's document in 0.9 / 1.4 ms (cold 3.8), 2 rows examined, 4 lines; `core.artwork_doc` holds 504,013 documents, 753 MB, built in 58 s by `make project-artwork_doc`.
 
 **Migration 003's indexes changed one plan.** Q4b (top 30 periods) now reads 91,589 rows through `artwork_period_idx` instead of scanning 504,014; Q4's total work falls from 2,016,052 rows to 1,603,627. Q4d (per century) still scans: the planner doesn't use `artwork_begin_year_idx` for a grouping over every dated work.
 
 ## 6. Revisions
 
-**Migration 002 (profile versus schema).** Profiling the raw Met data against `001` found 14 contradictions before any row was loaded (`INGEST.md` §7). The main decisions:
-- **Constituent identity is a hierarchy of evidence:** ULAN, then Wikidata, then normalized name plus biography. The CSV's `Constituent ID` is unusable. The spike showed it is the API ID with the last digit dropped (`docs/findings/constituent-id-spike.md`). This added `constituent.identity_basis` and `is_anonymous`, and dropped `UNIQUE` on the URIs.
+**Migration 002 (profile versus schema).** Profiling the raw Met data against `001` found 14 contradictions before any row was loaded (`reports/INGEST-met.md` §7). The main decisions:
+- **Constituent identity is a hierarchy of evidence:** ULAN, then Wikidata, then normalized name plus biography. The CSV's `Constituent ID` is unusable. The spike showed it is the API ID with the last digit dropped (`docs/findings/met-constituent-id-spike.md`). This added `constituent.identity_basis` and `is_anonymous`, and dropped `UNIQUE` on the URIs.
 - **Anonymous attributions** ("Unknown" and similar) are flagged as super-nodes and excluded from traversals.
 - **Places:** pipe-separated lists become parallel chains. A missing geography type becomes `'unspecified'`. Rows whose counts disagree get no chain, because an invented hierarchy would be a fabricated fact. Uniqueness uses `UNIQUE NULLS NOT DISTINCT`.
 - **Term identity is the label**, because the Met's vocabulary is finer than AAT (Female Nudes and Male Nudes share one AAT URI).
@@ -241,7 +241,7 @@ The JSONB read model (migration 005, the absorption test of ADR-001): `q1c_jsonb
 
 **Migration 003 (fairness indexes).** `artwork(period)` and `artwork(begin_year)`, the indexes Mongo and Neo4j already had for Q4 (`docs/findings/cross-model-consistency.md`). The planner uses the first for Q4b and not the second.
 
-**Backlog** (`docs/findings/backlog.md`, not yet migrated):
+**Backlog** (`docs/backlog.md`, not yet migrated):
 - `title` is multi-valued: an original-language title and an English one, joined by `|` in the source. This is the planned migration 004 (003 is the fairness indexes).
 - `period` should become a table with year intervals and a certainty field.
 - The CSV header itself is inconsistent (`AccessionYear`).

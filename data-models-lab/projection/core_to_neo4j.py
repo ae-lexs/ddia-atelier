@@ -1,10 +1,10 @@
 """Project core.* (Postgres) into Neo4j, following docs/GRAPH-DESIGN.md.
 
-Two steps, both run by scripts/neo4j-load.sh:
+Two steps, both run by projection/core_to_neo4j.sh:
   export  core.* -> data/neo4j-import/*.csv, with neo4j-admin import headers
           (the bulk importer then builds the store offline, into an empty database);
   finish  after the import: constraints and indexes, then the counts the brief
-          expects, compared with core.* (exits 1 on a mismatch), into logs/neo4j-load.json.
+          expects, compared with core.* (exits 1 on a mismatch), into logs/project-neo4j.json.
 
 Properties are the ones in the design's diagram. A NULL in core.* becomes an
 absent property: Neo4j does not store nulls. `:Anonymous` is set at import,
@@ -22,7 +22,7 @@ import psycopg
 from neo4j import GraphDatabase
 
 OUT = pathlib.Path("data/neo4j-import")
-STATS = pathlib.Path("logs/neo4j-load.json")
+STATS = pathlib.Path("logs/project-neo4j.json")
 
 # file -> (header, SELECT); header names follow the neo4j-admin import format
 EXPORTS = {

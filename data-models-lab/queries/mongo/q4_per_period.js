@@ -1,17 +1,20 @@
 // =====================================================================
-// M1. Everything about one artwork (mongo version of q1_one_artwork.sql)
-// Definition: the anchor as one document: its own fields plus embedded
-//   constituents (with role), terms, acquisition parties, and places (paths).
-// Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
+// M4. How many works per period (and per culture)
+//     (mongo version of q4_per_period.sql: Q4a coverage, Q4b top 30,
+//     Q4c Edo spellings, Q4d works per century)
+// No anchor: an aggregate over the whole Met collection.
 //
 // PREDICTIONS (fill in BEFORE running)
-//   documents examined:                   ?
-//   time (ms):                            ?
-//   hardest part to write:                ?
+//   stages:                         ?
+//   % of works with a period:       ?
+//   distinct period values:         ?
+//   time (ms):                      ?
+//   same 71 Edo spellings as Postgres? yes / no
 //
 // RESULT
-//   documents / keys examined:
+//   coverage / distinct values:
 //   execution time (cold / warm):
+//   documents / keys examined:
 //   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
@@ -34,7 +37,7 @@ function stats(ex) {
   if (Array.isArray(ex.stages)) for (const s of ex.stages) if (s.executionTimeMillisEstimate != null) ms = Math.max(ms ?? 0, num(s.executionTimeMillisEstimate));
   return { executionTimeMillis: ms, totalDocsExamined: docs, totalKeysExamined: keys };
 }
-// One line per measurement, parsed into DOCUMENTS.md.
+// One line per measurement, parsed into reports/PROJECTION-mongo.md.
 function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
@@ -52,11 +55,29 @@ const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { rel
 
 for (const run of PASSES) {
   // --- query ---
-  const filter = { "source.id": "met", "source.object_id": "45434" };
-  const ex = db.artworks.find(filter).limit(1).explain("executionStats");
-  const [doc, ms] = timed(() => db.artworks.findOne(filter));
+  const met = { $match: { "source.id": "met" } };
+  const m4a = [met, { $group: { _id: null, works: { $sum: 1 },
+      with_period: { $sum: { $cond: [{ $eq: [{ $ifNull: ["$period", null] }, null] }, 0, 1] } },
+      periods: { $addToSet: "$period" },
+      with_culture: { $sum: { $cond: [{ $eq: [{ $ifNull: ["$culture", null] }, null] }, 0, 1] } },
+      cultures: { $addToSet: "$culture" } } },
+    { $project: { _id: 0, works: 1, with_period: 1, with_culture: 1,
+      pct_period: { $round: [{ $multiply: [100, { $divide: ["$with_period", "$works"] }] }, 2] },
+      distinct_periods: { $size: { $setDifference: ["$periods", [null]] } },
+      distinct_cultures: { $size: { $setDifference: ["$cultures", [null]] } } } }];
+  const m4b = [met, { $match: { period: { $ne: null } } },
+    { $group: { _id: "$period", works: { $sum: 1 } } }, { $sort: { works: -1 } }, { $limit: 30 }];
+  const m4c = [met, { $match: { period: { $regex: "edo", $options: "i" } } },
+    { $group: { _id: "$period", works: { $sum: 1 } } }, { $sort: { works: -1 } }];
+  const m4d = [met, { $match: { "date.begin": { $ne: null } } },
+    { $group: { _id: { $multiply: [{ $floor: { $divide: ["$date.begin", 100] } }, 100] }, works: { $sum: 1 } } },
+    { $sort: { _id: 1 } }];
   // --- end query ---
-  report("m1 one document", run, ex, ms, { found: doc ? 1 : 0, bson_bytes: doc ? bsonsize(doc) : 0 });
-  if (run === "cold") printjson(doc);   // the document, once
-  if (SPEC) { spec("m1 one document", [op("artworks", "find_one", [filter])]); quit(0); }
+  for (const [step, p] of [["m4a coverage", m4a], ["m4b top 30 periods", m4b], ["m4c Edo spellings", m4c], ["m4d works per century", m4d]]) {
+    const ex = db.artworks.explain("executionStats").aggregate(p);
+    const [rows, ms] = timed(() => db.artworks.aggregate(p).toArray());
+    report(step, run, ex, ms, step === "m4a coverage" ? rows[0] : { rows: rows.length, first: rows[0] });
+    if (SPEC) spec(step, [op("artworks", "aggregate", [p])]);
+  }
+  if (SPEC) quit(0);
 }

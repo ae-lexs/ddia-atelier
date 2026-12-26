@@ -4,7 +4,7 @@ The document store is a derived projection of the relational one: identity,
 anonymous flags, parsed parties and places come from core.*, never from the
 CSV. Rerunnable: the three collections are dropped and rebuilt, then indexed.
 
-Choices where docs/briefs/BRIEF-03-mongo.md leaves room (listed in DOCUMENTS.md):
+Choices where docs/briefs/BRIEF-03-mongo.md leaves room (listed in reports/PROJECTION-mongo.md):
   * ids (_id and every *key) are the Postgres UUIDs as strings;
   * `terms` carries every artwork_term row (subject and classification);
     `classification` is the labels of the classification rows;
@@ -22,7 +22,7 @@ from pymongo import ASCENDING, MongoClient
 
 DB = "museum"
 BATCH = 5000
-STATS = pathlib.Path("logs/mongo-load.json")
+STATS = pathlib.Path("logs/project-mongo.json")
 
 ARTWORKS_SQL = """
 SELECT a.artwork_id::text, a.source_id, a.source_object_id, a.accession_number, a.title, a.object_name,

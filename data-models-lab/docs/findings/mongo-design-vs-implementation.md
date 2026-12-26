@@ -1,6 +1,6 @@
 # Document design vs implementation
 
-This compares [`docs/DOCUMENT-DESIGN.md`](../DOCUMENT-DESIGN.md) with [`DOCUMENTS.md`](../../DOCUMENTS.md), `ingest/core_to_mongo.py`, and the MongoDB collections as they are loaded now. The live collections were inspected with read-only aggregations: the field names, null counts and types across every document and embedded element; collection options; and the indexes. Nothing was rerun or reloaded, and the model is unchanged.
+This compares [`docs/DOCUMENT-DESIGN.md`](../DOCUMENT-DESIGN.md) with [`DOCUMENTS.md`](../../reports/PROJECTION-mongo.md), `ingest/core_to_mongo.py`, and the MongoDB collections as they are loaded now. The live collections were inspected with read-only aggregations: the field names, null counts and types across every document and embedded element; collection options; and the indexes. Nothing was rerun or reloaded, and the model is unchanged.
 
 Where the two agree, it isn't listed. They agree on:
 - every `_id` and `key` is a string;
@@ -120,7 +120,7 @@ The design says Q2 "goes through a multikey index". It was not explained again f
 
 ## References
 
-- [`docs/DOCUMENT-DESIGN.md`](../DOCUMENT-DESIGN.md), [`DOCUMENTS.md`](../../DOCUMENTS.md), [`queries/RESULTS-mongo.md`](../../queries/RESULTS-mongo.md), `ingest/core_to_mongo.py`.
+- [`docs/DOCUMENT-DESIGN.md`](../DOCUMENT-DESIGN.md), [`DOCUMENTS.md`](../../reports/PROJECTION-mongo.md), [`queries/RESULTS-mongo.md`](../../queries/RESULTS-mongo.md), `ingest/core_to_mongo.py`.
 - MongoDB, `$objectToArray`: <https://www.mongodb.com/docs/manual/reference/operator/aggregation/objectToArray/>
 - MongoDB, `db.getCollectionInfos()`: <https://www.mongodb.com/docs/manual/reference/method/db.getCollectionInfos/>
 - MongoDB, "Building with Patterns: The Outlier Pattern": <https://www.mongodb.com/blog/post/building-with-patterns-the-outlier-pattern>

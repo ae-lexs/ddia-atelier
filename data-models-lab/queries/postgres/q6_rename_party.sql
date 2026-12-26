@@ -1,5 +1,5 @@
 -- =====================================================================
--- Q6 (Postgres side of m6_rename_party.js and c6_rename_party.cypher). Every change is reverted.
+-- Q6 (Postgres side of q6_rename_party.js and q6_rename_party.cypher). Every change is reverted.
 --   (a) Attribute change: rename "Mrs. H. O. Havemeyer" to
 --       "Louisine Waldron Havemeyer". One row: no other table copies the
 --       name (artwork_acquisition holds party_id).

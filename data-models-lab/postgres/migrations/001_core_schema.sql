@@ -8,7 +8,7 @@
 --
 -- Notes:
 --   * Met fields come from the Met API docs and Open Access CSV.
---   * Chicago fields are mentioned from memory; verify against PROFILE.md
+--   * Chicago fields are mentioned from memory; verify against reports/PROFILE.md
 --     before phase 2.
 -- =====================================================================
 

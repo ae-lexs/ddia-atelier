@@ -1,18 +1,17 @@
 // =====================================================================
-// M4. How many works per period (and per culture)
-//     (mongo version of q4_per_period.sql: Q4a coverage, Q4b top 30,
-//     Q4c Edo spellings, Q4d works per century)
-// No anchor: an aggregate over the whole Met collection.
+// M2. Works that came from the same donor as this one
+//     (mongo version of q2_same_donor.sql, Q2b)
+// Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
+// Party kinds: person, collection (the same DECISION as the SQL)
 //
 // PREDICTIONS (fill in BEFORE running)
-//   stages:                         ?
-//   % of works with a period:       ?
-//   distinct period values:         ?
-//   time (ms):                      ?
-//   same 71 Edo spellings as Postgres? yes / no
+//   stages:               ?
+//   works returned:       ?
+//   time (ms):            ?
+//   hardest part:         ?
 //
 // RESULT
-//   coverage / distinct values:
+//   works returned (by party):
 //   execution time (cold / warm):
 //   documents / keys examined:
 //   what surprised me:
@@ -37,7 +36,7 @@ function stats(ex) {
   if (Array.isArray(ex.stages)) for (const s of ex.stages) if (s.executionTimeMillisEstimate != null) ms = Math.max(ms ?? 0, num(s.executionTimeMillisEstimate));
   return { executionTimeMillis: ms, totalDocsExamined: docs, totalKeysExamined: keys };
 }
-// One line per measurement, parsed into DOCUMENTS.md.
+// One line per measurement, parsed into reports/PROJECTION-mongo.md.
 function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
@@ -55,29 +54,21 @@ const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { rel
 
 for (const run of PASSES) {
   // --- query ---
-  const met = { $match: { "source.id": "met" } };
-  const m4a = [met, { $group: { _id: null, works: { $sum: 1 },
-      with_period: { $sum: { $cond: [{ $eq: [{ $ifNull: ["$period", null] }, null] }, 0, 1] } },
-      periods: { $addToSet: "$period" },
-      with_culture: { $sum: { $cond: [{ $eq: [{ $ifNull: ["$culture", null] }, null] }, 0, 1] } },
-      cultures: { $addToSet: "$culture" } } },
-    { $project: { _id: 0, works: 1, with_period: 1, with_culture: 1,
-      pct_period: { $round: [{ $multiply: [100, { $divide: ["$with_period", "$works"] }] }, 2] },
-      distinct_periods: { $size: { $setDifference: ["$periods", [null]] } },
-      distinct_cultures: { $size: { $setDifference: ["$cultures", [null]] } } } }];
-  const m4b = [met, { $match: { period: { $ne: null } } },
-    { $group: { _id: "$period", works: { $sum: 1 } } }, { $sort: { works: -1 } }, { $limit: 30 }];
-  const m4c = [met, { $match: { period: { $regex: "edo", $options: "i" } } },
-    { $group: { _id: "$period", works: { $sum: 1 } } }, { $sort: { works: -1 } }];
-  const m4d = [met, { $match: { "date.begin": { $ne: null } } },
-    { $group: { _id: { $multiply: [{ $floor: { $divide: ["$date.begin", 100] } }, 100] }, works: { $sum: 1 } } },
-    { $sort: { _id: 1 } }];
+  const anchor = db.artworks.findOne({ "source.id": "met", "source.object_id": "45434" }, { acquisition: 1 });
+  const keys = anchor.acquisition
+    .filter(a => ["person", "collection"].includes(a.party_kind))   // <- the DECISION
+    .map(a => a.party_key);
+  const pipeline = [
+    { $match: { "acquisition.party_key": { $in: keys }, _id: { $ne: anchor._id } } },
+    { $unwind: "$acquisition" },
+    { $match: { "acquisition.party_key": { $in: keys } } },
+    { $group: { _id: { party: "$acquisition.party", kind: "$acquisition.party_kind", work: "$_id" } } },
+    { $group: { _id: { party: "$_id.party", kind: "$_id.kind" }, works: { $sum: 1 } } },
+    { $sort: { works: -1, "_id.party": 1 } },
+  ];
+  const ex = db.artworks.explain("executionStats").aggregate(pipeline);
+  const [rows, ms] = timed(() => db.artworks.aggregate(pipeline).toArray());
   // --- end query ---
-  for (const [step, p] of [["m4a coverage", m4a], ["m4b top 30 periods", m4b], ["m4c Edo spellings", m4c], ["m4d works per century", m4d]]) {
-    const ex = db.artworks.explain("executionStats").aggregate(p);
-    const [rows, ms] = timed(() => db.artworks.aggregate(p).toArray());
-    report(step, run, ex, ms, step === "m4a coverage" ? rows[0] : { rows: rows.length, first: rows[0] });
-    if (SPEC) spec(step, [op("artworks", "aggregate", [p])]);
-  }
-  if (SPEC) quit(0);
+  report("m2 works per shared party", run, ex, ms, rows.map(r => ({ party: r._id.party, kind: r._id.kind, works: r.works })));
+  if (SPEC) { spec("m2 works per shared party", [op("artworks", "aggregate", [pipeline])]); quit(0); }
 }

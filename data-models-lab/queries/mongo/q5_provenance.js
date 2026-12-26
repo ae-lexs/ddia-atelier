@@ -1,19 +1,20 @@
 // =====================================================================
-// M2. Works that came from the same donor as this one
-//     (mongo version of q2_same_donor.sql, Q2b)
+// M5. The chain of owners of one artwork (provenance)
+//     (mongo version of q5_provenance.sql)
+// PHASE 2: the Met has no provenance field and core.provenance_event is
+// empty, so the projection has no `provenance` array: this reports 0 Met
+// works with provenance today. In phase 2, switch the anchor to a
+// Chicago work.
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
-// Party kinds: person, collection (the same DECISION as the SQL)
 //
-// PREDICTIONS (fill in BEFORE running)
-//   stages:               ?
-//   works returned:       ?
-//   time (ms):            ?
-//   hardest part:         ?
+// PREDICTIONS (fill in BEFORE running, for phase 2)
+//   stages:                                 ?
+//   chain length for a typical painting:    ?
+//   % of owners resolved to a party:        ?
 //
 // RESULT
-//   works returned (by party):
-//   execution time (cold / warm):
-//   documents / keys examined:
+//   Met (today):
+//   Chicago (phase 2):
 //   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
@@ -36,7 +37,7 @@ function stats(ex) {
   if (Array.isArray(ex.stages)) for (const s of ex.stages) if (s.executionTimeMillisEstimate != null) ms = Math.max(ms ?? 0, num(s.executionTimeMillisEstimate));
   return { executionTimeMillis: ms, totalDocsExamined: docs, totalKeysExamined: keys };
 }
-// One line per measurement, parsed into DOCUMENTS.md.
+// One line per measurement, parsed into reports/PROJECTION-mongo.md.
 function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
@@ -54,21 +55,22 @@ const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { rel
 
 for (const run of PASSES) {
   // --- query ---
-  const anchor = db.artworks.findOne({ "source.id": "met", "source.object_id": "45434" }, { acquisition: 1 });
-  const keys = anchor.acquisition
-    .filter(a => ["person", "collection"].includes(a.party_kind))   // <- the DECISION
-    .map(a => a.party_key);
-  const pipeline = [
-    { $match: { "acquisition.party_key": { $in: keys }, _id: { $ne: anchor._id } } },
-    { $unwind: "$acquisition" },
-    { $match: { "acquisition.party_key": { $in: keys } } },
-    { $group: { _id: { party: "$acquisition.party", kind: "$acquisition.party_kind", work: "$_id" } } },
-    { $group: { _id: { party: "$_id.party", kind: "$_id.kind" }, works: { $sum: 1 } } },
-    { $sort: { works: -1, "_id.party": 1 } },
-  ];
-  const ex = db.artworks.explain("executionStats").aggregate(pipeline);
-  const [rows, ms] = timed(() => db.artworks.aggregate(pipeline).toArray());
+  // M5a. Provenance chain of the anchor, in order
+  const anchorFilter = { "source.id": "met", "source.object_id": "45434" };
+  const m5a = [{ $match: anchorFilter }, { $unwind: "$provenance" },
+               { $replaceRoot: { newRoot: "$provenance" } }, { $sort: { seq: 1 } }];
+  // M5b. How much provenance exists at all, per source?
+  const m5b = [{ $group: { _id: "$source.id",
+                           works_with_provenance: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ["$provenance", []] } }, 0] }, 1, 0] } } } },
+               { $sort: { _id: 1 } }];
   // --- end query ---
-  report("m2 works per shared party", run, ex, ms, rows.map(r => ({ party: r._id.party, kind: r._id.kind, works: r.works })));
-  if (SPEC) { spec("m2 works per shared party", [op("artworks", "aggregate", [pipeline])]); quit(0); }
+  const exA = db.artworks.explain("executionStats").aggregate(m5a);
+  const [chain, msA] = timed(() => db.artworks.aggregate(m5a).toArray());
+  report("m5a provenance chain of the anchor", run, exA, msA, { rows: chain.length });
+  const exB = db.artworks.explain("executionStats").aggregate(m5b);
+  const [perSource, msB] = timed(() => db.artworks.aggregate(m5b).toArray());
+  report("m5b works with provenance per source", run, exB, msB,
+         perSource.map(r => ({ source_id: r._id, works_with_provenance: r.works_with_provenance })));
+  if (SPEC) { spec("m5a provenance chain of the anchor", [op("artworks", "aggregate", [m5a])]);
+              spec("m5b works with provenance per source", [op("artworks", "aggregate", [m5b])]); quit(0); }
 }

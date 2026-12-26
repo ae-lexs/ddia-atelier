@@ -2,7 +2,7 @@
 -- Q3 depth sweep. New works reached at k = 1, 2, 3 hops from the anchor:
 -- q3_two_hops_local.sql's frontier, extended by one more entity/artwork
 -- CTE pair (e2, hop3). Same edges and decisions. Companion:
--- queries/cypher/c3_depth_sweep.cypher. k = 1 and k = 2 must equal 2,689
+-- queries/neo4j/q3_depth_sweep.cypher. k = 1 and k = 2 must equal 2,689
 -- and 18,739; k = 3 must equal the Cypher.
 -- Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
 --

@@ -4,9 +4,9 @@
 #   2. stop the server and run `neo4j-admin database import full` into the
 #      default database, overwriting it (the importer needs the database offline);
 #   3. start the server, create constraints and indexes, check the counts.
-# Output: logs/neo4j-load.json.
+# Output: logs/project-neo4j.json.
 set -euo pipefail
-tools() { docker compose run --rm -T tools python -I ingest/core_to_neo4j.py "$@"; }
+tools() { docker compose run --rm -T tools python -I projection/core_to_neo4j.py "$@"; }
 
 tools export
 docker compose stop neo4j >/dev/null

@@ -3,9 +3,9 @@
 # the database container (so its own cache is empty; the Docker VM's page cache
 # is not dropped), then tools/lab/protocol.py: 1 cold and 10 warm timing runs,
 # then one profiling run.
-#   Postgres: queries/sql/q*.sql
-#   Mongo:    queries/mongo/m*.js, replayed from what each prints with LAB_SPEC=1
-#   Neo4j:    queries/cypher/c*.cypher
+#   Postgres: queries/postgres/q*.sql
+#   Mongo:    queries/mongo/q*.js, replayed from what each prints with LAB_SPEC=1
+#   Neo4j:    queries/neo4j/q*.cypher
 # Output in logs/protocol/<store>/. Usage: scripts/run-protocol.sh [postgres] [mongo] [neo4j]
 set -euo pipefail
 restart() {
@@ -37,15 +37,15 @@ mkdir -p logs/protocol/mongo
 } > logs/protocol/environment.txt
 for store in "${stores[@]}"; do
   case $store in
-    postgres) for f in queries/sql/q*.sql; do restart postgres; proto postgres "$f"; done ;;
-    mongo)    for f in queries/mongo/m*.js; do mongo_spec "$f" "logs/protocol/mongo/$(basename "$f").spec"; done
-              for f in queries/mongo/m*.js; do restart mongo; proto mongo "$f"; done
-              # m6 writes and reverts 22 times: its operations, recomputed from the data, must not change
-              mongo_spec queries/mongo/m6_rename_party.js logs/protocol/mongo/m6_after.spec
-              cmp -s logs/protocol/mongo/m6_rename_party.js.spec logs/protocol/mongo/m6_after.spec \
-                && echo "m6: parties and artworks back in their starting state" \
-                || { echo "m6: state changed by the runs" >&2; exit 1; } ;;
-    neo4j)    for f in queries/cypher/c*.cypher; do restart neo4j; proto neo4j "$f"; done ;;
+    postgres) for f in queries/postgres/q*.sql; do restart postgres; proto postgres "$f"; done ;;
+    mongo)    for f in queries/mongo/q*.js; do mongo_spec "$f" "logs/protocol/mongo/$(basename "$f").spec"; done
+              for f in queries/mongo/q*.js; do restart mongo; proto mongo "$f"; done
+              # q6_rename_party.js writes and reverts 22 times: its operations, recomputed from the data, must not change
+              mongo_spec queries/mongo/q6_rename_party.js logs/protocol/mongo/q6_after.spec
+              cmp -s logs/protocol/mongo/q6_rename_party.js.spec logs/protocol/mongo/q6_after.spec \
+                && echo "q6 (mongo): parties and artworks back in their starting state" \
+                || { echo "q6 (mongo): state changed by the runs" >&2; exit 1; } ;;
+    neo4j)    for f in queries/neo4j/q*.cypher; do restart neo4j; proto neo4j "$f"; done ;;
     *) echo "unknown store: $store" >&2; exit 2 ;;
   esac
 done

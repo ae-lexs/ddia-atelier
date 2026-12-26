@@ -1,4 +1,4 @@
-"""Write INGEST.md from the loaded core.* tables and the ingest's counters."""
+"""Write reports/INGEST-met.md from the loaded core.* tables and the ingest's counters."""
 
 TABLES = ["source", "artwork", "constituent", "constituent_source_id", "artwork_constituent", "place", "artwork_place",
           "party", "artwork_acquisition", "term", "artwork_term", "provenance_event"]
@@ -102,7 +102,7 @@ def write(conn, out_path, st, credit_unparsed, unmatched_segments, times):
     w("## 4. Constituent identity check")
     w("")
     w("The CSV's `Constituent ID` against the artist names it appears with, in rows with one artist "
-      "(multi-artist rows join their IDs with no delimiter; see `docs/findings/constituent-id-spike.md`).")
+      "(multi-artist rows join their IDs with no delimiter; see `docs/findings/met-constituent-id-spike.md`).")
     w("")
     n_ids = one("SELECT count(DISTINCT constituent_id) FROM raw.met_objects WHERE constituent_id <> '' AND artist_display_name NOT LIKE '%|%'")
     multi = q("SELECT constituent_id, count(DISTINCT btrim(artist_display_name))::int n, "

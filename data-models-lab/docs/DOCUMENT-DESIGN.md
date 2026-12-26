@@ -166,15 +166,15 @@ Protocol (the same for all three stores): restart the database container, then 1
 
 ## 6. Revisions
 
-An audit of the built collections against this document found 14 differences (`docs/findings/document-design-vs-implementation.md`). The corrections above fix the claims in this document. These are the decisions on what remains:
+An audit of the built collections against this document found 14 differences (`docs/findings/mongo-design-vs-implementation.md`). The corrections above fix the claims in this document. These are the decisions on what remains:
 
 - **Dangling references** (`terms[].key`, `places[].keys`): kept. They make the absence of foreign keys in the document model visible. A key is just a string, and nothing checks that its target exists.
 - **Classification stored twice** (`classification[]` and as terms entries): kept for v1, and noted as accidental redundancy. It's a copy with no reader that needs it, so it's write amplification bought for nothing.
 - **Missing values stored as null, not omitted:** kept, so that every document has the same shape and query predicates are the same as in SQL. Omitting the fields would save bytes and turn `$exists` into the test. That's a real document-model choice, and this design takes the uniform side on purpose.
 - **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
-- **No m5:** added. `m5_provenance.js` returns nothing for the Met, matching Q5.
+- **No m5:** added. `q5_provenance.js` returns nothing for the Met, matching Q5.
 - **Both merge directions are timed.** m6 (b′) keeps the smaller party's key, rewriting the 2,210 artworks that cite the larger one, and is reverted by hand; and m3b is timed end to end, its client work included, beside its round trips alone.
-- **Provenance is undesigned in the document model.** The diagram has no provenance; `provenance` in `m5_provenance.js` is a placeholder array for phase 2, absent from every document, as `OWNED_BY` is in the graph (`GRAPH-DESIGN.md` §6). Only the relational model designs it (`provenance_event`).
+- **Provenance is undesigned in the document model.** The diagram has no provenance; `provenance` in `q5_provenance.js` is a placeholder array for phase 2, absent from every document, as `OWNED_BY` is in the graph (`GRAPH-DESIGN.md` §6). Only the relational model designs it (`provenance_event`).
 
 **Superseded: single-run numbers (session 3, `queries/RESULTS-mongo.md`).** Before the graph phase, §5 reported one warm run per query. They are kept here and replaced above by the shared protocol:
 

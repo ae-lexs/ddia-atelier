@@ -1,9 +1,9 @@
-"""Ingest: raw.met_objects -> core.* (the Met only), then write INGEST.md.
+"""Ingest: raw.met_objects -> core.* (the Met only), then write reports/INGEST-met.md.
 
 Rerunnable: core is emptied and reloaded (only Met data exists in core so far).
 Every value is trimmed first, then an empty value becomes NULL (decision D).
 Rows or elements the schema cannot take are skipped and counted, never
-repaired. All rule numbers (#1..#14) refer to INGEST.md "Profile vs schema".
+repaired. All rule numbers (#1..#14) refer to reports/INGEST-met.md "Profile vs schema".
 
 IDs are deterministic (uuid5 of each entity's identity key), so a rerun over
 the same raw table produces the same rows.
@@ -19,10 +19,10 @@ import uuid
 
 import psycopg
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools" / "lab"))
-import load_raw  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import met_to_raw  # noqa: E402
 
-OUT = pathlib.Path("INGEST.md")
+OUT = pathlib.Path("reports/INGEST-met.md")
 PARSER = "v0-regex"
 NS = uuid.UUID("6f1c2a1e-6d0b-4d55-9a57-6d6f64656c73")
 YEAR = re.compile(r"^(-?\d{4})")
@@ -311,7 +311,7 @@ def main():
     with psycopg.connect() as conn:
         if not conn.execute("SELECT to_regclass('raw.met_objects')").fetchone()[0]:
             print("raw.met_objects missing: loading it first")
-            load_raw.load()
+            met_to_raw.load()
         others = conn.execute("SELECT count(*) FROM core.artwork WHERE source_id <> 'met'").fetchone()[0]
         if others:
             sys.exit("core holds non-Met artworks: the truncate-and-reload below would remove them")
@@ -350,12 +350,11 @@ def main():
     t_load = time.monotonic()
 
     with psycopg.connect() as conn:
-        import report
-        report.write(conn, OUT, st, credit_unparsed, unmatched_segments,
+        import ingest_report
+        ingest_report.write(conn, OUT, st, credit_unparsed, unmatched_segments,
                      {"read_transform_s": t_read - t0, "load_s": t_load - t_read, "total_s": t_load - t0})
     print(f"ingest done in {t_load - t0:.1f} s; wrote {OUT}")
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     main()

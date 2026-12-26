@@ -1,5 +1,5 @@
 // =====================================================================
-// C6. One fact changed (graph version of q6_rename_party.sql and m6_rename_party.js).
+// C6. One fact changed (graph version of q6_rename_party.sql and q6_rename_party.js).
 //   Every change is reverted.
 //   (a) Attribute change: rename "Mrs. H. O. Havemeyer" to
 //       "Louisine Waldron Havemeyer": one node.

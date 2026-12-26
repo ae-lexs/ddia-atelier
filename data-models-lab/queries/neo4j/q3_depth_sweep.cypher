@@ -1,7 +1,7 @@
 // =====================================================================
 // C3 depth sweep. New works reached at k = 1, 2, 3 hops from the anchor,
-//   through the same edges as c3_two_hops.cypher. Companion:
-//   queries/sql/q3_depth_sweep.sql. k = 1 and k = 2 must equal 2,689 and
+//   through the same edges as q3_two_hops.cypher. Companion:
+//   queries/postgres/q3_depth_sweep.sql. k = 1 and k = 2 must equal 2,689 and
 //   18,739; k = 3 must equal the SQL.
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
 //

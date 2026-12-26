@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Q6c. The rename of q6 (a), with the JSONB read model kept in step
---   (the absorption test's write side; compare m6_rename_party.js (a))
+--   (the absorption test's write side; compare q6_rename_party.js (a))
 -- Definition: rename "Mrs. H. O. Havemeyer" to "Louisine Waldron Havemeyer"
 --   in core.party AND in every copy of the name in core.artwork_doc, in one
 --   transaction. The copies are found through the GIN index on

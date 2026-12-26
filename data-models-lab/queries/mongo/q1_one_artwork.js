@@ -1,20 +1,17 @@
 // =====================================================================
-// M5. The chain of owners of one artwork (provenance)
-//     (mongo version of q5_provenance.sql)
-// PHASE 2: the Met has no provenance field and core.provenance_event is
-// empty, so the projection has no `provenance` array: this reports 0 Met
-// works with provenance today. In phase 2, switch the anchor to a
-// Chicago work.
+// M1. Everything about one artwork (mongo version of q1_one_artwork.sql)
+// Definition: the anchor as one document: its own fields plus embedded
+//   constituents (with role), terms, acquisition parties, and places (paths).
 // Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)
 //
-// PREDICTIONS (fill in BEFORE running, for phase 2)
-//   stages:                                 ?
-//   chain length for a typical painting:    ?
-//   % of owners resolved to a party:        ?
+// PREDICTIONS (fill in BEFORE running)
+//   documents examined:                   ?
+//   time (ms):                            ?
+//   hardest part to write:                ?
 //
 // RESULT
-//   Met (today):
-//   Chicago (phase 2):
+//   documents / keys examined:
+//   execution time (cold / warm):
 //   what surprised me:
 // =====================================================================
 // --- timing harness (not counted as query code) ---------------------
@@ -37,7 +34,7 @@ function stats(ex) {
   if (Array.isArray(ex.stages)) for (const s of ex.stages) if (s.executionTimeMillisEstimate != null) ms = Math.max(ms ?? 0, num(s.executionTimeMillisEstimate));
   return { executionTimeMillis: ms, totalDocsExamined: docs, totalKeysExamined: keys };
 }
-// One line per measurement, parsed into DOCUMENTS.md.
+// One line per measurement, parsed into reports/PROJECTION-mongo.md.
 function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
@@ -55,22 +52,11 @@ const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { rel
 
 for (const run of PASSES) {
   // --- query ---
-  // M5a. Provenance chain of the anchor, in order
-  const anchorFilter = { "source.id": "met", "source.object_id": "45434" };
-  const m5a = [{ $match: anchorFilter }, { $unwind: "$provenance" },
-               { $replaceRoot: { newRoot: "$provenance" } }, { $sort: { seq: 1 } }];
-  // M5b. How much provenance exists at all, per source?
-  const m5b = [{ $group: { _id: "$source.id",
-                           works_with_provenance: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ["$provenance", []] } }, 0] }, 1, 0] } } } },
-               { $sort: { _id: 1 } }];
+  const filter = { "source.id": "met", "source.object_id": "45434" };
+  const ex = db.artworks.find(filter).limit(1).explain("executionStats");
+  const [doc, ms] = timed(() => db.artworks.findOne(filter));
   // --- end query ---
-  const exA = db.artworks.explain("executionStats").aggregate(m5a);
-  const [chain, msA] = timed(() => db.artworks.aggregate(m5a).toArray());
-  report("m5a provenance chain of the anchor", run, exA, msA, { rows: chain.length });
-  const exB = db.artworks.explain("executionStats").aggregate(m5b);
-  const [perSource, msB] = timed(() => db.artworks.aggregate(m5b).toArray());
-  report("m5b works with provenance per source", run, exB, msB,
-         perSource.map(r => ({ source_id: r._id, works_with_provenance: r.works_with_provenance })));
-  if (SPEC) { spec("m5a provenance chain of the anchor", [op("artworks", "aggregate", [m5a])]);
-              spec("m5b works with provenance per source", [op("artworks", "aggregate", [m5b])]); quit(0); }
+  report("m1 one document", run, ex, ms, { found: doc ? 1 : 0, bson_bytes: doc ? bsonsize(doc) : 0 });
+  if (run === "cold") printjson(doc);   // the document, once
+  if (SPEC) { spec("m1 one document", [op("artworks", "find_one", [filter])]); quit(0); }
 }

@@ -7,10 +7,10 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query mongo-load mongo-query neo4j-load cypher-query results-all doc-load
+.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile migrate ingest ingest-met-raw ingest-met spike-met project project-mongo project-neo4j project-artwork_doc results-all lock
 
 help: ## List the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
 
 .env:
 	cp .env.example .env
@@ -32,32 +32,29 @@ ps: ## Show the services and their health
 psql: ## Open psql in the Postgres container
 	$(DB_EXEC) postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-query: ## Run a SQL file as-is with psql in the Postgres container, stopping at the first error: make query FILE=queries/sql/q1_one_artwork.sql
-	@if [ -z "$(FILE)" ]; then echo "make query: FILE is not set. Usage: make query FILE=queries/sql/<name>.sql" >&2; exit 2; fi
+query: ## Run one query file in its store, chosen by extension (.sql psql, .js mongosh, .cypher cypher-shell): make query FILE=queries/postgres/q1_one_artwork.sql
+	@if [ -z "$(FILE)" ]; then echo "make query: FILE is not set. Usage: make query FILE=queries/<store>/<name>.<sql|js|cypher>" >&2; exit 2; fi
 	@if [ ! -f "$(FILE)" ]; then echo "make query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
-	$(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
+	@case "$(FILE)" in \
+	  *.sql)    $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)" ;; \
+	  *.js)     $(COMPOSE) cp "$(FILE)" mongo:/tmp/query.js && \
+	            $(DB_EXEC) -T mongo sh -c 'mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin museum --file /tmp/query.js' ;; \
+	  *.cypher) $(COMPOSE) cp "$(FILE)" neo4j:/tmp/query.cypher >/dev/null && \
+	            $(DB_EXEC) -T neo4j sh -c 'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}" --format verbose --fail-fast -f /tmp/query.cypher' ;; \
+	  *)        echo "make query: $(FILE) is not .sql, .js or .cypher" >&2; exit 2 ;; \
+	esac
 
-doc-load: .env ## Rebuild core.artwork_doc, the JSONB read model (migration 005), from core.*, and check it against Mongo; output in logs/doc-load.log
-	@set -o pipefail; $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < postgres/derived/artwork_doc.sql | tee logs/doc-load.log
-	$(TOOLS) python -I tools/lab/check_artwork_doc.py
+project: project-mongo project-neo4j project-artwork_doc ## Rebuild every projection of core.*: MongoDB, Neo4j, core.artwork_doc
 
-mongo-load: .env ## Rebuild the MongoDB collections (artworks, constituents, parties) from core.* and index them
-	$(TOOLS) python -I ingest/core_to_mongo.py
+project-artwork_doc: .env ## Rebuild core.artwork_doc, the JSONB read model (migration 005), from core.*, and check it against Mongo; output in logs/project-artwork_doc.log
+	@set -o pipefail; mkdir -p logs; $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < projection/core_to_artwork_doc.sql | tee logs/project-artwork_doc.log
+	$(TOOLS) python -I projection/check_artwork_doc.py
 
-mongo-query: ## Run a mongosh script with --file in the MongoDB container: make mongo-query FILE=queries/mongo/m1_one_artwork.js
-	@if [ -z "$(FILE)" ]; then echo "make mongo-query: FILE is not set. Usage: make mongo-query FILE=queries/mongo/<name>.js" >&2; exit 2; fi
-	@if [ ! -f "$(FILE)" ]; then echo "make mongo-query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
-	@$(COMPOSE) cp "$(FILE)" mongo:/tmp/query.js
-	$(DB_EXEC) -T mongo sh -c 'mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin museum --file /tmp/query.js'
+project-mongo: .env ## Rebuild the MongoDB collections (artworks, constituents, parties) from core.* and index them
+	$(TOOLS) python -I projection/core_to_mongo.py
 
-neo4j-load: .env ## Rebuild the Neo4j database from core.* (CSV export, neo4j-admin import, constraints, indexes, count check)
-	@set -o pipefail; scripts/neo4j-load.sh
-
-cypher-query: ## Run a Cypher file with cypher-shell in the Neo4j container: make cypher-query FILE=queries/cypher/c1_one_artwork.cypher
-	@if [ -z "$(FILE)" ]; then echo "make cypher-query: FILE is not set. Usage: make cypher-query FILE=queries/cypher/<name>.cypher" >&2; exit 2; fi
-	@if [ ! -f "$(FILE)" ]; then echo "make cypher-query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
-	@$(COMPOSE) cp "$(FILE)" neo4j:/tmp/query.cypher >/dev/null
-	$(DB_EXEC) -T neo4j sh -c 'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}" --format verbose --fail-fast -f /tmp/query.cypher'
+project-neo4j: .env ## Rebuild the Neo4j database from core.* (CSV export, neo4j-admin import, constraints, indexes, count check)
+	@set -o pipefail; projection/core_to_neo4j.sh
 
 results-all: .env ## The one protocol: every query file in all three stores, 1 cold + 10 warm runs (logs/protocol/), then queries/RESULTS-all.md
 	scripts/run-protocol.sh
@@ -70,22 +67,24 @@ cypher-shell: ## Open cypher-shell in the Neo4j container
 	$(DB_EXEC) neo4j sh -c 'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}"'
 
 fetch-data: .env ## Download MetObjects.csv and the Chicago dump into data/raw/ (FORCE=1 to download again)
-	$(TOOLS) python -I tools/lab/fetch.py
+	$(TOOLS) python -I ingest/fetch.py
 
-load-raw: .env ## Load MetObjects.csv into raw.met_objects (all text) and check the row count
-	$(TOOLS) python -I tools/lab/load_raw.py
-
-profile: .env ## Profile the raw files and write PROFILE.md
-	$(TOOLS) python -I tools/lab/profile.py
+profile: .env ## Profile the raw files and write reports/PROFILE.md
+	$(TOOLS) python -I ingest/profile.py
 
 migrate: .env ## Apply postgres/migrations/*.sql in order, each once (recorded in public.schema_migrations)
 	$(TOOLS) python -I tools/lab/migrate.py
 
-ingest: .env ## Load raw.met_objects into core.* and write INGEST.md (loads the raw table first if it is missing)
+ingest: ingest-met ## Load every source into core.* (today: the Met)
+
+ingest-met-raw: .env ## Land MetObjects.csv in raw.met_objects (all text) and check the row count
+	$(TOOLS) python -I ingest/met_to_raw.py
+
+ingest-met: .env ## Load raw.met_objects into core.* and write reports/INGEST-met.md (lands the raw table first if it is missing)
 	$(TOOLS) python -I ingest/met_to_core.py
 
-spike: .env ## Re-run the constituent ID spike (cached API answers; fetches only failed ones)
-	$(TOOLS) python -I tools/lab/spike_constituents.py
+spike-met: .env ## Re-run the Met constituent ID spike (cached API answers; fetches only failed ones)
+	$(TOOLS) python -I tools/lab/met_constituent_id_spike.py
 
 lock: ## Re-resolve tools/uv.lock after editing tools/pyproject.toml
 	docker run --rm -v "$(CURDIR)/tools:/w" -w /w python:3.15.3-slim-trixie \

@@ -1,8 +1,8 @@
 """One query file, one store: 11 timing runs, then one profiling run.
 
-    python -I tools/lab/protocol.py postgres queries/sql/q1_one_artwork.sql
-    python -I tools/lab/protocol.py mongo    queries/mongo/m1_one_artwork.js
-    python -I tools/lab/protocol.py neo4j    queries/cypher/c1_one_artwork.cypher
+    python -I tools/lab/protocol.py postgres queries/postgres/q1_one_artwork.sql
+    python -I tools/lab/protocol.py mongo    queries/mongo/q1_one_artwork.js
+    python -I tools/lab/protocol.py neo4j    queries/neo4j/q1_one_artwork.cypher
 
 scripts/run-protocol.sh restarts the database container before each file, so
 run 1 is cold. Writes logs/protocol/<store>/<file>.json: for every unit (a SQL
@@ -127,7 +127,7 @@ def examined(ex):
 
 
 def m3b_end_to_end(db, ops):
-    """m3b as the application runs it, mirroring (b) in m3_two_hops.js: find the
+    """m3b as the application runs it, mirroring (b) in q3_two_hops.js: find the
     anchor, derive its edges, find the works sharing them, derive theirs, find again."""
     anchor_q, edge_proj = ops[0]["args"]
 

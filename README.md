@@ -23,6 +23,7 @@ Each project folder is self-contained, with its own README and Makefile, and run
 
 ## Changelog
 
+- **2026-12-25**: `data-models-lab` adopts one naming scheme (ingest / projection / queries by store).
 - **2026-12-25**: `data-models-lab` ADR-001 final: Neo4j made conditional.
 - **2026-12-25**: `data-models-lab` ADR-001 accepted after the absorption test: Postgres (with a JSONB read model) and Neo4j; MongoDB dropped.
 - **2026-12-25**: `data-models-lab` ADR-001 (data model selection).

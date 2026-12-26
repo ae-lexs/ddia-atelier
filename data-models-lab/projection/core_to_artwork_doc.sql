@@ -1,8 +1,8 @@
 -- =====================================================================
 -- Build core.artwork_doc from core.*: one jsonb document per artwork, the
--- shape of the Mongo `artworks` document (ingest/core_to_mongo.py), from Q1b's
--- assembly (queries/sql/q1_one_artwork.sql). Truncate and rebuild, one
--- transaction. Run with `make doc-load`.
+-- shape of the Mongo `artworks` document (projection/core_to_mongo.py), from Q1b's
+-- assembly (queries/postgres/q1_one_artwork.sql). Truncate and rebuild, one
+-- transaction. Run with `make project-artwork_doc`.
 -- =====================================================================
 \timing on
 SET search_path = core;

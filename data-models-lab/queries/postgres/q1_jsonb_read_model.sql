@@ -1,8 +1,8 @@
 -- =====================================================================
 -- Q1c. Everything about one artwork, from the JSONB read model
---   (the absorption test: m1_one_artwork.js's document, inside Postgres)
+--   (the absorption test: q1_one_artwork.js's document, inside Postgres)
 -- Definition: the anchor's row in core.artwork_doc (migration 005, built by
---   `make doc-load`), the same document as Mongo's `artworks`. The anchor is
+--   `make project-artwork_doc`), the same document as Mongo's `artworks`. The anchor is
 --   found by its source id (unique index on core.artwork), then read by
 --   primary key: two index lookups, against Mongo's one.
 -- Anchor: Great Wave, Havemeyer impression (object 45434, JP1847)

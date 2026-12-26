@@ -1,7 +1,7 @@
 """Check that core.artwork_doc holds the same documents as Mongo's `artworks`.
 
 Compares a 1 % block sample plus the anchor (45434) and the largest document
-(385517), field by field. Run after `make doc-load` and `make mongo-load`.
+(385517), field by field. Run after `make project-artwork_doc` and `make project-mongo`.
 """
 
 import os, psycopg

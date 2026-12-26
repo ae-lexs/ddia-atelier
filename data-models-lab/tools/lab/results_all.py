@@ -74,29 +74,29 @@ def f1(x):
 
 # question -> per store: (file, unit refs[, JS block]) or None
 QUESTIONS = [
-    ("Q1 one artwork", ("q1_one_artwork.sql", [3]), ("m1_one_artwork.js", ["m1 one document"]), ("c1_one_artwork.cypher", [2])),
-    ("Q1 from the JSONB read model (absorption)", ("q1c_jsonb_read_model.sql", [1]), None, None),
-    ("Q2 same donor", ("q2_same_donor.sql", [2]), ("m2_same_donor.js", ["m2 works per shared party"]), ("c2_same_donor.cypher", [0])),
-    ("Q3 declarative", ("q3_two_hops.sql", [2]), ("m3_two_hops.js", ["m3a one pipeline ($lookup)"], "(a)"),
-     ("c3_two_hops.cypher", [0])),
-    ("Q3 hand-planned", ("q3_two_hops_local.sql", [1]), ("m3_two_hops.js", ["m3b end to end (3 queries + client work)"], "(b)"), None),
-    ("Q3 hand-planned, Mongo round trips only", None, ("m3_two_hops.js", ["m3b round trips only (3 queries, keys precomputed)"], "(b)"), None),
-    ("Q3 depth k = 1..3", ("q3_depth_sweep.sql", [1]), None, ("c3_depth_sweep.cypher", [0])),
+    ("Q1 one artwork", ("q1_one_artwork.sql", [3]), ("q1_one_artwork.js", ["m1 one document"]), ("q1_one_artwork.cypher", [2])),
+    ("Q1 from the JSONB read model (absorption)", ("q1_jsonb_read_model.sql", [1]), None, None),
+    ("Q2 same donor", ("q2_same_donor.sql", [2]), ("q2_same_donor.js", ["m2 works per shared party"]), ("q2_same_donor.cypher", [0])),
+    ("Q3 declarative", ("q3_two_hops.sql", [2]), ("q3_two_hops.js", ["m3a one pipeline ($lookup)"], "(a)"),
+     ("q3_two_hops.cypher", [0])),
+    ("Q3 hand-planned", ("q3_two_hops_local.sql", [1]), ("q3_two_hops.js", ["m3b end to end (3 queries + client work)"], "(b)"), None),
+    ("Q3 hand-planned, Mongo round trips only", None, ("q3_two_hops.js", ["m3b round trips only (3 queries, keys precomputed)"], "(b)"), None),
+    ("Q3 depth k = 1..3", ("q3_depth_sweep.sql", [1]), None, ("q3_depth_sweep.cypher", [0])),
     ("Q4 per period (a-d)", ("q4_per_period.sql", [1, 2, 3, 4]),
-     ("m4_per_period.js", ["m4a coverage", "m4b top 30 periods", "m4c Edo spellings", "m4d works per century"]),
-     ("c4_per_period.cypher", [0, 1, 2, 3])),
+     ("q4_per_period.js", ["m4a coverage", "m4b top 30 periods", "m4c Edo spellings", "m4d works per century"]),
+     ("q4_per_period.cypher", [0, 1, 2, 3])),
     ("Q5 provenance (a-b)", ("q5_provenance.sql", [1, 2]),
-     ("m5_provenance.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"]),
-     ("c5_provenance.cypher", [0, 1])),
-    ("Rename a party", ("q6_rename_party.sql", [1]), ("m6_rename_party.js", ["m6a rename"], "(a)"), ("c6_rename_party.cypher", [0])),
-    ("Rename, with every JSONB copy, one transaction (absorption)", ("q6c_rename_with_doc.sql", [1, 2, 3, 4]), None, None),
-    ("Merge, keeping the larger party", ("q6_rename_party.sql", [6, 7, 8, 9, 10]), ("m6_rename_party.js", ["m6b merge"], "(b)"),
-     ("c6_rename_party.cypher", [2])),
+     ("q5_provenance.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"]),
+     ("q5_provenance.cypher", [0, 1])),
+    ("Rename a party", ("q6_rename_party.sql", [1]), ("q6_rename_party.js", ["m6a rename"], "(a)"), ("q6_rename_party.cypher", [0])),
+    ("Rename, with every JSONB copy, one transaction (absorption)", ("q6_rename_with_doc.sql", [1, 2, 3, 4]), None, None),
+    ("Merge, keeping the larger party", ("q6_rename_party.sql", [6, 7, 8, 9, 10]), ("q6_rename_party.js", ["m6b merge"], "(b)"),
+     ("q6_rename_party.cypher", [2])),
     ("Merge, keeping the smaller party (Postgres rolled back, Mongo reverted)", ("q6_rename_party.sql", [16, 17, 18, 19]),
-     ("m6_rename_party.js", ["m6b' merge, keeping the smaller"], "(b')"), None),
+     ("q6_rename_party.js", ["m6b' merge, keeping the smaller"], "(b')"), None),
 ]
 STORES = ("postgres", "mongo", "neo4j")
-DIRS = {"postgres": "sql/", "mongo": "mongo/", "neo4j": "cypher/"}
+DIRS = {"postgres": "postgres/", "mongo": "mongo/", "neo4j": "neo4j/"}
 WORK = {"postgres": "rows", "mongo": "docs / keys", "neo4j": "db hits"}
 
 
@@ -173,45 +173,45 @@ def main():
     nrows = lambda store, name, ref: res(store, name, ref)["rows"]
     by = lambda rows, k, v: {r[k]: r[v] for r in rows}
     checks = [("Q1 naive rows (Postgres)", 6, first("postgres", "q1_one_artwork.sql", 1)["naive_rows"]),
-              ("Q1 naive rows (Neo4j, one OPTIONAL MATCH per type)", 6, first("neo4j", "c1_one_artwork.cypher", 1)["naive_rows"]),
-              ("Q1 the document (Mongo)", 1, nrows("mongo", "m1_one_artwork.js", "m1 one document"))]
+              ("Q1 naive rows (Neo4j, one OPTIONAL MATCH per type)", 6, first("neo4j", "q1_one_artwork.cypher", 1)["naive_rows"]),
+              ("Q1 the document (Mongo)", 1, nrows("mongo", "q1_one_artwork.js", "m1 one document"))]
     q2 = {"Postgres": by(res("postgres", "q2_same_donor.sql", 2)["result"], "name", "works"),
-          "Mongo": {r["_id"]["party"]: r["works"] for r in res("mongo", "m2_same_donor.js", "m2 works per shared party")["result"]},
-          "Neo4j": by(res("neo4j", "c2_same_donor.cypher", 0)["result"], "name", "works")}
+          "Mongo": {r["_id"]["party"]: r["works"] for r in res("mongo", "q2_same_donor.js", "m2 works per shared party")["result"]},
+          "Neo4j": by(res("neo4j", "q2_same_donor.cypher", 0)["result"], "name", "works")}
     for s, d in q2.items():
         checks += [(f"Q2 H. O. Havemeyer Collection ({s})", 2285, d.get("H. O. Havemeyer Collection")),
                    (f"Q2 Mrs. H. O. Havemeyer ({s})", 2209, d.get("Mrs. H. O. Havemeyer"))]
     for label, r in (("Postgres global", first("postgres", "q3_two_hops.sql", 2)),
                      ("Postgres local", first("postgres", "q3_two_hops_local.sql", 1)),
-                     ("Mongo pipeline", first("mongo", "m3_two_hops.js", "m3a one pipeline ($lookup)")),
-                     ("Mongo app-side, round trips", first("mongo", "m3_two_hops.js", "m3b round trips only (3 queries, keys precomputed)")),
-                     ("Mongo app-side, end to end", first("mongo", "m3_two_hops.js", "m3b end to end (3 queries + client work)")),
-                     ("Neo4j", first("neo4j", "c3_two_hops.cypher", 0))):
+                     ("Mongo pipeline", first("mongo", "q3_two_hops.js", "m3a one pipeline ($lookup)")),
+                     ("Mongo app-side, round trips", first("mongo", "q3_two_hops.js", "m3b round trips only (3 queries, keys precomputed)")),
+                     ("Mongo app-side, end to end", first("mongo", "q3_two_hops.js", "m3b end to end (3 queries + client work)")),
+                     ("Neo4j", first("neo4j", "q3_two_hops.cypher", 0))):
         checks += [(f"Q3 hop 1 ({label})", 2689, r["hop1_works"]), (f"Q3 hop 2 ({label})", 18739, r["hop2_new_works"])]
-    sq, cy = first("postgres", "q3_depth_sweep.sql", 1), first("neo4j", "c3_depth_sweep.cypher", 0)
+    sq, cy = first("postgres", "q3_depth_sweep.sql", 1), first("neo4j", "q3_depth_sweep.cypher", 0)
     checks += [("Q3 k = 1 (Postgres)", 2689, sq["k1_new_works"]), ("Q3 k = 1 (Neo4j)", 2689, cy["k1_new_works"]),
                ("Q3 k = 2 (Postgres)", 18739, sq["k2_new_works"]), ("Q3 k = 2 (Neo4j)", 18739, cy["k2_new_works"]),
                ("Q3 k = 3 new works (Neo4j equals Postgres)", sq["k3_new_works"], cy["k3_new_works"])]
-    m = "m4_per_period.js"
+    m = "q4_per_period.js"
     for s, a, c, d in (("Postgres", first("postgres", "q4_per_period.sql", 1), nrows("postgres", "q4_per_period.sql", 3),
                         nrows("postgres", "q4_per_period.sql", 4)),
                        ("Mongo", first("mongo", m, "m4a coverage"), nrows("mongo", m, "m4c Edo spellings"),
                         nrows("mongo", m, "m4d works per century")),
-                       ("Neo4j", first("neo4j", "c4_per_period.cypher", 0), nrows("neo4j", "c4_per_period.cypher", 2),
-                        nrows("neo4j", "c4_per_period.cypher", 3))):
+                       ("Neo4j", first("neo4j", "q4_per_period.cypher", 0), nrows("neo4j", "q4_per_period.cypher", 2),
+                        nrows("neo4j", "q4_per_period.cypher", 3))):
         checks += [(f"Q4 works with a period ({s})", 91589, a["with_period"]), (f"Q4 distinct periods ({s})", 1933, a["distinct_periods"]),
                    (f"Q4 Edo spellings ({s})", 71, c), (f"Q4 centuries ({s})", 96, d)]
     checks += [
         ("Q5 Met works with provenance (Postgres)", 0, by(res("postgres", "q5_provenance.sql", 2)["result"], "source_id", "works_with_provenance")["met"]),
-        ("Q5 Met works with provenance (Mongo)", 0, by(res("mongo", "m5_provenance.js", "m5b works with provenance per source")["result"], "_id", "works_with_provenance")["met"]),
-        ("Q5 Met works with provenance (Neo4j)", 0, by(res("neo4j", "c5_provenance.cypher", 1)["result"], "source_id", "works_with_provenance")["met"])]
-    q6c = first("postgres", "q6c_rename_with_doc.sql", 9)
-    checks += [("Q1 from the JSONB read model: one document (Postgres)", 1, nrows("postgres", "q1c_jsonb_read_model.sql", 1)),
-               ("Q6c reverted: documents with the old name (Postgres)", 2210, q6c["docs_with_old_name"]),
-               ("Q6c reverted: documents with the new name (Postgres)", 0, q6c["docs_with_new_name"])]
+        ("Q5 Met works with provenance (Mongo)", 0, by(res("mongo", "q5_provenance.js", "m5b works with provenance per source")["result"], "_id", "works_with_provenance")["met"]),
+        ("Q5 Met works with provenance (Neo4j)", 0, by(res("neo4j", "q5_provenance.cypher", 1)["result"], "source_id", "works_with_provenance")["met"])]
+    q6doc = first("postgres", "q6_rename_with_doc.sql", 9)
+    checks += [("Q1 from the JSONB read model: one document (Postgres)", 1, nrows("postgres", "q1_jsonb_read_model.sql", 1)),
+               ("q6_rename_with_doc reverted: documents with the old name (Postgres)", 2210, q6doc["docs_with_old_name"]),
+               ("q6_rename_with_doc reverted: documents with the new name (Postgres)", 0, q6doc["docs_with_new_name"])]
     pend = by(res("postgres", "q6_rename_party.sql", 20)["result"], "name", "acquisition_rows")
-    nend = by(res("neo4j", "c6_rename_party.cypher", 4)["result"], "name", "acquisition_relationships")
-    same = (LOG / "mongo" / "m6_rename_party.js.spec").read_text() == (LOG / "mongo" / "m6_after.spec").read_text()
+    nend = by(res("neo4j", "q6_rename_party.cypher", 4)["result"], "name", "acquisition_relationships")
+    same = (LOG / "mongo" / "q6_rename_party.js.spec").read_text() == (LOG / "mongo" / "q6_after.spec").read_text()
     checks += [("Writes reverted: Mrs. H. O. Havemeyer rows (Postgres)", 2210, pend.get("Mrs. H. O. Havemeyer")),
                ("Writes reverted: Louisine W. Havemeyer rows (Postgres)", 1, pend.get("Louisine W. Havemeyer")),
                ("Writes reverted: Mrs. H. O. Havemeyer relationships (Neo4j)", 2210, nend.get("Mrs. H. O. Havemeyer")),

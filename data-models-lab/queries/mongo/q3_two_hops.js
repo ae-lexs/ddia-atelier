@@ -49,7 +49,7 @@ function stats(ex) {
   if (Array.isArray(ex.stages)) for (const s of ex.stages) if (s.executionTimeMillisEstimate != null) ms = Math.max(ms ?? 0, num(s.executionTimeMillisEstimate));
   return { executionTimeMillis: ms, totalDocsExamined: docs, totalKeysExamined: keys };
 }
-// One line per measurement, parsed into DOCUMENTS.md.
+// One line per measurement, parsed into reports/PROJECTION-mongo.md.
 function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }

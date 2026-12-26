@@ -1,6 +1,6 @@
 // =====================================================================
 // M6. Write amplification: one fact changed, every copy rewritten.
-//   Postgres side: queries/sql/q6_rename_party.sql. Both are reverted at the end.
+//   Postgres side: queries/postgres/q6_rename_party.sql. Both are reverted at the end.
 //
 //   (a) Attribute change: rename "Mrs. H. O. Havemeyer" to
 //       "Louisine Waldron Havemeyer" in `parties` and in every embedded
@@ -53,7 +53,7 @@ function stats(ex) {
   if (Array.isArray(ex.stages)) for (const s of ex.stages) if (s.executionTimeMillisEstimate != null) ms = Math.max(ms ?? 0, num(s.executionTimeMillisEstimate));
   return { executionTimeMillis: ms, totalDocsExamined: docs, totalKeysExamined: keys };
 }
-// One line per measurement, parsed into DOCUMENTS.md.
+// One line per measurement, parsed into reports/PROJECTION-mongo.md.
 function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }

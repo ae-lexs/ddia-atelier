@@ -1,9 +1,9 @@
 -- =====================================================================
 -- data-models-lab · Relational model v1, migration 002: profile corrections
 --
--- 001 is kept as written; this migration records what PROFILE.md and the
+-- 001 is kept as written; this migration records what reports/PROFILE.md and the
 -- step-3 check showed the data to be (decisions A–D, 2026-12-25).
--- Findings: docs/findings/constituent-id-spike.md, INGEST.md "Profile vs schema".
+-- Findings: docs/findings/met-constituent-id-spike.md, reports/INGEST-met.md "Profile vs schema".
 -- =====================================================================
 
 SET search_path = core;
@@ -29,7 +29,7 @@ CREATE INDEX ON constituent (wikidata_uri);
 ALTER TABLE artwork ADD COLUMN source_constituent_ids_raw text;
 COMMENT ON COLUMN artwork.source_constituent_ids_raw IS
     'The CSV Constituent ID exactly as written, for audit only. Not an identity: '
-    'multi-artist rows join the IDs with no delimiter. See docs/findings/constituent-id-spike.md.';
+    'multi-artist rows join the IDs with no delimiter. See docs/findings/met-constituent-id-spike.md.';
 
 -- ---------------------------------------------------------------------
 -- B. Places: top-level places have a NULL parent, and NULLs are distinct
