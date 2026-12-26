@@ -293,6 +293,30 @@ ADR-001 §3 said that, at the third hop, Postgres costs more per row than Neo4j 
 (272 rows)
 ```
 
+## Follow-up: the same sweep with `work_mem` 64 MB
+
+**The question:** does the spill explain the growth from two hops to three? This is a fairness check, since 4 MB is Postgres's default while Neo4j has a 1 GB heap.
+
+**How it was run:** `work_mem = 64MB` at session level only, set with `PGOPTIONS="-c work_mem=64MB"` on the harness's connections. Neither the server config nor the query file was changed; `pg_settings` still reports 4096 kB, source `default`, afterwards. Each run follows the uniform protocol (`tools/lab/protocol.py`: restart, 1 cold run, 10 warm runs). Against the same session, a control at the default 4 MB ran back to back, and two hops (`q3_two_hops_local.sql`) ran at both settings. Every run returned the same counts: 2,689 / 18,739 / 154,197.
+
+**EXPLAIN (ANALYZE, BUFFERS):** at 64 MB no temp blocks are written. The HashAggregate runs in 1 batch with 12,313 kB of memory, and the plan is otherwise identical node for node. Two hops write no temp blocks at either setting.
+
+| Run, same session | `work_mem` | Two hops, median / p95 (ms) | Three-hop sweep, median / p95 (ms) | Growth, two → three (medians) |
+|---|---|---|---|---|
+| Control | 4 MB | 24.9 / 37.2 | 268.0 / 545.5 | 10.8× |
+| No spill, run 1 | 64 MB | 22.3 / 30.6 | 202.7 / 323.2 | 9.1× |
+| No spill, run 2 | 64 MB | (as run 1) | 262.9 / 421.2 | 11.8× |
+| *For reference:* P4 | 4 MB | 22.8 / 28.1 | 250.2 / 364.3 | 11.0× |
+| *For reference:* clean-volume verification (commit ba4290a) | 4 MB | | 205.7 / 243.9 | |
+
+**What it shows:**
+- **The spill is not where the growth comes from.** With the spill removed, two to three hops still grows 9.1–11.8 times, against 10.8 times in the control and 11.0 in P4.
+- **Its effect on time is below this machine's noise.** The two 64 MB runs differ from each other by 60 ms at the median, more than either differs from the control. Medians at 4 MB range over 205.7–268.0 ms across runs.
+- **The likelier cost is the per-entity index probes.** The third hop is 5,477 probes and 428,640 buffer hits. That stays a hypothesis: no run isolates it.
+- **The p95 is the unstable number.** It ranges 243.9–545.5 ms at the default setting across the runs above, and the warm runs show isolated outliers (652 ms in the control).
+
+**Status:** resolved for the question asked. The spill explains none of the measurable growth.
+
 ## References
 
 - PostgreSQL 19 documentation, "Using EXPLAIN". <https://www.postgresql.org/docs/19/using-explain.html>
@@ -300,4 +324,5 @@ ADR-001 §3 said that, at the third hop, Postgres costs more per row than Neo4j 
 
 ## Changelog
 
+- **2026-12-25**: Follow-up appended: the sweep at `work_mem` 64 MB (no spill, growth unchanged).
 - **2026-12-25**: Created for ADR-001's precision pass.
