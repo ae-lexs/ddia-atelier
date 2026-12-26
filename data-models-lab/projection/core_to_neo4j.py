@@ -104,9 +104,6 @@ COUNTS = {
     "NEXT": ("MATCH ()-[r:NEXT]->() RETURN count(r)",
              "SELECT count(*) FROM core.provenance_event p JOIN core.provenance_event n ON n.artwork_id = p.artwork_id AND n.seq = p.seq + 1"),
 }
-# the brief's expected numbers (WITHIN: "places with a parent", taken from core.place)
-EXPECTED = {":Artwork": 504013, ":Constituent": 63076, ":Anonymous": 245, ":Party": 17932, ":Place": 7491,
-            ":Term": 1910, "MADE_BY": 479648, "ACQUIRED_FROM": 551308, "LOCATED": 98387, "TAGGED": 911962}
 
 
 def with_extra(conn, header, sql):
@@ -158,10 +155,12 @@ def finish(import_s):
     driver.close()
     with psycopg.connect() as conn:
         core = {k: conn.execute(q).fetchone()[0] for k, (_, q) in COUNTS.items()}
-    checks = {k: {"neo4j": got[k], "core": core[k], "expected": EXPECTED.get(k, core[k])} for k in COUNTS}
+    # Every count against core.*. The Met-only totals of brief 04 were hardcoded here until brief 05b:
+    # with two sources (and parser v1) they no longer hold, and core.* is what the graph must copy.
+    checks = {k: {"neo4j": got[k], "core": core[k]} for k in COUNTS}
     stats["counts"] = checks
     STATS.write_text(json.dumps(stats, indent=1) + "\n")
-    bad = {k: v for k, v in checks.items() if not (v["neo4j"] == v["core"] == v["expected"])}
+    bad = {k: v for k, v in checks.items() if v["neo4j"] != v["core"]}
     print(json.dumps({k: v["neo4j"] for k, v in checks.items()}))
     if bad:
         print(f"COUNT MISMATCH: {json.dumps(bad)}")

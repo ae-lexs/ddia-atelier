@@ -93,6 +93,21 @@ What v1 did, by source:
 
 **Checked:** the reparse equals a fresh ingest with v1. After `make ingest-met` and `make ingest-aic`, acquisitions (685,734), parties (26,828) and provenance owners (41,197) were byte-identical (md5 of the ordered rows).
 
+## Change 7 · Re-projection: `artwork_doc`, Mongo and Neo4j rebuilt from `core.*` with both sources
+
+Each projection was rebuilt the way it always is, with no new mechanism, under readers of the Met anchor's Q1 in that store. It carries changes 1–6: the title split, `extra`, `provenance[]` and `:OwnershipEvent`, Chicago's rows, and v1's parties.
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| Postgres core | Nothing: the source of every projection | — | — | `pg_core` during the `artwork_doc` rebuild: 1,071 reads, slowest 23.2 ms | — | — |
+| `artwork_doc` | Rebuilt: 644,393 documents (504,013 Met + 140,380 Chicago); the core-based check compared 6,837 with `core.*`, 0 differ | — | **96.6 s** INSERT in the rebuild's one transaction, + 1.8 s commit and 4.9 s ANALYZE (108.3 s wall) | **`pg_doc`: 1 read blocked 96,626 ms**, the whole rebuild: `TRUNCATE` takes an ACCESS EXCLUSIVE lock held to commit. 117 reads, 0 failed, 0 empty. **The page's read model is unavailable for the length of a rebuild**; `pg_core` was not affected | **Store:** the table's primary key and `jsonb` validity. **Code:** the shape, now with `provenance[]` and the extra fields; the check compares a sample with `core.*` | None |
+| Mongo | Rebuilt: 644,393 artworks, 77,427 constituents, 26,828 parties; Mongo matches `artwork_doc` (6,849 compared, 0 differ; count 644,393) | — | **96.5 s** load + 7.0 s indexes (105.8 s wall) | **`mongo`: 299 of 916 reads empty**, because the collections are dropped first and the anchor is absent until reloaded. The median read rose from 1.8 ms to 62.7 ms (the lookup runs unindexed until the indexes are rebuilt); slowest 1,031 ms; 0 failed | **Store:** the unique `(source.id, source.object_id)` index, only once rebuilt. **Code:** everything else; the projection refuses an extra field that clashes | None |
+| Neo4j | Rebuilt by offline import: 874,245 nodes, 3,570,878 relationships; every count equals `core.*`, including the new `:OwnershipEvent` (108,609), `OF` (108,609), `BY` (41,197) and `NEXT` (72,455) | projection +4/−5: the Met-only expected totals of brief 04, hardcoded in `core_to_neo4j.py`, removed. Every count is now checked against `core.*` | **19.6 s** import (nodes 10.6 s, relationships 5.1 s) + export 12.7 s (56.8 s wall, stop and start included) | **`neo4j`: offline.** The driver's built-in retry turned the outage into one read of **93,828 ms that ended in failure** (`BookmarkTimeout`: its bookmark named version 66 of the replaced database, which restarted at version 19), so it outlived the command by ≈37 s. No read landed in the 5 s after. A probe with a new driver read normally at once (median 7.5 ms after a 1.3 s first read). **A long-lived client across an offline import fails even after the database is back** | **Store:** the five uniqueness constraints plus `event_id`, created after import. **Code:** that `NEXT` follows `seq`, one `OF` per event, the property types (extras all strings) | Expected totals: the hardcoded brief-04 numbers would have failed the check (two sources, and v1 changed one Met acquisition count). Fix above |
+
+The Chicago anchor's chain, as each store holds it (aic 111442, *The Child's Bath*, Mary Cassatt):
+- **The chain:** 9 events. `artwork_doc` and Mongo hold `provenance[]` of length 9; Neo4j has `NEXT` 1→9, with `BY` on events 8 (Durand-Ruel) and 9 (the Art Institute).
+- **Rule artifact, kept as specified:** the `;` split cuts its bracketed notes. Events 4 and 7 are note fragments (`copy in curatorial object file]`), and event 6 takes `end_year` 2026 from a note dated "Mar. 23, 2026". Across Chicago, 5,513 events end in 2020 or later and 13 after 2026.
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., ch. 2 (schema-on-read against schema-on-write) and ch. 5 (encoding and evolution).
@@ -102,6 +117,7 @@ What v1 did, by source:
 
 ## Changelog
 
+- **2026-12-26**: Change 7 (the re-projection).
 - **2026-12-26**: Change 6 (D3, parser v1 and the reparse).
 - **2026-12-26**: Change 5 (the Chicago ingest).
 - **2026-12-26**: Change 4 (D7, provenance).
