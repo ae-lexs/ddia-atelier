@@ -1,16 +1,22 @@
 # DDIA Atelier
 
-Hands-on experiments with ideas from data-intensive systems, each run in a Docker-only workspace (nothing installed on the host except Docker).
+Hands-on experiments with ideas from data-intensive systems. Each lab is a self-contained Docker workspace driven by `make`.
 
-## Projects
+## Labs
 
-| Project | Question | Status |
-|---|---|---|
-| [`snowset-lab/`](snowset-lab/) | Do the COST argument (McSherry 2015) and "Big Data Is Dead" (Tigani 2023) hold on Snowflake's Snowset query trace? | Phase 1 (DuckDB): [Session 1 findings](snowset-lab/docs/findings/snowset-session-1.md) |
-| [`metastable-lab/`](metastable-lab/) | Can a metastable failure (Huang et al., OSDI '22) be reproduced in a small cached service, measured, and then removed one mitigation at a time? | Sessions 1–4 done (trigger and mitigation runs archived); [ADR-001](metastable-lab/adr/ADR-001-overload-protection.md), concept map and four lectures in [`docs/`](metastable-lab/docs/) |
-| [`data-models-lab/`](data-models-lab/) | What does each data model (relational in Postgres, document in MongoDB, property graph in Neo4j) make easy, painful or impossible to express for one domain, museum collections, and what does a schema change cost in each? | Sessions 1–4 done: the Met loaded into all three models, each designed by its own method ([design docs](data-models-lab/docs/README.md)), and six questions measured in all three stores under one protocol ([results](data-models-lab/README.md#results-across-models)); [ADR-001](data-models-lab/adr/ADR-001-data-model-selection.md) chooses Postgres alone, with a graph projection only on a measured trigger. Phase 2 done: Chicago added to every store by seven measured changes ([evolution ledger](data-models-lab/reports/EVOLUTION-LEDGER.md)); [ADR-002](data-models-lab/adr/ADR-002-schema-evolution.md) sets how the schema evolves |
+| Lab | Chapter | Question | Status |
+|---|---|---|---|
+| [`snowset-lab/`](snowset-lab/) | 1 | Do the COST argument and "Big Data Is Dead" hold on Snowflake's Snowset trace? | Phase 1 (DuckDB): session 1 findings |
+| [`metastable-lab/`](metastable-lab/) | 2 | Can a metastable failure be reproduced in a small cached service, measured, and removed one mitigation at a time? | Sessions 1–4 done; ADR-001 accepted |
+| [`data-models-lab/`](data-models-lab/) | 3, 5 | What does each data model make easy, painful or impossible for one domain, and what does a schema change cost in each? | Phase 2 done; ADR-001 and ADR-002 accepted |
 
-Each project folder is self-contained, with its own README and Makefile, and runs on Docker or Docker Compose.
+Each lab's README has the details: its working agreement, baseline, results and how to pick it up again.
+
+## Shared documents
+
+- [`docs/lab-template.md`](docs/lab-template.md): the structure every lab follows, plus the writing standard.
+- [`docs/measurement-protocol.md`](docs/measurement-protocol.md): protocol v1, which labs cite instead of restating.
+- [`docs/lab-structure-audit.md`](docs/lab-structure-audit.md): the audit the template came from.
 
 ## References
 
@@ -23,12 +29,9 @@ Each project folder is self-contained, with its own README and Makefile, and run
 
 ## Changelog
 
-- **2026-12-26**: `data-models-lab` ADR-002 ([schema evolution](data-models-lab/adr/ADR-002-schema-evolution.md)), from its evolution ledger: Chicago added to every store by seven measured changes.
-- **2026-12-25**: `data-models-lab` adopts one naming scheme (ingest / projection / queries by store).
-- **2026-12-25**: `data-models-lab` ADR-001 final: Neo4j made conditional.
-- **2026-12-25**: `data-models-lab` ADR-001 accepted after the absorption test: Postgres (with a JSONB read model) and Neo4j; MongoDB dropped.
-- **2026-12-25**: `data-models-lab` ADR-001 (data model selection).
-- **2026-12-25**: `data-models-lab` status: document and graph models built, all three measured under one protocol.
-- **2026-12-25**: Added `data-models-lab`.
-- **2026-12-20**: Added `metastable-lab`; `snowset-cost` status points to its Session 1 findings; References section.
-- **2026-11-21**: Created with `snowset-cost`.
+- **2026-12-26**: Lab template and protocol v1 applied to every lab; `snowset-cost` renamed `snowset-lab`.
+- **2026-12-26**: Cross-lab structure audit (1c0cf9a).
+- **2026-12-26**: `data-models-lab` ADR-002, schema evolution (2d6f379).
+- **2026-12-25**: `data-models-lab` added; ADR-001 (a0687a5, final 691fccb).
+- **2026-12-20**: `metastable-lab` listed; References section.
+- **2026-11-21**: Created with `snowset-cost` (f18902c).
