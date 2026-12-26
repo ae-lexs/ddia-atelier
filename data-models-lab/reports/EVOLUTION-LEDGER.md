@@ -35,10 +35,21 @@ Brief 05b ([`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions
 
 | Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
 |---|---|---|---|---|---|---|
-| Postgres core | [`006_identity_crosswalk.sql`](../postgres/migrations/006_identity_crosswalk.sql): drop and re-add the CHECK (which revalidates 63,076 constituents), add `match_basis` with its own CHECK, add an index. [`scoped.py`](../ingest/scoped.py): a constituent is an orphan only if no crosswalk row references it either | migration +23; ingest +3/−1 | 0.039 s | `pg_doc`: 11 reads, slowest 4.3 ms; `pg_core`: 11 reads, slowest 19.2 ms. 0 over 1 s, 0 failed, 0 empty | **Store:** the closed list of bases, on both tables; one crosswalk row per (source, source id) through the primary key; the crosswalk's foreign key. **Code:** the merge rule (name, birth and death equal, a single candidate), and that a merged agent keeps the existing basis | None. One latent bug was found and fixed before it could fire: without the crosswalk clause, a Met reload would have deleted every Chicago constituent no artwork uses. It is tested in change 5 |
+| Postgres core | [`006_identity_crosswalk.sql`](../postgres/migrations/006_identity_crosswalk.sql): drop and re-add the CHECK (which revalidates 63,076 constituents), add `match_basis` with its own CHECK, add an index. [`scoped.py`](../ingest/scoped.py): a constituent is an orphan only if no crosswalk row references it either | migration +23; ingest +4/−2 | 0.039 s | `pg_doc`: 11 reads, slowest 4.3 ms; `pg_core`: 11 reads, slowest 19.2 ms. 0 over 1 s, 0 failed, 0 empty | **Store:** the closed list of bases, on both tables; one crosswalk row per (source, source id) through the primary key; the crosswalk's foreign key. **Code:** the merge rule (name, birth and death equal, a single candidate), and that a merged agent keeps the existing basis | None. One latent bug was found and fixed before it could fire: without the crosswalk clause, a Met reload would have deleted every Chicago constituent no artwork uses. It is tested in change 5 |
 | `artwork_doc` | Nothing | 0 | — | — | **Store:** nothing. **Code:** `constituents[].identity_basis` takes the new values as they come | None |
 | Mongo | Nothing. The crosswalk isn't projected; no question reads it | 0 | — | — | As `artwork_doc` | None |
 | Neo4j | Nothing. `Constituent.identity_basis` is a free property; the crosswalk isn't projected | 0 | — | — | **Store:** nothing. **Code:** the values | None |
+
+## Change 3 · D6, migration 007: `artwork.extra jsonb`, a schema-on-read extension
+
+The fields of a source that no question reads go in one `jsonb` object per artwork, and none is promoted to a column. This is the relational–document hybrid. Chicago fills it in change 5.
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| Postgres core | [`007_artwork_extra.sql`](../postgres/migrations/007_artwork_extra.sql): `ADD COLUMN extra jsonb`, nullable, no default, so no rewrite | migration +13 | 0.006 s | `pg_doc`: 11 reads, slowest 5.1 ms; `pg_core`: 11 reads, slowest 3.7 ms. 0 over 1 s, 0 failed, 0 empty | **Store:** that each value is valid JSON. **Code:** everything else (which keys, their types, whether any is present). A misspelt key or a number written as a string goes in unchallenged | None |
+| `artwork_doc` | [`core_to_artwork_doc.sql`](../projection/core_to_artwork_doc.sql): `doc || coalesce(extra, '{}')`, so extra keys are top-level fields | projection +1 | Code only | Code only | **Store:** nothing. **Code:** `||` lets the right side win, so a clash would silently replace a modelled field. The Mongo assembly refuses a clash, and the core-based check compares against it | None |
+| Mongo | [`core_to_mongo.py`](../projection/core_to_mongo.py): extra keys merged as plain fields; a clash with a modelled field stops the projection | projection +7/−3 | Code only | Code only | **Store:** nothing had to change to accept the new fields; the collection takes any shape. **Unchecked:** names, types and presence, for every reader to cope with | None |
+| Neo4j | [`core_to_neo4j.py`](../projection/core_to_neo4j.py) `with_extra`: one `Artwork` property per extra key, the header built from the keys present | projection +16 | Code only | Code only | **Store:** nothing had to change; properties are schemaless. **But:** a property holds only a scalar or a list of scalars, and the bulk importer's header must name every column. So the code exports every extra value as text, and a nested value as its JSON. **Unchecked:** the types (all strings) and the names. The code checks that the names are valid property names and don't clash | None |
 
 ## References
 
@@ -49,5 +60,6 @@ Brief 05b ([`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions
 
 ## Changelog
 
+- **2026-12-26**: Change 3 (D6, migration 007).
 - **2026-12-26**: Change 2 (D2, migration 006).
 - **2026-12-26**: Change 1 (D5, migration 004).

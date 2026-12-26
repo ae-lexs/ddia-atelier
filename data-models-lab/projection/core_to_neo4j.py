@@ -15,6 +15,7 @@ property to set it from afterwards.
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 
@@ -91,12 +92,27 @@ EXPECTED = {":Artwork": 504013, ":Constituent": 63076, ":Anonymous": 245, ":Part
             ":Term": 1910, "MADE_BY": 479648, "ACQUIRED_FROM": 551308, "LOCATED": 98387, "TAGGED": 911962}
 
 
+def with_extra(conn, header, sql):
+    """D6: every key of artwork.extra becomes an Artwork property. The importer's header must
+    name each one, and a property holds only scalars or lists of scalars, so every value is
+    exported as text (a nested value as its JSON)."""
+    keys = [k for (k,) in conn.execute("SELECT DISTINCT jsonb_object_keys(extra) FROM core.artwork WHERE extra IS NOT NULL ORDER BY 1")]
+    bad = [k for k in keys if not re.fullmatch(r"[a-z][a-z0-9_]*", k)]
+    clash = set(keys) & {h.split(":")[0] for h in header.split(",")}
+    if bad or clash:
+        sys.exit(f"artwork.extra keys unusable as properties: {bad or sorted(clash)}")
+    cols = "".join(f", a.extra ->> '{k}'" for k in keys)
+    return header + "".join(f",{k}" for k in keys), f"SELECT x.*{cols} FROM ({sql}) x JOIN core.artwork a USING (artwork_id)"
+
+
 def export():
     t0 = time.monotonic()
     OUT.mkdir(parents=True, exist_ok=True)
     rows = {}
     with psycopg.connect() as conn:
         for name, (header, sql) in EXPORTS.items():
+            if name == "artworks.csv":
+                header, sql = with_extra(conn, header, sql)
             with open(OUT / name, "wb") as f:
                 f.write((header + "\n").encode())
                 with conn.cursor().copy(f"COPY ({sql}) TO STDOUT WITH (FORMAT csv)") as cp:

@@ -56,6 +56,7 @@ SELECT a.artwork_id, jsonb_build_object(
                ORDER BY at.term_kind, t.label), '[]')
             FROM artwork_term at JOIN term t USING (term_id)
             WHERE at.artwork_id = a.artwork_id))
+  || coalesce(a.extra, '{}')   -- D6: a source's extra fields as plain top-level fields (the ingest rejects a clash)
 FROM artwork a;
 COMMIT;
 ANALYZE artwork_doc;

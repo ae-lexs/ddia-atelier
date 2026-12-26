@@ -27,7 +27,7 @@ STATS = pathlib.Path("logs/project-mongo.json")
 ARTWORKS_SQL = """
 SELECT a.artwork_id::text, a.source_id, a.source_object_id, a.accession_number, a.title_display, a.title_original, a.object_name,
        a.department, a.medium_display, a.dimensions_display, a.date_display, a.begin_year, a.end_year,
-       a.culture, a.period, a.dynasty, a.reign, a.credit_line, a.accession_year, a.is_public_domain,
+       a.culture, a.period, a.dynasty, a.reign, a.credit_line, a.accession_year, a.is_public_domain, a.extra,
   (SELECT coalesce(jsonb_agg(jsonb_build_object(
             'key', c.constituent_id, 'name', c.display_name, 'role', ac.role, 'qualifier', ac.attribution_qualifier,
             'nationality', c.nationality, 'born', c.birth_year, 'died', c.death_year,
@@ -69,10 +69,10 @@ def place_paths(conn):
 
 def artwork_doc(r, paths, stats):
     (aid, src, oid, acc, title, original, obj_name, dept, medium, dims, date_display, begin, end, culture, period, dynasty, reign,
-     credit, acc_year, pd, constituents, acquisition, places, terms) = r
+     credit, acc_year, pd, extra, constituents, acquisition, places, terms) = r
     english = title if original is not None else None   # migration 004 (D5): core holds the split
     stats["titles_with_original"] += original is not None
-    return {
+    doc = {
         "_id": aid,
         "source": {"id": src, "object_id": oid, "accession_number": acc},
         "title": {"display": title, "original": original, "english": english},
@@ -87,6 +87,10 @@ def artwork_doc(r, paths, stats):
         "places": [{"relation": p["relation"], "path": paths[p["place"]][0], "keys": paths[p["place"]][1]} for p in places],
         "terms": terms,
     }
+    clash = set(extra or {}) & set(doc)   # D6: extra fields are plain fields; one may not replace a modelled one
+    if clash:
+        raise SystemExit(f"artwork {aid}: extra fields clash with the document: {sorted(clash)}")
+    return doc | (extra or {})
 
 
 def main():

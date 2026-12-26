@@ -243,6 +243,7 @@ The JSONB read model (migration 005, the absorption test of ADR-001): `q1_jsonb_
 **Migration 003 (fairness indexes).** `artwork(period)` and `artwork(begin_year)`, the indexes Mongo and Neo4j already had for Q4 (`docs/findings/cross-model-consistency.md`). The planner uses the first for Q4b and not the second.
 
 **Backlog** (`docs/backlog.md`, not yet migrated):
+- `artwork.extra jsonb` (migration 007, brief 05b, D6): a source's fields that no question reads, schema-on-read. Postgres checks only that it is JSON.
 - Identity across sources (migration 006, brief 05b, D2): `identity_basis` adds `name_dates` and `source_key`. `constituent_source_id` is the crosswalk, one row per source agent with its `match_basis`. A Chicago agent merges into an existing constituent only on equal name, birth year and death year with a single candidate; otherwise it becomes a `source_key` constituent.
 - `title` was multi-valued: an original-language title and an English one, joined by `|` in the Met's source. Migration 004 (brief 05b, D5) renamed it `title_display` and added `title_original` for every source. Each source's ingest applies its own reader rule: the Met splits at the first `|`; Chicago's title is `title_display` and `title_original` stays NULL. Parentheses are not parsed.
 - `period` should become a table with year intervals and a certainty field.
