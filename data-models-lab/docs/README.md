@@ -56,6 +56,8 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 
 The decision drawn from this table is [ADR-001](../adr/ADR-001-data-model-selection.md): Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only if a measured trigger is met (deep traversals with a p95 budget below Postgres's, or four or more hops).
 
+How the schema then changes, with a second source, is [ADR-002](../adr/ADR-002-schema-evolution.md), from [`reports/EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md).
+
 Numbers are warm medians under the shared protocol (lab README, "Results across models").
 
 Note: the Met CSV's pipe-packed columns are what you get when you force a document into a flat row. A one-to-few relationship has nowhere to go in a single row, so it gets packed with pipes. Your first single-table sketch was a document squashed into a row.
@@ -70,6 +72,7 @@ Note: the Met CSV's pipe-packed columns are what you get when you force a docume
 
 ## Changelog
 
+- **2026-12-26**: Link to ADR-002.
 - **2026-12-25**: One naming scheme (`docs/findings/lab-structure-audit.md`): `ingest/` (source → core), `projection/` (core → each projection), `reports/`, queries in `queries/postgres|mongo|neo4j/` with one stem per question, one `make query`, `make ingest` and `make project` umbrellas; findings renamed `<scope>-<topic>.md` and indexed.
 - **2026-12-25**: Comparison table from the rerun with `core.artwork_doc`; ADR-001's final decision.
 - **2026-12-25**: ADR-001 revised after the absorption test (JSONB read model in Postgres; SQL/PGQ absent from Postgres 19).

@@ -224,6 +224,7 @@ The method is part of the evidence. A ranking decided by a few milliseconds is a
 
 ## Changelog
 
+- **2026-12-26**: Followed by [ADR-002](ADR-002-schema-evolution.md) (schema evolution). This ADR is unchanged.
 - **2026-12-26**: first trigger zone widened to cover Neo4j's p95 spread.
 - **2026-12-25**: erratum: spill does not explain growth; trigger restated as zones.
 - **2026-12-25**: `work_mem` fairness check on the k = 3 spill ([finding](../docs/findings/postgres-q3-depth-explain.md), follow-up). At 64 MB per session no temp blocks are written, and the two-to-three-hop growth stays 9.1–11.8× (same-session control at 4 MB: 10.8×). §3's spill explains none of the measured growth. The p95 moved outside 364–402 ms: the 64 MB runs gave 323.2 and 421.2, and the same-session 4 MB control gave 545.5. **New range for Postgres's three-hop p95: 244–546 ms** across all runs under the protocol (P3 401.6, P4 364.3, the clean-volume verification 243.9, the control 545.5, at 64 MB 323.2 and 421.2). Neo4j was not re-measured and stays 143–161 ms. The decision text is unchanged.

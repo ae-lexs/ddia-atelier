@@ -33,6 +33,7 @@
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile, `003_fairness_indexes.sql`, `004_title_split.sql` (phase 2), `005_artwork_doc.sql` |
 | `projection/core_to_artwork_doc.sql`, `projection/check_artwork_doc.py` | `core.*` → `core.artwork_doc`, the JSONB read model, and its check against `core.*` (`make project-artwork_doc`); `check_artwork_doc_vs_mongo.py` is the optional Mongo comparison (`make check-artwork_doc-vs-mongo`) |
 | `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only on a measured trigger |
+| `adr/ADR-002-schema-evolution.md` | How the schema changes, from the evolution ledger: schema-on-write in `core` (DDL-only migrations, backfills apart), schema-on-read only at `raw.*` and `extra`, projections rebuilt shadow-then-swap, reader logic versioned and diffed, strict identity with the crosswalk as the record |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the measurement protocol, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
@@ -170,6 +171,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: ADR-002, schema evolution; `artwork_doc` rebuilt shadow-then-swap (ledger 7b).
 - **2026-12-26**: Q1–Q6 rerun with both sources and a Chicago anchor; per-source expected counts; ledger summary.
 - **2026-12-26**: Credit-line parser v1 (brief 05b, D3): `ingest/credit_line.py`, `make reparse-credit`.
 - **2026-12-26**: Chicago into `core`: `make ingest-aic` (`ingest/aic_to_core.py`, `ingest/provenance.py`), finding `aic-ingest-decisions.md`.
