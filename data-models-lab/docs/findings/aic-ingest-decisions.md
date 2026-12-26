@@ -28,6 +28,8 @@ Brief 05b, change 5. The rules are D1, D2, D4, D6 and D7 of [`BRIEF-05b-aic-deci
 
 7. **Cross-source reloads are independent.** After a Met reload (`make ingest-met`), Chicago's crosswalk (17,047 rows), artist links (122,233) and provenance parties (41,331) were byte-identical (md5 of the ordered rows). A second Chicago ingest reproduced them the same way after its scoped delete had removed every Chicago row.
 
+**Later, change 6 (parser v1, the same day):** v1 parses 123,626 Chicago lines (92.50%). Re-resolving provenance against v1's party set gives 41,197 resolved events, 134 fewer than above, because names such as `X, Inc.` replaced `X`. The numbers above are v0's. [`reports/REPARSE-credit.md`](../../reports/REPARSE-credit.md) has the details.
+
 ## References
 
 - Art Institute of Chicago API, data dump and license notes: <https://api.artic.edu/docs/>
@@ -35,4 +37,5 @@ Brief 05b, change 5. The rules are D1, D2, D4, D6 and D7 of [`BRIEF-05b-aic-deci
 
 ## Changelog
 
+- **2026-12-26**: A line added for change 6 (parser v1); the record above is unchanged.
 - **2026-12-26**: Created with the Chicago ingest (brief 05b, change 5).

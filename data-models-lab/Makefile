@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
+.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -91,6 +91,9 @@ ingest-aic-raw: .env ## Land the Chicago dump in raw.aic_* (one jsonb per record
 
 ingest-aic: .env ## Replace Chicago's rows in core.* from raw.aic_* (brief 05b, D1-D7); write reports/INGEST-aic.md (needs make ingest-aic-raw)
 	$(TOOLS) python -I ingest/aic_to_core.py
+
+reparse-credit: .env ## Reparse stored credit lines with the current parser (brief 05b, D3); write reports/REPARSE-credit.md
+	$(TOOLS) python -I ingest/reparse_credit.py met aic
 
 ingest-met: .env ## Replace the Met's rows in core.* from raw.met_objects (other sources untouched); write reports/INGEST-met.md (lands the raw table first if it is missing)
 	$(TOOLS) python -I ingest/met_to_core.py

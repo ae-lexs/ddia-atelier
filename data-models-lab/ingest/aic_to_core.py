@@ -14,7 +14,7 @@ The decisions of brief 05b, applied as written:
       field goes to artwork.extra.
   D7  provenance_text -> provenance_event (ingest/provenance.py), parties resolved
       after this source's own parties are loaded.
-Credit lines use the shared parser (met_to_core.PARSER). Rerunnable and scoped by
+Credit lines use the shared parser (ingest/credit_line.py, D3). Rerunnable and scoped by
 source (ingest/scoped.py). Rows the schema can't take are skipped and counted.
 """
 
@@ -29,7 +29,8 @@ from psycopg.types.json import Jsonb
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import provenance  # noqa: E402
 import scoped  # noqa: E402
-from met_to_core import ANON, PARSER, clean, norm, parse_credit, uid  # noqa: E402
+from credit_line import VERSION as PARSER, parse as parse_credit  # noqa: E402
+from met_to_core import ANON, clean, norm, uid  # noqa: E402
 
 OUT = pathlib.Path("reports/INGEST-aic.md")
 SRC = "aic"

@@ -16,7 +16,7 @@ import sys
 import psycopg
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from met_to_core import parse_credit  # noqa: E402  (v0, unchanged)
+from credit_line import parse_v0 as parse_credit  # noqa: E402  (v0, unchanged)
 
 OUT = pathlib.Path("reports/PROFILE-aic.md")
 MANIFEST = pathlib.Path("data/raw/MANIFEST.json")
@@ -226,7 +226,7 @@ def main():
         w("## 5. Credit line against the Met parser's v0 rules")
         w("")
         w(f"`credit_line` filled: {len(lines):,} of {n_art:,} artworks ({pct(len(lines), n_art)}). "
-          "v0 (`ingest/met_to_core.py`, `parse_credit`, unchanged): split on `,` and `;`, then match each segment against "
+          "v0 (`ingest/credit_line.py`, `parse_v0`, unchanged): split on `,` and `;`, then match each segment against "
           "`Gift of …`, `Bequest of …`, `Purchase…`, `… Fund`, `… Collection`.")
         w("")
         w(f"- **Parse rate if v0 were applied unchanged:** {parsed[True]:,} of {len(lines):,} credit lines yield at least one party "

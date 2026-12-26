@@ -24,25 +24,16 @@ import psycopg
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import met_to_raw  # noqa: E402
+from credit_line import VERSION as PARSER, parse as parse_credit  # noqa: E402
 import scoped  # noqa: E402
 
 OUT = pathlib.Path("reports/INGEST-met.md")
-PARSER = "v0-regex"
 NS = uuid.UUID("6f1c2a1e-6d0b-4d55-9a57-6d6f64656c73")
 YEAR = re.compile(r"^(-?\d{4})")
 ANON = re.compile(r"^(unknown|anonymous|unidentified)", re.IGNORECASE)
 PLACEHOLDER_ULAN = "(not assigned)"
 LEVELS = ["country", "region", "subregion", "state", "county", "city", "locale"]  # the chain, outermost first
 OFF_CHAIN = ["locus", "excavation", "river"]
-CREDIT_RULES = [  # (mode, party_kind, pattern on one comma/semicolon segment; group 1 = party name, if any)
-    ("gift", "person", re.compile(r"^Gift of (.+)$")),
-    ("bequest", "person", re.compile(r"^Bequest of (.+)$")),
-    ("purchase", None, re.compile(r"^Purchase\b")),
-    ("fund", "fund", re.compile(r"^(.+ Fund)$")),
-    ("collection", "collection", re.compile(r"^(.+ Collection)$")),
-]
-YEAR_SEGMENT = re.compile(r"^\d{4}(?:[–-]\d{2,4})?$")
-TRAILING_YEAR = re.compile(r"(\d{4})\s*$")
 
 COLS = [
     "load_row", "object_id", "object_number", "title", "object_name", "classification", "department", "medium", "dimensions",
@@ -98,26 +89,6 @@ class Stats:
         self.n[key] += k
         if sample is not None and len(self.samples[key]) < 5:
             self.samples[key].append(sample)
-
-
-def parse_credit(line):
-    """v0: split on , and ; then match each segment against CREDIT_RULES."""
-    parties, unmatched, modes_only = [], [], []
-    for seg in (s.strip() for s in re.split(r"[,;]", line)):
-        if not seg or YEAR_SEGMENT.match(seg):
-            continue
-        for mode, kind, rx in CREDIT_RULES:
-            m = rx.match(seg)
-            if m:
-                if kind is None:
-                    modes_only.append(seg)
-                else:
-                    parties.append((mode, kind, norm(m.group(1))))
-                break
-        else:
-            unmatched.append(seg)
-    y = TRAILING_YEAR.search(line)
-    return parties, unmatched, modes_only, int(y.group(1)) if y else None
 
 
 def transform(rows, st):

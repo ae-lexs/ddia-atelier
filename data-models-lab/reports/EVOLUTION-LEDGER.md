@@ -75,6 +75,24 @@ Each `;`-separated segment of a provenance text becomes one event. [`ingest/prov
 
 **Reload independence, checked:** a Met reload (`make ingest-met`, 106.9 s under the same host load) left Chicago's crosswalk, artist links and provenance parties byte-identical (md5 of the ordered rows). This is what migration 006's crosswalk guard in `scoped.py` exists for. A second Chicago ingest reproduced them after its scoped delete removed every Chicago row (provenance 108,609; terms 909,316; and 14,351 `source_key` constituents, 7,595 parties, 5,944 terms and 1,643 places left orphaned).
 
+## Change 6 · D3: credit-line parser v1, and the stored data reparsed
+
+The parser is a reader-side schema: it decides what a credit line means. v1 adds Chicago's patterns: `… Endowment` as a fund; `purchased with funds provided by X` with X as the party; and no split at a comma before `Inc.` or `Jr.`. It lives in [`ingest/credit_line.py`](../ingest/credit_line.py), shared by both ingests, with v0 kept for the profiles. The stored acquisitions follow it in place: [`ingest/reparse_credit.py`](../ingest/reparse_credit.py) (`make reparse-credit`). Results: [`reports/REPARSE-credit.md`](REPARSE-credit.md); every changed Met artwork: [`REPARSE-credit-met-changes.csv`](REPARSE-credit-met-changes.csv).
+
+| Store | What changed | Lines, by kind | Apply time | Availability while applying | Enforced by the store / left to code | Broke, and the fix |
+|---|---|---|---|---|---|---|
+| Postgres core | No DDL. Both sources' acquisitions replaced in one transaction: 665,591 rows → 685,734, `parser_version` `v0-regex` → `v1`; 1,622 parties added and 268 dropped; provenance owners re-resolved (41,331 → 41,197) | ingest +202/−36 (parser module +64, reparse +128, the rest moved out of `met_to_core.py`); harness +4/−1; report +811/−21 (the 731-row CSV included) | **17.8 s** transaction + 4.3 s VACUUM ANALYZE (24.1 s wall), at load ≈8 | `pg_doc` 238 reads, slowest 19.3 ms; `pg_core` 238 reads, slowest 20.8 ms. 0 over 1 s, 0 failed, 0 empty. The delete and re-insert of the anchor's own acquisitions was invisible to its readers until commit (MVCC) | **Store:** `parser_version` NOT NULL, and every acquisition points at a party. **Code:** everything the version means. The column records which rule produced a row, but nothing stops rows of two versions coexisting; the reparse keeps them from doing so | None. The anchors' parties are unchanged: the Havemeyer party counts are identical before and after |
+| `artwork_doc`, Mongo, Neo4j | Nothing yet: they copy acquisitions at projection (change 7) | — | — | — | — | — |
+
+What v1 did, by source:
+
+- **Met: 88.87% parsed under both versions, and 731 artworks changed parties.** No Met line went from no party to some. The changes are names made whole: 448 `…, Jr.` and 279 `…, Inc.`, plus 4 `Endowment` lines.
+- **Met regression:** 12 artworks lost a v0 party, 2 of them every party. The cause is the `Inc.` rule as specified: when text follows `, Inc.` before the next comma, the segment runs on and matches nothing. For example, object 11969 loses `The J. M. Kaplan Fund` to `The J. M. Kaplan Fund, Inc. and Mrs. Frederick A. Stoughton Gifts`. This is reported, not patched: the rule is D3's.
+- **Chicago: 84.54% → 92.50%.** 19,162 artworks changed. Most names under `purchased with funds provided by` are now the provider, typed `person` even when it is a fund (`Jack A. Jaffe/JRJ Fund`): the rule types X as a person.
+- **Provenance:** resolution fell by 134 events. Names such as `X, Inc.` replaced `X` as parties, so an owner written `X` no longer matches exactly.
+
+**Checked:** the reparse equals a fresh ingest with v1. After `make ingest-met` and `make ingest-aic`, acquisitions (685,734), parties (26,828) and provenance owners (41,197) were byte-identical (md5 of the ordered rows).
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., ch. 2 (schema-on-read against schema-on-write) and ch. 5 (encoding and evolution).
@@ -84,6 +102,7 @@ Each `;`-separated segment of a provenance text becomes one event. [`ingest/prov
 
 ## Changelog
 
+- **2026-12-26**: Change 6 (D3, parser v1 and the reparse).
 - **2026-12-26**: Change 5 (the Chicago ingest).
 - **2026-12-26**: Change 4 (D7, provenance).
 - **2026-12-26**: Change 3 (D6, migration 007).
