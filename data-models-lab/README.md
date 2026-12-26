@@ -2,7 +2,7 @@
 
 **Goal:** model one domain, museum collections, three times (relational in Postgres, document in MongoDB, property graph in Neo4j), ask the same questions of each model, and observe what each makes easy, painful or impossible to express; later, measure what a schema change costs in each. Companion to *Designing Data-Intensive Applications* (2nd ed.), Chapter 3 (Data Models and Query Languages).
 
-**Where it stands:** session 1 built the environment, the raw data, a schema-on-read landing of the Met CSV in Postgres, and [`PROFILE.md`](PROFILE.md). Session 2 loaded the Met into the relational model v1 (`postgres/migrations/`, [`docs/SCHEMA-DESIGN.md`](docs/SCHEMA-DESIGN.md)); [`INGEST.md`](INGEST.md) reports the load, and [`docs/findings/constituent-id-spike.md`](docs/findings/constituent-id-spike.md) the check of the CSV's Constituent ID against the Met API. Session 3 closed the relational phase ([`queries/RESULTS-postgres.md`](queries/RESULTS-postgres.md), [`docs/findings/backlog.md`](docs/findings/backlog.md)) and built the document model in MongoDB; [`DOCUMENTS.md`](DOCUMENTS.md) compares the two on the same questions. Neo4j is up but empty.
+**Where it stands:** session 1 built the environment, the raw data, a schema-on-read landing of the Met CSV in Postgres, and [`PROFILE.md`](PROFILE.md). Session 2 loaded the Met into the relational model v1 (`postgres/migrations/`, [`docs/RELATIONAL-DESIGN.md`](docs/RELATIONAL-DESIGN.md)); [`INGEST.md`](INGEST.md) reports the load, and [`docs/findings/constituent-id-spike.md`](docs/findings/constituent-id-spike.md) the check of the CSV's Constituent ID against the Met API. Session 3 closed the relational phase ([`queries/RESULTS-postgres.md`](queries/RESULTS-postgres.md), [`docs/findings/backlog.md`](docs/findings/backlog.md)) and built the document model in MongoDB; [`DOCUMENTS.md`](DOCUMENTS.md) compares the two on the same questions. Neo4j is up but empty.
 
 ## What's here
 
@@ -22,7 +22,7 @@
 | `tools/lab/results_postgres.py`, `tools/lab/results_mongo.py`, `scripts/run-queries.sh` | Run the query files cold and warm and write the `RESULTS-*.md` files |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
-| `docs/SCHEMA-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
+| `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | Findings that changed a decision |
 | `.env.example` | Local credentials; `make up` copies it to `.env` (git-ignored) when missing |
@@ -115,5 +115,5 @@ One document per artwork in `artworks`, with constituents, acquisition parties, 
 - **2026-12-25**: `make query FILE=...` runs a SQL file with `psql` in the Postgres container, stopping at the first error.
 - **2026-12-25**: Places in the 1,669 rows whose geography counts disagree are skipped, not chained (they stay in `raw.met_objects`). `INGEST.md` §4 counts `name_bio` constituents whose name equals a `ulan` constituent's. `make up` writes its output to `logs/up-<UTC time>.log` (git-ignored) and keeps its exit status.
 - **2026-12-25**: Session 2. Migration `002_profile_corrections.sql` (constituent identity basis and anonymous flag, ULAN/Wikidata no longer unique, `artwork.source_constituent_ids_raw`, places `UNIQUE NULLS NOT DISTINCT`, term identity by label), `make migrate`, `make ingest`, `make spike`, `INGEST.md`, `docs/findings/constituent-id-spike.md`, `queries/`. `load_raw.py` exposes `load()` for the ingest.
-- **2026-12-25**: Relational model v1 added (`postgres/migrations/001_core_schema.sql`, `docs/SCHEMA-DESIGN.md`) and the session briefs (`docs/briefs/`). `PROFILE.md` generated: the Met CSV has 504,013 records and `raw.met_objects` 504,013 rows. `PROFILE.md` counts values of only spaces separately and reports that multi-artist rows join their `Constituent ID`s with no delimiter.
+- **2026-12-25**: Relational model v1 added (`postgres/migrations/001_core_schema.sql`, `docs/RELATIONAL-DESIGN.md`) and the session briefs (`docs/briefs/`). `PROFILE.md` generated: the Met CSV has 504,013 records and `raw.met_objects` 504,013 rows. `PROFILE.md` counts values of only spaces separately and reports that multi-artist rows join their `Constituent ID`s with no delimiter.
 - **2026-12-23**: Setup session. Compose stack (Postgres 19.0, MongoDB 9.0.9, Neo4j 2026.11.0 Community, tools on Python 3.15.3 and uv 0.14.0), `make` targets, data fetch with provenance manifest, `raw.met_objects` landing, `PROFILE.md`.

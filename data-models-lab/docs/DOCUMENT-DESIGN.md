@@ -1,14 +1,8 @@
 # Document model v1: method, decisions, sources
 
-Companion to `SCHEMA-DESIGN.md` (relational) and, later, a graph design doc. This file documents the MongoDB design with the same rigor as the relational one. Each model is designed **by its own method, for the same five questions**. Copying one model's shape into another store wouldn't be a fair comparison.
+Design of the MongoDB store (`artworks`, `constituents`, `parties`). It follows the shared skeleton described in `docs/README.md`, and is read alongside `RELATIONAL-DESIGN.md` and `GRAPH-DESIGN.md`.
 
-## Fairness rule for the comparison
-
-- Each store is designed with its own method.
-- No store gets precomputed answers. No materialized counts, no cached hop sets. Postgres has no materialized views, so Mongo gets no computed-pattern fields either.
-- All stores load the same cleaned facts (`core.*`), so the identity work is identical, and only the model differs.
-
-## The method: six moves
+## 1. Method: six moves, in order
 
 Relational design starts from **entities and dependencies**. The question it asks is what the facts are and what determines each one. Document design starts from **access patterns and aggregates**: what gets read together, what changes together, and what must stay consistent together.
 
@@ -27,7 +21,7 @@ Relational design starts from **entities and dependencies**. The question it ask
 
 **5. Index for the access patterns, and state where the schema lives.** Index for multikey array queries. Then decide whether the database enforces structure (a `$jsonSchema` validator, unique indexes) or the readers do. That's Fowler's question about where the schema lives.
 
-## The design as built
+## 2. Diagram
 
 ```mermaid
 classDiagram
@@ -122,14 +116,14 @@ How to read the diagram: `*--` (filled diamond) means embedded, part of the same
 
 **Indexes:** `{source.id, source.object_id}` (unique), `constituents.key`, `acquisition.party_key`, `period`, `date.begin`.
 
-## Decisions, by move
+## 3. Decisions, by move
 
 | Relationship | Cardinality | Decision | Move | Consequence measured |
 |---|---|---|---|---|
 | artwork → its own fields | 1:1 | fields | 1 | — |
 | artwork → constituents | one-to-few | embed reference; copy name, nationality, born, died, identity_basis, is_anonymous; link fields role, qualifier, order | 2, 4 | Q1 in 1 ms; 6 copied fields can each trigger a mass rewrite |
 | artwork → acquisition parties | one-to-few (per artwork) | embed reference; copy name and party_kind; link fields seq, mode, year | 2, 4 | m6: 2,210 documents per rename |
-| party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through the multikey index on acquisition.party_key (m2: 4,498 keys examined, against 4,503 link rows read in Postgres) |
+| party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through the multikey index on `acquisition.party_key` (m2: 4,498 keys examined, against 4,503 link rows read in Postgres) |
 | artwork → places | one-to-few | embed the **precomputed path** (one element per level) plus the key of every ancestor | 2 | "within Japan" is an exact array match (253 docs); unindexed; a place rename rewrites every path |
 | artwork → terms | one-to-few | embed | 2 | — |
 | title | 1:2 (original, English) | split into a sub-document | 1 | fixes what Postgres still packs (backlog item 1, the planned migration 003) |
@@ -137,17 +131,7 @@ How to read the diagram: `*--` (filled diamond) means embedded, part of the same
 
 Choices Claude Code made where the brief left room: IDs are stored as strings. `terms` carries both subject and classification rows. `dynasty` and `reign` are included because Q1 reads them. m3a uses `$lookup` rather than `$graphLookup` (the reason is in the file header).
 
-## Decisions recorded after the design-vs-implementation audit
-
-An audit of the built collections against this document found 14 differences (`docs/findings/document-design-vs-implementation.md`). The corrections above fix the claims in this document. These are the decisions on what remains:
-
-- **Dangling references** (`terms[].key`, `places[].keys`): kept. They make the absence of foreign keys in the document model visible. A key is just a string, and nothing checks that its target exists.
-- **Classification stored twice** (`classification[]` and as terms entries): kept for v1, and noted as accidental redundancy. It's a copy with no reader that needs it, so it's write amplification bought for nothing.
-- **Missing values stored as null, not omitted:** kept, so that every document has the same shape and query predicates are the same as in SQL. Omitting the fields would save bytes and turn `$exists` into the test. That's a real document-model choice, and this design takes the uniform side on purpose.
-- **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
-- **No m5:** added. `m5_provenance.js` returns nothing for the Met, matching Q5.
-
-## What the design makes easy, hard, and invisible
+## 4. What the model makes easy, hard, and invisible
 
 - **Easy to write:** Q1, because the aggregate *is* the question: 2 lines against 55 of SQL. Q3 as a single pipeline is easy too. Every artwork document carries its edge keys, so a document works as a **node with its adjacency list attached** (120.9 ms, against 1,914 ms for the declarative SQL edge view). But it is **not the fastest**: hand-planned SQL with indexes does the same two hops in 25.7 ms warm.
 - **Hard:**
@@ -156,7 +140,9 @@ An audit of the built collections against this document found 14 differences (`d
   - Anything across aggregates is not atomic without a replica set.
 - **Invisible:** the downward direction of the place tree. Each document knows its own ancestors (path plus keys), so "within Japan" works as an exact match. But there's no way to ask for a place's children, or for places that no artwork links to. Also invisible: duplicate entities, since nothing enforces uniqueness on `parties`, and dangling references, since `terms[].key` and `places[].keys` point to Postgres IDs that no Mongo collection holds.
 
-## Measured results (warm, single runs; see the variance caveat)
+## 5. Measured results
+
+Warm, single runs; see the variance caveat.
 
 | Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
 |---|---|---|---|---|
@@ -172,23 +158,19 @@ An audit of the built collections against this document found 14 differences (`d
 - **The differences that matter are in lines of code, in the shape of write costs, and in scans.**
 - **Variance caveat:** single runs. Cold Mongo m3a measured 1,894, 551 and 734 ms over three runs. From the graph phase on, report the median and p95 over 10 warm runs.
 
-**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk; the on-disk size varied between identical loads, 278–308 MiB across three identical loads; on-disk size is a property of the load, not the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
+**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk; the on-disk size varied between identical loads, 278–308 MiB across three loads. Two of them had identical data and still differed by 28 MiB on disk (278.2 against 305.8), so on-disk size isn't determined by the data alone. The third load came after the title fix, which changed the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
 
-## Where this differs from the relational design, conceptually
+## 6. Revisions
 
-| | Relational | Document |
-|---|---|---|
-| Design starts from | entities and functional dependencies | access patterns and aggregates |
-| Unit of consistency | the transaction, across any rows | the document (multi-document needs a transaction and a replica set) |
-| Redundancy | eliminated (normal forms) | chosen deliberately (extended reference) |
-| Cost of a rename | 1 row, 1.4 ms warm | 1 party + 2,210 documents, 18.6 ms warm, not atomic across documents |
-| Cost of an identity merge | depends on which ID survives: 0.8 ms (keep the larger) vs 16.5 ms (keep the smaller) | keep the larger: 2,211 documents, 18.5 ms; the other direction would rewrite 2,210 by count (not timed) |
-| Cost of reading the page | 13 rows, 55 lines of SQL, 1.2 ms warm | 1 document, 2 lines, 1.0 ms warm |
-| Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added |
+An audit of the built collections against this document found 14 differences (`docs/findings/document-design-vs-implementation.md`). The corrections above fix the claims in this document. These are the decisions on what remains:
 
-Note: the Met CSV's pipe-packed columns are what you get when you force a document into a flat row. A one-to-few relationship has nowhere to go in a single row, so it gets packed with pipes. Your first single-table sketch was a document squashed into a row.
+- **Dangling references** (`terms[].key`, `places[].keys`): kept. They make the absence of foreign keys in the document model visible. A key is just a string, and nothing checks that its target exists.
+- **Classification stored twice** (`classification[]` and as terms entries): kept for v1, and noted as accidental redundancy. It's a copy with no reader that needs it, so it's write amplification bought for nothing.
+- **Missing values stored as null, not omitted:** kept, so that every document has the same shape and query predicates are the same as in SQL. Omitting the fields would save bytes and turn `$exists` into the test. That's a real document-model choice, and this design takes the uniform side on purpose.
+- **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
+- **No m5:** added. `m5_provenance.js` returns nothing for the Met, matching Q5.
 
-## Sources, by move
+## 7. Sources, by move
 
 **Moves 0 and 1: aggregates and access patterns**
 - Pramod Sadalage and Martin Fowler, *NoSQL Distilled* (Addison-Wesley, 2012), ch. 2, "Aggregate Data Models." The aggregate-oriented view of document stores.
@@ -208,3 +190,4 @@ Note: the Met CSV's pipe-packed columns are what you get when you force a docume
 **Move 5: where the schema lives**
 - Martin Fowler, "Schemaless Data Structures" (2013). DDIA ref 19.
 - MongoDB manual, "Schema Validation" (`$jsonSchema`). The mechanism for moving the schema from the readers into the database, if phase 2 chooses to.
+

@@ -4,12 +4,12 @@
 
 Session 2 of the chapter 3 lab, in `ddia-atelier/data-models-lab/`. Session 1 (BRIEF.md) built the Docker environment, landed `MetObjects.csv` as `raw.met_objects` (all text), and wrote `PROFILE.md`. If session 1 isn't done, finish it first.
 
-I have designed the relational model myself. It's in two files that I'll paste into the repo: `schema.sql` and `SCHEMA-DESIGN.md`. **Do not redesign the model.** If the data contradicts the schema (a constraint fails, a field is shaped differently than assumed), stop, report it with numbers and samples, and propose the smallest change. Don't silently adapt.
+I have designed the relational model myself. It's in two files that I'll paste into the repo: `schema.sql` and `RELATIONAL-DESIGN.md`. **Do not redesign the model.** If the data contradicts the schema (a constraint fails, a field is shaped differently than assumed), stop, report it with numbers and samples, and propose the smallest change. Don't silently adapt.
 
 ## Where things go
 
 - `data-models-lab/postgres/migrations/001_core_schema.sql`: `schema.sql`, unchanged.
-- `data-models-lab/docs/SCHEMA-DESIGN.md`: unchanged. It contains a Mermaid ER diagram that GitHub renders.
+- `data-models-lab/docs/RELATIONAL-DESIGN.md`: unchanged. It contains a Mermaid ER diagram that GitHub renders.
 - `data-models-lab/ingest/met_to_core.py`: the ingest step.
 - `data-models-lab/queries/`: create it empty with a README. **I write the queries myself.**
 
@@ -57,7 +57,7 @@ Read from `raw.met_objects` and write into `core.*` in one transaction per batch
 ## Done when
 - From a clean clone, `make up && make migrate && make ingest` reproduces `INGEST.md`.
 - All constraints in `001_core_schema.sql` hold. No constraint is dropped to make the load pass.
-- Committed directly to `main` and pushed (the ddia-atelier rule is no branches), with `docs/SCHEMA-DESIGN.md` rendering its Mermaid diagram on GitHub.
+- Committed directly to `main` and pushed (the ddia-atelier rule is no branches), with `docs/RELATIONAL-DESIGN.md` rendering its Mermaid diagram on GitHub.
 
 ## Out of scope
 - Writing any of the five experiment queries.
