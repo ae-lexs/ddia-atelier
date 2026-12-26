@@ -4,7 +4,7 @@
 
 Session 2 of the chapter 3 lab, in `ddia-atelier/data-models-lab/`. Session 1 (BRIEF.md) built the Docker environment, landed `MetObjects.csv` as `raw.met_objects` (all text), and wrote `PROFILE.md`. If session 1 isn't done, finish it first.
 
-I have designed the relational model myself. It's in two files that I'll paste into the repo: `schema.sql` and `RELATIONAL-DESIGN.md`. **Do not redesign the model.** If the data contradicts the schema (a constraint fails, a field is shaped differently than assumed), stop, report it with numbers and samples, and propose the smallest change. Don't silently adapt.
+I have designed the relational model myself. It's in two files that I'll paste into the repo: `schema.sql` and `SCHEMA-DESIGN.md`. **Do not redesign the model.** If the data contradicts the schema (a constraint fails, a field is shaped differently than assumed), stop, report it with numbers and samples, and propose the smallest change. Don't silently adapt.
 
 ## Where things go
 

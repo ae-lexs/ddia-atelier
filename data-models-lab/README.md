@@ -22,10 +22,14 @@
 | `tools/lab/results_postgres.py`, `tools/lab/results_mongo.py`, `scripts/run-queries.sh` | Run the query files cold and warm and write the `RESULTS-*.md` files |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
+| `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
+| `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | Findings that changed a decision |
 | `.env.example` | Local credentials; `make up` copies it to `.env` (git-ignored) when missing |
+
+`docs/RELATIONAL-DESIGN.md` was renamed from the earlier schema-design file on 2026-12-25. Briefs are historical records, so only their real links were updated. A repo-wide grep for the old file name is expected to find one line, line 7 of `docs/briefs/BRIEF-02-core-schema.md`, which quotes the name as it was pasted.
 
 ## Data
 
@@ -111,6 +115,7 @@ One document per artwork in `artworks`, with constituents, acquisition parties, 
 
 ## Changelog
 
+- **2026-12-25**: The relational design doc renamed `docs/RELATIONAL-DESIGN.md`; `docs/README.md` indexes the design docs, which share one skeleton.
 - **2026-12-25**: Session 3. `make mongo-load` (`ingest/core_to_mongo.py`), `make mongo-query`, `make results-mongo`, `queries/mongo/` (m1–m4, m6 with its Postgres side), `queries/RESULTS-mongo.md`, `DOCUMENTS.md`. `make results-postgres` and `queries/RESULTS-postgres.md` closed the relational phase. The README now says the document store is a projection of `core.*` and lists its indexes.
 - **2026-12-25**: `make query FILE=...` runs a SQL file with `psql` in the Postgres container, stopping at the first error.
 - **2026-12-25**: Places in the 1,669 rows whose geography counts disagree are skipped, not chained (they stay in `raw.met_objects`). `INGEST.md` §4 counts `name_bio` constituents whose name equals a `ulan` constituent's. `make up` writes its output to `logs/up-<UTC time>.log` (git-ignored) and keeps its exit status.

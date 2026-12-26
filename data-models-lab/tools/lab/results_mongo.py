@@ -24,7 +24,7 @@ from results_postgres import blocks  # noqa: E402
 
 MLOGS, PLOGS = pathlib.Path("logs/queries/mongo"), pathlib.Path("logs/queries/postgres")
 OUT = pathlib.Path("queries/RESULTS-mongo.md")
-CORE = ["artwork", "constituent", "artwork_constituent", "place", "artwork_place", "party",
+CORE = ["source", "artwork", "constituent", "constituent_source_id", "artwork_constituent", "place", "artwork_place", "party",
         "artwork_acquisition", "provenance_event", "term", "artwork_term"]
 SCANS = {"Seq Scan", "Index Scan", "Index Only Scan", "Bitmap Heap Scan"}
 

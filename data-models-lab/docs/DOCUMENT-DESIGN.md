@@ -158,7 +158,7 @@ Warm, single runs; see the variance caveat.
 - **The differences that matter are in lines of code, in the shape of write costs, and in scans.**
 - **Variance caveat:** single runs. Cold Mongo m3a measured 1,894, 551 and 734 ms over three runs. From the graph phase on, report the median and p95 over 10 warm runs.
 
-**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk; the on-disk size varied between identical loads, 278–308 MiB across three loads. Two of them had identical data and still differed by 28 MiB on disk (278.2 against 305.8), so on-disk size isn't determined by the data alone. The third load came after the title fix, which changed the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
+**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk: 278–308 MiB across three loads. Two of them had identical data and still differed by 28 MiB on disk (278.2 against 305.8), so on-disk size isn't determined by the data alone. The third load came after the title fix, which changed the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` (all 12 tables) is 325.1 MiB of tables plus 217.0 MiB of indexes.
 
 ## 6. Revisions
 

@@ -18,8 +18,10 @@ Largest `artworks` document: 33,098 bytes (met/385517). Titles split on a `|`: 9
 
 | Postgres table | Rows | Table MiB (heap + TOAST) | Index MiB |
 |---|---|---|---|
+| `core.source` | 1 | 0.0 | 0.0 |
 | `core.artwork` | 504,013 | 159.2 | 43.1 |
 | `core.constituent` | 63,076 | 10.1 | 5.7 |
+| `core.constituent_source_id` | 0 | 0.0 | 0.0 |
 | `core.artwork_constituent` | 479,648 | 36.5 | 43.7 |
 | `core.place` | 7,491 | 0.6 | 0.8 |
 | `core.artwork_place` | 98,387 | 7.0 | 9.1 |

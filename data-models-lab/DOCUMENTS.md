@@ -29,7 +29,7 @@ Timing method, for both stores: **cold** is the first run right after restarting
 |---|---|---|---|---|---|
 | Mongo `artworks` | 504,013 | 1,314 B (BSON) | 33,157 B (met/385517: 149 constituents) | 631.6 MiB uncompressed, 308.3 MiB on disk | 43.4 MiB |
 | Mongo `constituents` + `parties` | 63,076 + 17,932 | 315 B, 124 B | | 21.1 MiB uncompressed, 8.7 MiB on disk | 3.6 MiB |
-| Postgres `core` schema (10 tables) | 2,635,727 rows | | | 325.1 MiB (heap + TOAST) | 217.0 MiB |
+| Postgres `core` schema (12 tables) | 2,635,728 rows | | | 325.1 MiB (heap + TOAST) | 217.0 MiB |
 
 Per table sizes are in `RESULTS-mongo.md`. Mongo sizes are measured on a fresh `make mongo-load`. They changed with the title fix ([audit item 8](docs/findings/document-design-vs-implementation.md)): `title.english` is now null instead of a copy of the display title when there is no `|`, which took the average from 1,356 to 1,314 B and the data from 651.9 to 631.6 MiB. The on-disk size is not stable between loads: two identical loads before the fix (same `dbHash`) took 278.2 and 305.8 MiB for `artworks`. The m6 runs left dead tuples in `core.artwork_acquisition`, which grew from 45.7 MiB after the first run to 46.5 MiB.
 
@@ -89,7 +89,7 @@ These are things the measurements and the code show, without explanation.
   - **Merge:** in Postgres, the id kept decides the cost, 1 row against 2,210. In Mongo the cost is set by the copies of the name and does not depend on which id is kept.
   - **Uniqueness:** only Postgres refused the duplicate name.
   - **Reverts:** both had to save state first. Postgres kept temporary tables; the Mongo script kept the (artwork, `seq`) pairs it had moved.
-- **Size:** `artworks` holds 631.6 MiB of uncompressed BSON, compressed to 308.3 MiB on disk. Postgres `core` holds 325.1 MiB of tables plus 217.0 MiB of indexes. The Mongo indexes total 47.0 MiB, because the link tables that Postgres indexes do not exist in Mongo.
+- **Size:** `artworks` holds 631.6 MiB of uncompressed BSON, compressed to 308.3 MiB on disk. Postgres `core` (all 12 tables) holds 325.1 MiB of tables plus 217.0 MiB of indexes. The Mongo indexes total 47.0 MiB, because the link tables that Postgres indexes do not exist in Mongo.
 - **Tooling:** in mongosh 2.14.3, `explain("executionStats").updateMany` is not a function, so updates were explained with the `explain` command. A `$lookup` stage reports `totalDocsExamined` as a 64-bit Long, outside the cursor's own `executionStats`, and the harness has to add the two together.
 
 ## References
@@ -104,5 +104,6 @@ These are things the measurements and the code show, without explanation.
 
 ## Changelog
 
+- **2026-12-25**: The Postgres size now sums all 12 `core` tables. `core.source` (1 row) and `core.constituent_source_id` (0 rows) were missing; together they add 48 KiB (24 KiB of tables, 24 KiB of indexes), so the total is unchanged at one decimal: 325.1 MiB of tables and 217.0 MiB of indexes.
 - **2026-12-25**: Sizes updated after the title fix (audit item 8): 1,314 B average, 631.6 MiB of data, 308.3 MiB on disk.
 - **2026-12-25**: First version. Session 3: the document projection, m1–m6, and their comparison with Postgres. m6 was split into a rename and a merge after the unique-constraint collision.

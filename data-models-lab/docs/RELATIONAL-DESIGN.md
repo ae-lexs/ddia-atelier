@@ -174,7 +174,7 @@ Read the diagram through the five questions:
 | `constituent_source_id` | One real person has many source IDs; merges Met and Chicago | 2 |
 | `place` (self-referencing) | A hierarchy that differs by country (Kleppmann's Figure 3-6) | 3 |
 | `party` and `artwork_acquisition` | Answers "same donor"; derived from `credit_line` | 5, 7 |
-| `term` | Identity by AAT URI, not by label | 2 |
+| `term` | Identity by normalized label (migration 002; 001 used the AAT URI). The AAT URI is kept as an indexed, non-unique attribute, because the authority is coarser than the Met's vocabulary | 2, revised in §6 |
 | `provenance_event` | Ordered one-to-many relationship; the original text is always kept | 3, 5 |
 | `period`, `culture` as columns | No attributes of their own | 1, 5 |
 
