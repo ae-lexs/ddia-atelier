@@ -4,6 +4,8 @@
 
 **Where it stands:** session 1 built the environment, the raw data, a schema-on-read landing of the Met CSV in Postgres, and [`reports/PROFILE.md`](reports/PROFILE.md). Session 2 loaded the Met into the relational model v1 (`postgres/migrations/`, [`docs/RELATIONAL-DESIGN.md`](docs/RELATIONAL-DESIGN.md)); [`reports/INGEST-met.md`](reports/INGEST-met.md) reports the load, and [`docs/findings/met-constituent-id-spike.md`](docs/findings/met-constituent-id-spike.md) the check of the CSV's Constituent ID against the Met API. Session 3 closed the relational phase ([`docs/backlog.md`](docs/backlog.md)) and built the document model in MongoDB; [`reports/PROJECTION-mongo.md`](reports/PROJECTION-mongo.md) compares the two on the same questions. Session 4 loaded the graph model into Neo4j ([`docs/GRAPH-DESIGN.md`](docs/GRAPH-DESIGN.md), [`reports/PROJECTION-neo4j.md`](reports/PROJECTION-neo4j.md)) and measured every question in all three stores under one protocol ([`queries/RESULTS-all.md`](queries/RESULTS-all.md); the summary is below). Next: phase 2, the Chicago data and provenance, and the cost of a schema change in each model.
 
+**Phase 2 (brief 05b):** Chicago's 140,380 artworks are in every store, by seven schema changes, each measured per store in [`reports/EVOLUTION-LEDGER.md`](reports/EVOLUTION-LEDGER.md). Q1–Q6 rerun with both sources: 62 of 62 checks match ([`queries/RESULTS-all.md`](queries/RESULTS-all.md)).
+
 ## What's here
 
 | Path | What it is |
@@ -168,6 +170,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-26**: Q1–Q6 rerun with both sources and a Chicago anchor; per-source expected counts; ledger summary.
 - **2026-12-26**: Credit-line parser v1 (brief 05b, D3): `ingest/credit_line.py`, `make reparse-credit`.
 - **2026-12-26**: Chicago into `core`: `make ingest-aic` (`ingest/aic_to_core.py`, `ingest/provenance.py`), finding `aic-ingest-decisions.md`.
 - **2026-12-26**: Migration 004, the title split (brief 05b, D5).

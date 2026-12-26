@@ -65,7 +65,8 @@ const op = (coll, name, args, kw = {}) => ({ coll, op: name, args, kw });
 const spec = (step, ops) => print("SPEC " + EJSON.stringify({ step, ops }, { relaxed: false }));
 // ---------------------------------------------------------------------
 
-const EXPECTED = { hop1_works: 2689, hop2_new_works: 18739 };
+// Met + Chicago (brief 05b); the Met alone was 2689 / 18739 (reports/EVOLUTION-LEDGER.md, the rerun)
+const EXPECTED = { hop1_works: 3247, hop2_new_works: 31979 };
 function check(step, got) {
   if (got.hop1_works !== EXPECTED.hop1_works || got.hop2_new_works !== EXPECTED.hop2_new_works) {
     print(`MISMATCH ${step}: ${JSON.stringify(got)} vs Postgres ${JSON.stringify(EXPECTED)}`);

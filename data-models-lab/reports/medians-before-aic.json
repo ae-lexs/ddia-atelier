@@ -1,0 +1,61 @@
+{
+ "_about": "Warm medians (ms) before Chicago was loaded: the Met alone, parser v0, from queries/RESULTS-all.md as of commit ba4290a. Read by tools/lab/results_all.py for the before/after column. Fixed: not regenerated.",
+ "medians": {
+  "Q1 one artwork": {
+   "postgres": 1.7,
+   "mongo": 0.1,
+   "neo4j": 3.4
+  },
+  "Q1 from the JSONB read model (absorption)": {
+   "postgres": 0.9
+  },
+  "Q2 same donor": {
+   "postgres": 4.1,
+   "mongo": 8.0,
+   "neo4j": 6.9
+  },
+  "Q3 declarative": {
+   "postgres": 2065.0,
+   "mongo": 123.8,
+   "neo4j": 51.1
+  },
+  "Q3 hand-planned": {
+   "postgres": 22.8,
+   "mongo": 48.0
+  },
+  "Q3 hand-planned, Mongo round trips only": {
+   "mongo": 51.5
+  },
+  "Q3 depth k = 1..3": {
+   "postgres": 250.2,
+   "neo4j": 118.0
+  },
+  "Q4 per period (a-d)": {
+   "postgres": 267.2,
+   "mongo": 1388.4,
+   "neo4j": 528.6
+  },
+  "Q5 provenance (a-b)": {
+   "postgres": 163.4,
+   "mongo": 330.5,
+   "neo4j": 140.2
+  },
+  "Rename a party": {
+   "postgres": 0.5,
+   "mongo": 16.2,
+   "neo4j": 4.7
+  },
+  "Rename, with every JSONB copy, one transaction (absorption)": {
+   "postgres": 47.6
+  },
+  "Merge, keeping the larger party": {
+   "postgres": 1.8,
+   "mongo": 16.5,
+   "neo4j": 7.4
+  },
+  "Merge, keeping the smaller party (Postgres rolled back, Mongo reverted)": {
+   "postgres": 10.7,
+   "mongo": 26.4
+  }
+ }
+}

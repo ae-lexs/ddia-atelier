@@ -50,6 +50,9 @@ COMMIT;
 -- (b') the naive direction: keep the smaller id, then roll back
 BEGIN;
 UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_small) WHERE party_id = (SELECT party_id FROM m6_big);
+-- since brief 05b a Chicago provenance event cites the larger party; the foreign key refuses the delete without this
+-- (reports/EVOLUTION-LEDGER.md, the rerun)
+UPDATE provenance_event SET party_id = (SELECT party_id FROM m6_small) WHERE party_id = (SELECT party_id FROM m6_big);
 DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_big);
 ROLLBACK;
 

@@ -19,6 +19,19 @@ mongo_spec() {
     | grep '^SPEC ' > "$2"
 }
 proto() { docker compose run --rm -T tools python -I tools/lab/protocol.py "$@"; }
+# The Chicago anchor (brief 05b): the same Q1 and Q5 files, with the anchor literal
+# met/45434 replaced by aic/111442 on the lines that name it. A harness substitution,
+# not a new query: logs/protocol/anchor/<file>.aic.<ext>, results named the same way.
+ANCHOR_FILES=(q1_one_artwork q1_jsonb_read_model q5_provenance)
+anchored() {   # anchored <store dir> <ext>: print the substituted copies that exist
+  mkdir -p logs/protocol/anchor
+  for stem in "${ANCHOR_FILES[@]}"; do
+    src="queries/$1/$stem.$2"; [ -f "$src" ] || continue
+    dst="logs/protocol/anchor/$stem.aic.$2"
+    sed -E -e "/45434/s/(['\"])met(['\"])/\\1aic\\2/g" -e "/45434/s/45434/111442/g" "$src" > "$dst"
+    echo "$dst"
+  done
+}
 stores=("$@")
 [ ${#stores[@]} -eq 0 ] && stores=(postgres mongo neo4j)
 mkdir -p logs/protocol/mongo
@@ -37,15 +50,15 @@ mkdir -p logs/protocol/mongo
 } > logs/protocol/environment.txt
 for store in "${stores[@]}"; do
   case $store in
-    postgres) for f in queries/postgres/q*.sql; do restart postgres; proto postgres "$f"; done ;;
-    mongo)    for f in queries/mongo/q*.js; do mongo_spec "$f" "logs/protocol/mongo/$(basename "$f").spec"; done
-              for f in queries/mongo/q*.js; do restart mongo; proto mongo "$f"; done
+    postgres) for f in queries/postgres/q*.sql $(anchored postgres sql); do restart postgres; proto postgres "$f"; done ;;
+    mongo)    for f in queries/mongo/q*.js $(anchored mongo js); do mongo_spec "$f" "logs/protocol/mongo/$(basename "$f").spec"; done
+              for f in queries/mongo/q*.js $(anchored mongo js); do restart mongo; proto mongo "$f"; done
               # q6_rename_party.js writes and reverts 22 times: its operations, recomputed from the data, must not change
               mongo_spec queries/mongo/q6_rename_party.js logs/protocol/mongo/q6_after.spec
               cmp -s logs/protocol/mongo/q6_rename_party.js.spec logs/protocol/mongo/q6_after.spec \
                 && echo "q6 (mongo): parties and artworks back in their starting state" \
                 || { echo "q6 (mongo): state changed by the runs" >&2; exit 1; } ;;
-    neo4j)    for f in queries/neo4j/q*.cypher; do restart neo4j; proto neo4j "$f"; done ;;
+    neo4j)    for f in queries/neo4j/q*.cypher $(anchored neo4j cypher); do restart neo4j; proto neo4j "$f"; done ;;
     *) echo "unknown store: $store" >&2; exit 2 ;;
   esac
 done

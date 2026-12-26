@@ -2,6 +2,27 @@
 
 Brief 05b ([`BRIEF-05b-aic-decisions.md`](../docs/briefs/BRIEF-05b-aic-decisions.md)). One section per change, in the order applied; one row per store. Each change is its own commit.
 
+## Summary
+
+Seven changes, seven commits. 140,380 Chicago artworks joined 504,013 from the Met in every store, and **all 62 result checks match across the three stores**, for both sources and both anchors.
+
+| Change | Postgres core | `artwork_doc` | Mongo | Neo4j | Query files broken |
+|---|---|---|---|---|---|
+| 1 · D5 title split (004) | rename + add + backfill, 0.81 s slowest read | code | code | code | `q2_same_donor.sql` (column renamed) |
+| 2 · D2 identity crosswalk (006) | DDL, 0.039 s | — | — | — | — |
+| 3 · D6 `extra jsonb` (007) | DDL, 0.006 s | code | code; nothing to change in the store | code; nested values become JSON strings | — |
+| 4 · D7 provenance | no DDL (table since 001) | code | code | code + 4 import files | `q5_provenance.cypher` (`OWNED_BY` placeholder) |
+| 5 · Chicago ingest | 206.8 s at host load ≈11 (54.9 s quiet), slowest read 115 ms | — | — | — | — |
+| 6 · D3 parser v1 + reparse | 17.8 s in one transaction, slowest read 20.8 ms | — | — | — | — |
+| 7 · Re-projection | — | **readers blocked 96.6 s** (`TRUNCATE` lock) | **299 empty reads**, unindexed until rebuilt | **offline**; a 93.8 s read that failed (`BookmarkTimeout`) | the hardcoded Met totals in `core_to_neo4j.py` |
+| The rerun (below) | — | — | — | — | `q6_rename_party.sql` (FK), `q3_two_hops.js` (hardcoded totals) |
+
+What it shows:
+- **A schema change costs little where the store has a schema.** Postgres's migrations applied in milliseconds without blocking reads, and the store checked their meaning (CHECKs, keys, foreign keys).
+- **Rebuilding a projection costs a lot.** Each derived store is replaced wholesale, and each fails differently while it happens: one blocks, one reads empty, one goes offline.
+- **Mongo and Neo4j accepted every new field with no change, and checked none.** Their schema is the projection code: the clash checks, the property naming, the `NEXT` order.
+- **The one integrity surprise was caught by Postgres.** A Chicago provenance event cites the Met's `Mrs. H. O. Havemeyer`. The foreign key refused a merge that forgot it. Mongo would have left a dangling `party_key`.
+
 ## How it is measured
 
 - **Availability:** [`scripts/ledger-event.sh`](../scripts/ledger-event.sh) runs the change between 5 s of baseline and 5 s after, while [`tools/lab/reader_loop.py`](../tools/lab/reader_loop.py) issues each store's own Q1 for the Met anchor (object 45434) every 100 ms.
@@ -108,6 +129,34 @@ The Chicago anchor's chain, as each store holds it (aic 111442, *The Child's Bat
 - **The chain:** 9 events. `artwork_doc` and Mongo hold `provenance[]` of length 9; Neo4j has `NEXT` 1→9, with `BY` on events 8 (Durand-Ruel) and 9 (the Art Institute).
 - **Rule artifact, kept as specified:** the `;` split cuts its bracketed notes. Events 4 and 7 are note fragments (`copy in curatorial object file]`), and event 6 takes `end_year` 2026 from a note dated "Mar. 23, 2026". Across Chicago, 5,513 events end in 2020 or later and 13 after 2026.
 
+## The rerun: Q1–Q6 with both sources
+
+`make results-all`: the one protocol (1 cold and 10 warm runs per file, the container restarted before each), now also over the Chicago anchor. Results are in [`queries/RESULTS-all.md`](../queries/RESULTS-all.md), with a before/after-Chicago median column; the before medians are fixed in [`medians-before-aic.json`](medians-before-aic.json). The host's load average was about 5 during the run, against an unrecorded load for the run before.
+
+**Expected counts** ([`expected-counts.json`](expected-counts.json)) are now per source. The Met's own values were measured again under v1, by running the unchanged Q2–Q5 files over the Met alone: Chicago's rows were deleted in a transaction that was rolled back. They are unchanged (Q3 2,689 / 18,739). So Chicago's are the totals minus the Met's:
+- **Q3:** hop 1 +558, hop 2 +13,240, through constituents merged by D2 (Hokusai: 985 neighbours).
+- **Q5:** 36,154 works with provenance.
+- **Q2 and Q4:** 0. **Q4 asks only about the Met** (its `WHERE source_id = 'met'`), so Chicago's styles never reach it.
+
+**The Chicago anchor** is aic 111442, *The Child's Bath* by Mary Cassatt: 9 provenance events, 2 resolved, and an artist merged with the Met's Cassatt (136 Met works). It is a harness substitution: [`scripts/run-protocol.sh`](../scripts/run-protocol.sh) copies the Q1 and Q5 files with `met`/`45434` replaced by `aic`/`111442` on the anchor lines only. Q1 gives 17 naive rows (1 constituent, 17 terms, 1 place, 1 acquisition), and Q5 gives the 9 events in order with 2 owners resolved, in all three stores. Q5 is live.
+
+Query files the rerun broke, and the minimal fixes, outside the PREDICTIONS blocks:
+
+| File | Broke | Fix (diff) |
+|---|---|---|
+| `queries/postgres/q6_rename_party.sql` | The (b′) merge deletes `Mrs. H. O. Havemeyer`, and a Chicago provenance event (aic 29401, "Mrs. H. O. Havemeyer (died 1929), New York, to 1930") now cites it. The foreign key refused the delete: `ForeignKeyViolation` | `+UPDATE provenance_event SET party_id = (SELECT party_id FROM m6_small) WHERE party_id = (SELECT party_id FROM m6_big);` before the delete, with a two-line comment (rolled back like the rest of (b′)). `results_all.py`'s unit indexes moved by one |
+| `queries/mongo/q3_two_hops.js` | Its self-check hardcodes the Met-only Postgres answer and quits on a mismatch; the pipeline correctly found 3,247 / 31,979 | `-const EXPECTED = { hop1_works: 2689, hop2_new_works: 18739 };` `+const EXPECTED = { hop1_works: 3247, hop2_new_works: 31979 };`, plus a comment naming the old values |
+
+Not broken, but not checked either:
+- **Mongo's merge:** m6b′ would leave `provenance[].party_key` pointing at the removed party. The file doesn't touch `provenance[]`, and nothing in Mongo notices.
+- **Neo4j's merge:** c6 removes the smaller party, which has no `BY` relationship. A plain `DELETE` would refuse one that had.
+
+The largest before/after changes in warm medians:
+- **Mongo Q4: 1,388 → 10,761 ms (7.75×), with the same work** (1,110,701 documents / 1,191,205 keys). Q4 reads only the Met's works, but `artworks` grew from 631.6 MiB to 1,263 MiB of uncompressed BSON, past the 1 GiB WiredTiger cache, so the same scan now reads from disk. Postgres's Q4 rose only 1.19×.
+- **Mongo Q3:** 3.3× (pipeline) and 6.0× (hand-planned), against 1.65× more documents examined (44,465 vs 26,876).
+- **Q5, both anchors:** 1.5× in Postgres, 2.7× in Mongo and 2.1× in Neo4j, from the full scan over 644,393 works.
+- **Faster:** Neo4j Q3 (0.55×), with more db hits. The effect isn't explained here.
+
 ## References
 
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., ch. 2 (schema-on-read against schema-on-write) and ch. 5 (encoding and evolution).
@@ -117,6 +166,7 @@ The Chicago anchor's chain, as each store holds it (aic 111442, *The Child's Bat
 
 ## Changelog
 
+- **2026-12-26**: The rerun, the two query-file fixes, and the summary.
 - **2026-12-26**: Change 7 (the re-projection).
 - **2026-12-26**: Change 6 (D3, parser v1 and the reparse).
 - **2026-12-26**: Change 5 (the Chicago ingest).

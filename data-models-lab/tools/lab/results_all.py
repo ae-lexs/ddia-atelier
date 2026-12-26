@@ -62,10 +62,15 @@ def work(us):
     return " / ".join(f"{v:,}" for v in w.values())
 
 
+def source(store, name):
+    """The query file: a Chicago-anchor copy (<file>.aic.<ext>) is made by scripts/run-protocol.sh."""
+    return pathlib.Path("logs/protocol/anchor" if ".aic." in name else f"queries/{store}") / name
+
+
 def lines(store, name, refs, block=None):
     if store == "mongo":   # the lines between the file's query markers
         n, inside = 0, False
-        for l in (pathlib.Path("queries/mongo") / name).read_text().splitlines():
+        for l in source(store, name).read_text().splitlines():
             s = l.strip()
             if s.startswith("// --- query"):
                 inside = block is None or block in s
@@ -103,11 +108,18 @@ QUESTIONS = [
     ("Q5 provenance (a-b)", ("q5_provenance.sql", [1, 2]),
      ("q5_provenance.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"]),
      ("q5_provenance.cypher", [0, 1])),
+    # The Chicago anchor (aic 111442): the same files, anchor literal substituted by the harness
+    ("Q1 one artwork, Chicago anchor", ("q1_one_artwork.aic.sql", [3]), ("q1_one_artwork.aic.js", ["m1 one document"]),
+     ("q1_one_artwork.aic.cypher", [2])),
+    ("Q1 from the JSONB read model, Chicago anchor", ("q1_jsonb_read_model.aic.sql", [1]), None, None),
+    ("Q5 provenance (a-b), Chicago anchor", ("q5_provenance.aic.sql", [1, 2]),
+     ("q5_provenance.aic.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"]),
+     ("q5_provenance.aic.cypher", [0, 1])),
     ("Rename a party", ("q6_rename_party.sql", [1]), ("q6_rename_party.js", ["m6a rename"], "(a)"), ("q6_rename_party.cypher", [0])),
     ("Rename, with every JSONB copy, one transaction (absorption)", ("q6_rename_with_doc.sql", [1, 2, 3, 4]), None, None),
     ("Merge, keeping the larger party", ("q6_rename_party.sql", [6, 7, 8, 9, 10]), ("q6_rename_party.js", ["m6b merge"], "(b)"),
      ("q6_rename_party.cypher", [2])),
-    ("Merge, keeping the smaller party (Postgres rolled back, Mongo reverted)", ("q6_rename_party.sql", [16, 17, 18, 19]),
+    ("Merge, keeping the smaller party (Postgres rolled back, Mongo reverted)", ("q6_rename_party.sql", [16, 17, 18, 19, 20]),
      ("q6_rename_party.js", ["m6b' merge, keeping the smaller"], "(b')"), None),
 ]
 STORES = ("postgres", "mongo", "neo4j")
@@ -160,10 +172,23 @@ def main():
             s = summarize(times(us))
             detail.append((label, store, s))
             cells.append(f"{f1(s[1])} / {f1(s[2])} · {work(us)} · {lines(store, name, refs, *block)}")
-            files.append(f"[`{name}`]({DIRS[store]}{name})")
+            orig = name.replace(".aic.", ".")
+            files.append(f"[`{orig}`]({DIRS[store]}{orig})")
         w.append(f"| {label} | " + " | ".join(cells) + f" | {', '.join(dict.fromkeys(files))} |")
     w += ["", "Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no depth sweep (BRIEF-04 asks "
           "for Cypher and SQL only). The smaller-party merge is rolled back in Postgres and reverted by hand in Mongo (a standalone server has no transaction); Neo4j's c6 doesn't write it.", ""]
+
+    before = json.loads(pathlib.Path("reports/medians-before-aic.json").read_text())["medians"]
+    w += ["## Before and after Chicago", "",
+          "Warm medians, ms. **Before:** the Met alone (504,013 artworks, parser v0), from `reports/medians-before-aic.json` "
+          "(the previous protocol run). **After:** this run, with Chicago loaded (644,393 artworks) and parser v1. The "
+          "Chicago-anchor rows have no before.", "",
+          "| Question | Store | Before | After | After / before |", "|---|---|---|---|---|"]
+    for l, st, (c, m, p, x) in detail:
+        b = before.get(l, {}).get(st)
+        w.append(f"| {l} | {st.capitalize()} | {f1(b) if b is not None else '—'} | {f1(m)} | "
+                 f"{f'{m / b:.2f}×' if b else '—'} |")
+    w.append("")
 
     w += ["## Cold, median, p95 and max", "", "| Question | Store | Cold ms | Warm median | Warm p95 | Warm max |",
           "|---|---|---|---|---|---|"]
@@ -222,11 +247,26 @@ def main():
     for src in EXPECTED["sources"]:   # per source, not summed
         checks += [(f"Q5 {SOURCE_NAME.get(src, src)} works with provenance ({s})", EXPECTED["sources"][src]["q5_works_with_provenance"], d.get(src))
                    for s, d in q5.items()]
+    q5a = {"Postgres": res("postgres", "q5_provenance.aic.sql", 1)["result"],
+           "Mongo": res("mongo", "q5_provenance.aic.js", "m5a provenance chain of the anchor")["result"],
+           "Neo4j": res("neo4j", "q5_provenance.aic.cypher", 0)["result"]}
+    resolved = {"Postgres": lambda e: e["owner"] != "(unresolved)", "Mongo": lambda e: e.get("party_key") is not None,
+                "Neo4j": lambda e: e["owner"] is not None}
+    checks += [("Chicago anchor: Q1 naive rows (Postgres)", E("aic_anchor_q1_naive_rows"), first("postgres", "q1_one_artwork.aic.sql", 1)["naive_rows"]),
+               ("Chicago anchor: Q1 naive rows (Neo4j, one OPTIONAL MATCH per type)", E("aic_anchor_q1_naive_rows"),
+                first("neo4j", "q1_one_artwork.aic.cypher", 1)["naive_rows"]),
+               ("Chicago anchor: Q1 the document (Mongo)", E("aic_anchor_q1_document"), nrows("mongo", "q1_one_artwork.aic.js", "m1 one document")),
+               ("Chicago anchor: Q1 from the JSONB read model, one document (Postgres)", E("aic_anchor_q1_jsonb_document"),
+                nrows("postgres", "q1_jsonb_read_model.aic.sql", 1))]
+    for s, rows in q5a.items():
+        checks += [(f"Chicago anchor: Q5 events in order ({s})", E("aic_anchor_q5_events"),
+                    len(rows) if [e["seq"] for e in rows] == list(range(1, len(rows) + 1)) else -1),
+                   (f"Chicago anchor: Q5 owners resolved to a party ({s})", E("aic_anchor_q5_resolved"), sum(map(resolved[s], rows)))]
     q6doc = first("postgres", "q6_rename_with_doc.sql", 9)
     checks += [("Q1 from the JSONB read model: one document (Postgres)", E("q1_jsonb_document"), nrows("postgres", "q1_jsonb_read_model.sql", 1)),
                ("q6_rename_with_doc reverted: documents with the old name (Postgres)", E("q6_docs_with_old_name"), q6doc["docs_with_old_name"]),
                ("q6_rename_with_doc reverted: documents with the new name (Postgres)", E("q6_docs_with_new_name"), q6doc["docs_with_new_name"])]
-    pend = by(res("postgres", "q6_rename_party.sql", 20)["result"], "name", "acquisition_rows")
+    pend = by(res("postgres", "q6_rename_party.sql", 21)["result"], "name", "acquisition_rows")
     nend = by(res("neo4j", "q6_rename_party.cypher", 4)["result"], "name", "acquisition_relationships")
     same = (LOG / "mongo" / "q6_rename_party.js.spec").read_text() == (LOG / "mongo" / "q6_after.spec").read_text()
     checks += [("Writes reverted: Mrs. H. O. Havemeyer rows (Postgres)", E("q6_mrs_havemeyer_rows"), pend.get("Mrs. H. O. Havemeyer")),

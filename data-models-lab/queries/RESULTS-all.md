@@ -19,56 +19,110 @@ Each cell: warm median / p95 ms · work · lines of query code.
 
 | Question | Postgres (rows) | Mongo (docs / keys) | Neo4j (db hits) | Files |
 |---|---|---|---|---|
-| Q1 one artwork | 1.7 / 2.6 · 13 · 55 | 0.1 / 0.3 · 1 / 1 · 2 | 3.4 / 9.0 · 65 · 25 | [`q1_one_artwork.sql`](postgres/q1_one_artwork.sql), [`q1_one_artwork.js`](mongo/q1_one_artwork.js), [`q1_one_artwork.cypher`](neo4j/q1_one_artwork.cypher) |
-| Q1 from the JSONB read model (absorption) | 0.9 / 1.4 · 2 · 4 | not written | not written | [`q1_jsonb_read_model.sql`](postgres/q1_jsonb_read_model.sql) |
-| Q2 same donor | 4.1 / 5.4 · 4,503 · 18 | 8.0 / 8.8 · 2,304 / 4,498 · 13 | 6.9 / 15.3 · 9,003 · 7 | [`q2_same_donor.sql`](postgres/q2_same_donor.sql), [`q2_same_donor.js`](mongo/q2_same_donor.js), [`q2_same_donor.cypher`](neo4j/q2_same_donor.cypher) |
-| Q3 declarative | 2,065.0 / 2,163.7 · 1,615,978 · 36 | 123.8 / 166.7 · 26,876 / 33,779 · 29 | 51.1 / 72.3 · 109,220 · 15 | [`q3_two_hops.sql`](postgres/q3_two_hops.sql), [`q3_two_hops.js`](mongo/q3_two_hops.js), [`q3_two_hops.cypher`](neo4j/q3_two_hops.cypher) |
-| Q3 hand-planned | 22.8 / 28.1 · 47,103 · 45 | 48.0 / 86.4 · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](postgres/q3_two_hops_local.sql), [`q3_two_hops.js`](mongo/q3_two_hops.js) |
-| Q3 hand-planned, Mongo round trips only | not written | 51.5 / 68.2 · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops.js`](mongo/q3_two_hops.js) |
-| Q3 depth k = 1..3 | 250.2 / 364.3 · 435,851 · 62 | not written | 118.0 / 161.4 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](postgres/q3_depth_sweep.sql), [`q3_depth_sweep.cypher`](neo4j/q3_depth_sweep.cypher) |
-| Q4 per period (a-d) | 267.2 / 303.5 · 1,603,627 · 24 | 1,388.4 / 1,997.2 · 1,110,701 / 1,191,205 · 17 | 528.6 / 915.2 · 4,719,015 · 14 | [`q4_per_period.sql`](postgres/q4_per_period.sql), [`q4_per_period.js`](mongo/q4_per_period.js), [`q4_per_period.cypher`](neo4j/q4_per_period.cypher) |
-| Q5 provenance (a-b) | 163.4 / 241.2 · 504,014 · 12 | 330.5 / 397.7 · 504,014 / 1 · 6 | 140.2 / 254.9 · 2,016,057 · 6 | [`q5_provenance.sql`](postgres/q5_provenance.sql), [`q5_provenance.js`](mongo/q5_provenance.js), [`q5_provenance.cypher`](neo4j/q5_provenance.cypher) |
-| Rename a party | 0.5 / 5.9 · 1 · 1 | 16.2 / 20.0 · 2,211 / 2,211 · 6 | 4.7 / 7.9 · 4 · 3 | [`q6_rename_party.sql`](postgres/q6_rename_party.sql), [`q6_rename_party.js`](mongo/q6_rename_party.js), [`q6_rename_party.cypher`](neo4j/q6_rename_party.cypher) |
-| Rename, with every JSONB copy, one transaction (absorption) | 47.6 / 69.7 · 2,212 · 10 | not written | not written | [`q6_rename_with_doc.sql`](postgres/q6_rename_with_doc.sql) |
-| Merge, keeping the larger party | 1.8 / 2.8 · 7 · 3 | 16.5 / 29.6 · 2,213 / 2,215 · 9 | 7.4 / 11.2 · 24 · 10 | [`q6_rename_party.sql`](postgres/q6_rename_party.sql), [`q6_rename_party.js`](mongo/q6_rename_party.js), [`q6_rename_party.cypher`](neo4j/q6_rename_party.cypher) |
-| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | 10.7 / 15.7 · 2,214 · 2 | 26.4 / 33.1 · 2,211 / 2,211 · 7 | not written | [`q6_rename_party.sql`](postgres/q6_rename_party.sql), [`q6_rename_party.js`](mongo/q6_rename_party.js) |
+| Q1 one artwork | 1.3 / 2.2 · 13 · 55 | 0.2 / 1.1 · 1 / 1 · 2 | 3.4 / 9.6 · 65 · 25 | [`q1_one_artwork.sql`](postgres/q1_one_artwork.sql), [`q1_one_artwork.js`](mongo/q1_one_artwork.js), [`q1_one_artwork.cypher`](neo4j/q1_one_artwork.cypher) |
+| Q1 from the JSONB read model (absorption) | 0.7 / 1.2 · 2 · 4 | not written | not written | [`q1_jsonb_read_model.sql`](postgres/q1_jsonb_read_model.sql) |
+| Q2 same donor | 3.4 / 4.4 · 4,503 · 18 | 7.1 / 9.2 · 2,304 / 4,498 · 13 | 7.8 / 13.5 · 9,003 · 7 | [`q2_same_donor.sql`](postgres/q2_same_donor.sql), [`q2_same_donor.js`](mongo/q2_same_donor.js), [`q2_same_donor.cypher`](neo4j/q2_same_donor.cypher) |
+| Q3 declarative | 2,559.5 / 2,649.3 · 2,036,264 · 36 | 408.9 / 628.1 · 44,465 / 51,387 · 29 | 28.1 / 46.1 · 150,992 · 15 | [`q3_two_hops.sql`](postgres/q3_two_hops.sql), [`q3_two_hops.js`](mongo/q3_two_hops.js), [`q3_two_hops.cypher`](neo4j/q3_two_hops.cypher) |
+| Q3 hand-planned | 28.4 / 34.0 · 66,878 · 45 | 288.2 / 393.6 · 38,476 / 51,387 · 20 | same as declarative | [`q3_two_hops_local.sql`](postgres/q3_two_hops_local.sql), [`q3_two_hops.js`](mongo/q3_two_hops.js) |
+| Q3 hand-planned, Mongo round trips only | not written | 272.5 / 369.1 · 38,476 / 51,387 · 20 | same as declarative | [`q3_two_hops.js`](mongo/q3_two_hops.js) |
+| Q3 depth k = 1..3 | 335.1 / 481.5 · 584,208 · 62 | not written | 251.8 / 398.2 · 1,353,038 · 24 | [`q3_depth_sweep.sql`](postgres/q3_depth_sweep.sql), [`q3_depth_sweep.cypher`](neo4j/q3_depth_sweep.cypher) |
+| Q4 per period (a-d) | 318.9 / 382.1 · 2,024,768 · 24 | 10,761.4 / 17,276.7 · 1,110,701 / 1,191,205 · 17 | 563.0 / 1,290.3 · 5,550,251 · 14 | [`q4_per_period.sql`](postgres/q4_per_period.sql), [`q4_per_period.js`](mongo/q4_per_period.js), [`q4_per_period.cypher`](neo4j/q4_per_period.cypher) |
+| Q5 provenance (a-b) | 245.9 / 280.6 · 753,003 · 12 | 882.0 / 974.7 · 644,394 / 1 · 6 | 289.7 / 765.5 · 2,040,206 · 7 | [`q5_provenance.sql`](postgres/q5_provenance.sql), [`q5_provenance.js`](mongo/q5_provenance.js), [`q5_provenance.cypher`](neo4j/q5_provenance.cypher) |
+| Q1 one artwork, Chicago anchor | 3.2 / 4.7 · 41 · 55 | 0.2 / 0.2 · 1 / 1 · 2 | 4.1 / 10.7 · 221 · 25 | [`q1_one_artwork.sql`](postgres/q1_one_artwork.sql), [`q1_one_artwork.js`](mongo/q1_one_artwork.js), [`q1_one_artwork.cypher`](neo4j/q1_one_artwork.cypher) |
+| Q1 from the JSONB read model, Chicago anchor | 0.6 / 1.0 · 2 · 4 | not written | not written | [`q1_jsonb_read_model.sql`](postgres/q1_jsonb_read_model.sql) |
+| Q5 provenance (a-b), Chicago anchor | 241.8 / 287.9 · 753,014 · 12 | 915.5 / 1,053.1 · 644,394 / 1 · 6 | 292.8 / 887.4 · 2,040,266 · 7 | [`q5_provenance.sql`](postgres/q5_provenance.sql), [`q5_provenance.js`](mongo/q5_provenance.js), [`q5_provenance.cypher`](neo4j/q5_provenance.cypher) |
+| Rename a party | 0.6 / 1.2 · 1 · 1 | 19.4 / 25.4 · 2,211 / 2,211 · 6 | 4.0 / 6.8 · 4 · 3 | [`q6_rename_party.sql`](postgres/q6_rename_party.sql), [`q6_rename_party.js`](mongo/q6_rename_party.js), [`q6_rename_party.cypher`](neo4j/q6_rename_party.cypher) |
+| Rename, with every JSONB copy, one transaction (absorption) | 53.7 / 85.1 · 2,212 · 10 | not written | not written | [`q6_rename_with_doc.sql`](postgres/q6_rename_with_doc.sql) |
+| Merge, keeping the larger party | 1.7 / 2.7 · 7 · 3 | 20.8 / 29.8 · 2,213 / 2,215 · 9 | 6.0 / 9.8 · 25 · 10 | [`q6_rename_party.sql`](postgres/q6_rename_party.sql), [`q6_rename_party.js`](mongo/q6_rename_party.js), [`q6_rename_party.cypher`](neo4j/q6_rename_party.cypher) |
+| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | 10.8 / 17.9 · 2,217 · 3 | 25.3 / 33.5 · 2,211 / 2,211 · 7 | not written | [`q6_rename_party.sql`](postgres/q6_rename_party.sql), [`q6_rename_party.js`](mongo/q6_rename_party.js) |
 
 Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no depth sweep (BRIEF-04 asks for Cypher and SQL only). The smaller-party merge is rolled back in Postgres and reverted by hand in Mongo (a standalone server has no transaction); Neo4j's c6 doesn't write it.
+
+## Before and after Chicago
+
+Warm medians, ms. **Before:** the Met alone (504,013 artworks, parser v0), from `reports/medians-before-aic.json` (the previous protocol run). **After:** this run, with Chicago loaded (644,393 artworks) and parser v1. The Chicago-anchor rows have no before.
+
+| Question | Store | Before | After | After / before |
+|---|---|---|---|---|
+| Q1 one artwork | Postgres | 1.7 | 1.3 | 0.77× |
+| Q1 one artwork | Mongo | 0.1 | 0.2 | 2.35× |
+| Q1 one artwork | Neo4j | 3.4 | 3.4 | 1.00× |
+| Q1 from the JSONB read model (absorption) | Postgres | 0.9 | 0.7 | 0.80× |
+| Q2 same donor | Postgres | 4.1 | 3.4 | 0.84× |
+| Q2 same donor | Mongo | 8.0 | 7.1 | 0.89× |
+| Q2 same donor | Neo4j | 6.9 | 7.8 | 1.14× |
+| Q3 declarative | Postgres | 2,065.0 | 2,559.5 | 1.24× |
+| Q3 declarative | Mongo | 123.8 | 408.9 | 3.30× |
+| Q3 declarative | Neo4j | 51.1 | 28.1 | 0.55× |
+| Q3 hand-planned | Postgres | 22.8 | 28.4 | 1.24× |
+| Q3 hand-planned | Mongo | 48.0 | 288.2 | 6.00× |
+| Q3 hand-planned, Mongo round trips only | Mongo | 51.5 | 272.5 | 5.29× |
+| Q3 depth k = 1..3 | Postgres | 250.2 | 335.1 | 1.34× |
+| Q3 depth k = 1..3 | Neo4j | 118.0 | 251.8 | 2.13× |
+| Q4 per period (a-d) | Postgres | 267.2 | 318.9 | 1.19× |
+| Q4 per period (a-d) | Mongo | 1,388.4 | 10,761.4 | 7.75× |
+| Q4 per period (a-d) | Neo4j | 528.6 | 563.0 | 1.07× |
+| Q5 provenance (a-b) | Postgres | 163.4 | 245.9 | 1.50× |
+| Q5 provenance (a-b) | Mongo | 330.5 | 882.0 | 2.67× |
+| Q5 provenance (a-b) | Neo4j | 140.2 | 289.7 | 2.07× |
+| Q1 one artwork, Chicago anchor | Postgres | — | 3.2 | — |
+| Q1 one artwork, Chicago anchor | Mongo | — | 0.2 | — |
+| Q1 one artwork, Chicago anchor | Neo4j | — | 4.1 | — |
+| Q1 from the JSONB read model, Chicago anchor | Postgres | — | 0.6 | — |
+| Q5 provenance (a-b), Chicago anchor | Postgres | — | 241.8 | — |
+| Q5 provenance (a-b), Chicago anchor | Mongo | — | 915.5 | — |
+| Q5 provenance (a-b), Chicago anchor | Neo4j | — | 292.8 | — |
+| Rename a party | Postgres | 0.5 | 0.6 | 1.20× |
+| Rename a party | Mongo | 16.2 | 19.4 | 1.20× |
+| Rename a party | Neo4j | 4.7 | 4.0 | 0.86× |
+| Rename, with every JSONB copy, one transaction (absorption) | Postgres | 47.6 | 53.7 | 1.13× |
+| Merge, keeping the larger party | Postgres | 1.8 | 1.7 | 0.96× |
+| Merge, keeping the larger party | Mongo | 16.5 | 20.8 | 1.26× |
+| Merge, keeping the larger party | Neo4j | 7.4 | 6.0 | 0.81× |
+| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | Postgres | 10.7 | 10.8 | 1.01× |
+| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | Mongo | 26.4 | 25.3 | 0.96× |
 
 ## Cold, median, p95 and max
 
 | Question | Store | Cold ms | Warm median | Warm p95 | Warm max |
 |---|---|---|---|---|---|
-| Q1 one artwork | Postgres | 32.4 | 1.7 | 2.6 | 3.0 |
-| Q1 one artwork | Mongo | 6.8 | 0.1 | 0.3 | 0.4 |
-| Q1 one artwork | Neo4j | 596.8 | 3.4 | 9.0 | 12.6 |
-| Q1 from the JSONB read model (absorption) | Postgres | 3.8 | 0.9 | 1.4 | 1.4 |
-| Q2 same donor | Postgres | 29.8 | 4.1 | 5.4 | 5.4 |
-| Q2 same donor | Mongo | 137.8 | 8.0 | 8.8 | 9.1 |
-| Q2 same donor | Neo4j | 601.1 | 6.9 | 15.3 | 18.4 |
-| Q3 declarative | Postgres | 1,948.1 | 2,065.0 | 2,163.7 | 2,181.4 |
-| Q3 declarative | Mongo | 2,121.9 | 123.8 | 166.7 | 172.5 |
-| Q3 declarative | Neo4j | 1,473.5 | 51.1 | 72.3 | 73.7 |
-| Q3 hand-planned | Postgres | 152.6 | 22.8 | 28.1 | 28.2 |
-| Q3 hand-planned | Mongo | 79.7 | 48.0 | 86.4 | 86.9 |
-| Q3 hand-planned, Mongo round trips only | Mongo | 98.1 | 51.5 | 68.2 | 72.6 |
-| Q3 depth k = 1..3 | Postgres | 1,493.9 | 250.2 | 364.3 | 393.0 |
-| Q3 depth k = 1..3 | Neo4j | 2,006.0 | 118.0 | 161.4 | 175.6 |
-| Q4 per period (a-d) | Postgres | 391.7 | 267.2 | 303.5 | 319.9 |
-| Q4 per period (a-d) | Mongo | 3,633.1 | 1,388.4 | 1,997.2 | 2,197.9 |
-| Q4 per period (a-d) | Neo4j | 2,212.6 | 528.6 | 915.2 | 1,026.7 |
-| Q5 provenance (a-b) | Postgres | 233.9 | 163.4 | 241.2 | 264.1 |
-| Q5 provenance (a-b) | Mongo | 2,035.0 | 330.5 | 397.7 | 420.6 |
-| Q5 provenance (a-b) | Neo4j | 2,490.1 | 140.2 | 254.9 | 264.3 |
-| Rename a party | Postgres | 8.3 | 0.5 | 5.9 | 9.4 |
-| Rename a party | Mongo | 327.4 | 16.2 | 20.0 | 20.3 |
-| Rename a party | Neo4j | 654.0 | 4.7 | 7.9 | 9.1 |
-| Rename, with every JSONB copy, one transaction (absorption) | Postgres | 224.3 | 47.6 | 69.7 | 75.5 |
-| Merge, keeping the larger party | Postgres | 2.0 | 1.8 | 2.8 | 2.9 |
-| Merge, keeping the larger party | Mongo | 30.6 | 16.5 | 29.6 | 32.3 |
-| Merge, keeping the larger party | Neo4j | 364.1 | 7.4 | 11.2 | 11.6 |
-| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | Postgres | 47.1 | 10.7 | 15.7 | 16.5 |
-| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | Mongo | 31.7 | 26.4 | 33.1 | 35.7 |
+| Q1 one artwork | Postgres | 5.3 | 1.3 | 2.2 | 2.3 |
+| Q1 one artwork | Mongo | 21.9 | 0.2 | 1.1 | 1.6 |
+| Q1 one artwork | Neo4j | 537.5 | 3.4 | 9.6 | 14.1 |
+| Q1 from the JSONB read model (absorption) | Postgres | 6.7 | 0.7 | 1.2 | 1.5 |
+| Q2 same donor | Postgres | 26.3 | 3.4 | 4.4 | 4.5 |
+| Q2 same donor | Mongo | 118.3 | 7.1 | 9.2 | 10.4 |
+| Q2 same donor | Neo4j | 693.8 | 7.8 | 13.5 | 14.4 |
+| Q3 declarative | Postgres | 2,783.8 | 2,559.5 | 2,649.3 | 2,656.9 |
+| Q3 declarative | Mongo | 1,808.1 | 408.9 | 628.1 | 635.1 |
+| Q3 declarative | Neo4j | 1,000.8 | 28.1 | 46.1 | 48.2 |
+| Q3 hand-planned | Postgres | 214.5 | 28.4 | 34.0 | 34.7 |
+| Q3 hand-planned | Mongo | 269.0 | 288.2 | 393.6 | 419.2 |
+| Q3 hand-planned, Mongo round trips only | Mongo | 297.6 | 272.5 | 369.1 | 422.3 |
+| Q3 depth k = 1..3 | Postgres | 1,013.1 | 335.1 | 481.5 | 540.2 |
+| Q3 depth k = 1..3 | Neo4j | 2,729.7 | 251.8 | 398.2 | 467.1 |
+| Q4 per period (a-d) | Postgres | 563.9 | 318.9 | 382.1 | 405.4 |
+| Q4 per period (a-d) | Mongo | 11,858.6 | 10,761.4 | 17,276.7 | 21,197.1 |
+| Q4 per period (a-d) | Neo4j | 3,389.7 | 563.0 | 1,290.3 | 1,504.5 |
+| Q5 provenance (a-b) | Postgres | 518.3 | 245.9 | 280.6 | 296.2 |
+| Q5 provenance (a-b) | Mongo | 1,910.9 | 882.0 | 974.7 | 977.9 |
+| Q5 provenance (a-b) | Neo4j | 2,240.5 | 289.7 | 765.5 | 787.8 |
+| Q1 one artwork, Chicago anchor | Postgres | 18.7 | 3.2 | 4.7 | 5.1 |
+| Q1 one artwork, Chicago anchor | Mongo | 7.6 | 0.2 | 0.2 | 0.3 |
+| Q1 one artwork, Chicago anchor | Neo4j | 560.3 | 4.1 | 10.7 | 14.4 |
+| Q1 from the JSONB read model, Chicago anchor | Postgres | 5.5 | 0.6 | 1.0 | 1.0 |
+| Q5 provenance (a-b), Chicago anchor | Postgres | 464.9 | 241.8 | 287.9 | 299.7 |
+| Q5 provenance (a-b), Chicago anchor | Mongo | 1,966.8 | 915.5 | 1,053.1 | 1,083.1 |
+| Q5 provenance (a-b), Chicago anchor | Neo4j | 2,233.6 | 292.8 | 887.4 | 1,270.9 |
+| Rename a party | Postgres | 8.3 | 0.6 | 1.2 | 1.4 |
+| Rename a party | Mongo | 149.8 | 19.4 | 25.4 | 25.7 |
+| Rename a party | Neo4j | 551.9 | 4.0 | 6.8 | 8.1 |
+| Rename, with every JSONB copy, one transaction (absorption) | Postgres | 442.7 | 53.7 | 85.1 | 86.5 |
+| Merge, keeping the larger party | Postgres | 2.5 | 1.7 | 2.7 | 3.2 |
+| Merge, keeping the larger party | Mongo | 20.6 | 20.8 | 29.8 | 31.5 |
+| Merge, keeping the larger party | Neo4j | 385.6 | 6.0 | 9.8 | 11.0 |
+| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | Postgres | 84.7 | 10.8 | 17.9 | 20.3 |
+| Merge, keeping the smaller party (Postgres rolled back, Mongo reverted) | Mongo | 27.6 | 25.3 | 33.5 | 34.5 |
 
 ## Every unit
 
@@ -78,106 +132,124 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 
 | File | # | Unit (last line) | Cold | Median | p95 | Max | Work (rows) | Rows |
 |---|---|---|---|---|---|---|---|---|
-| `q1_one_artwork.sql` | 0 | `SET search_path = core, raw, public` | 2.0 | 0.3 | 0.6 | 0.7 |  |  |
-| `q1_one_artwork.sql` | 1 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 105.4 | 1.5 | 2.9 | 3.1 | 10 | 1 |
-| `q1_one_artwork.sql` | 2 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 1.4 | 0.3 | 0.7 | 0.7 | 7 | 1 |
-| `q1_one_artwork.sql` | 3 | `FROM anchor a` | 32.4 | 1.7 | 2.6 | 3.0 | 13 | 1 |
-| `q1_jsonb_read_model.sql` | 0 | `SET search_path = core, public` | 0.5 | 0.2 | 0.3 | 0.3 |  |  |
-| `q1_jsonb_read_model.sql` | 1 | `                      WHERE source_id = 'met' AND source_object_id = '` | 3.8 | 0.9 | 1.4 | 1.4 | 2 | 1 |
-| `q2_same_donor.sql` | 0 | `SET search_path = core, raw, public` | 0.6 | 0.2 | 0.3 | 0.3 |  |  |
-| `q2_same_donor.sql` | 1 | `ORDER BY aq.seq` | 8.0 | 1.3 | 2.0 | 2.3 | 5 | 2 |
-| `q2_same_donor.sql` | 2 | `ORDER BY works DESC` | 29.8 | 4.1 | 5.4 | 5.4 | 4,503 | 2 |
-| `q2_same_donor.sql` | 3 | `LIMIT 20` | 304.1 | 10.8 | 13.4 | 13.9 | 8,997 | 20 |
-| `q3_depth_sweep.sql` | 0 | `SET search_path = core, raw, public` | 0.5 | 0.2 | 0.3 | 0.3 |  |  |
-| `q3_depth_sweep.sql` | 1 | `  (SELECT count(*) FROM hop3 WHERE artwork_id NOT IN (SELECT artwork_i` | 1,493.9 | 250.2 | 364.3 | 393.0 | 435,851 | 1 |
-| `q3_two_hops.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.2 | 0.3 | 0.4 |  |  |
-| `q3_two_hops.sql` | 1 | `ORDER BY neighbours DESC` | 882.2 | 821.4 | 942.4 | 958.9 | 1,192,973 | 3 |
-| `q3_two_hops.sql` | 2 | `  (SELECT count(*) FROM artwork) AS collection_size` | 1,948.1 | 2,065.0 | 2,163.7 | 2,181.4 | 1,615,978 | 1 |
-| `q3_two_hops_local.sql` | 0 | `SET search_path = core, raw, public` | 0.7 | 0.2 | 0.2 | 0.2 |  |  |
-| `q3_two_hops_local.sql` | 1 | `  (SELECT count(*) FROM e1) AS hop1_entities` | 152.6 | 22.8 | 28.1 | 28.2 | 47,103 | 1 |
-| `q4_per_period.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.2 | 0.2 |  |  |
-| `q4_per_period.sql` | 1 | `WHERE source_id = 'met'` | 302.7 | 185.5 | 206.2 | 213.5 | 504,013 | 1 |
-| `q4_per_period.sql` | 2 | `LIMIT 30` | 20.3 | 15.6 | 17.3 | 18.2 | 91,589 | 30 |
-| `q4_per_period.sql` | 3 | `ORDER BY works DESC` | 27.7 | 23.0 | 34.9 | 40.6 | 504,013 | 71 |
-| `q4_per_period.sql` | 4 | `ORDER BY 1` | 41.0 | 43.0 | 54.1 | 60.2 | 504,012 | 96 |
-| `q5_provenance.sql` | 0 | `SET search_path = core, raw, public` | 0.8 | 0.2 | 0.3 | 0.3 |  |  |
-| `q5_provenance.sql` | 1 | `ORDER BY pe.seq` | 4.5 | 0.7 | 2.0 | 2.0 | 1 | 0 |
-| `q5_provenance.sql` | 2 | `GROUP BY a.source_id` | 229.4 | 162.6 | 239.7 | 262.1 | 504,013 | 1 |
-| `q6_rename_party.sql` | 0 | `SET search_path = core, public` | 1.0 | 0.1 | 0.6 | 0.9 |  |  |
-| `q6_rename_party.sql` | 1 | `UPDATE party SET name = 'Louisine Waldron Havemeyer' WHERE name = 'Mrs` | 8.3 | 0.5 | 5.9 | 9.4 | 1 |  |
-| `q6_rename_party.sql` | 2 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE name = 'Louisine ` | 0.6 | 0.2 | 1.3 | 1.9 | 1 |  |
-| `q6_rename_party.sql` | 3 | `CREATE TEMP TABLE m6_big AS SELECT * FROM party WHERE name = 'Mrs. H. ` | 8.9 | 0.8 | 2.3 | 2.7 | 1 |  |
-| `q6_rename_party.sql` | 4 | `CREATE TEMP TABLE m6_small AS SELECT * FROM party WHERE name = 'Louisi` | 1.2 | 0.8 | 1.6 | 1.7 | 1 |  |
-| `q6_rename_party.sql` | 5 | `CREATE TEMP TABLE m6_moved AS SELECT artwork_id, seq FROM artwork_acqu` | 4.1 | 1.2 | 2.4 | 2.8 | 2 |  |
-| `q6_rename_party.sql` | 6 | `BEGIN` | 0.2 | 0.0 | 0.2 | 0.2 |  |  |
-| `q6_rename_party.sql` | 7 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_big` | 0.7 | 0.7 | 0.9 | 0.9 | 3 |  |
-| `q6_rename_party.sql` | 8 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_small)` | 0.8 | 0.8 | 0.9 | 0.9 | 2 |  |
-| `q6_rename_party.sql` | 9 | `UPDATE party SET name = 'Louisine W. Havemeyer' WHERE party_id = (SELE` | 0.1 | 0.1 | 0.3 | 0.3 | 2 |  |
-| `q6_rename_party.sql` | 10 | `COMMIT` | 0.2 | 0.1 | 0.5 | 0.6 |  |  |
-| `q6_rename_party.sql` | 11 | `BEGIN` | 0.1 | 0.0 | 0.1 | 0.1 |  |  |
-| `q6_rename_party.sql` | 12 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE party_id = (SELEC` | 0.1 | 0.1 | 0.2 | 0.2 | 2 |  |
-| `q6_rename_party.sql` | 13 | `INSERT INTO party SELECT * FROM m6_small` | 0.4 | 0.1 | 0.2 | 0.3 | 1 |  |
-| `q6_rename_party.sql` | 14 | `  FROM m6_moved m WHERE aq.artwork_id = m.artwork_id AND aq.seq = m.se` | 0.3 | 0.1 | 0.3 | 0.3 | 3 |  |
-| `q6_rename_party.sql` | 15 | `COMMIT` | 0.1 | 0.1 | 0.7 | 0.7 |  |  |
-| `q6_rename_party.sql` | 16 | `BEGIN` | 0.0 | 0.0 | 0.2 | 0.2 |  |  |
-| `q6_rename_party.sql` | 17 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_sma` | 46.3 | 10.3 | 15.1 | 15.9 | 2,212 |  |
-| `q6_rename_party.sql` | 18 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_big)` | 0.6 | 0.3 | 0.4 | 0.4 | 2 |  |
-| `q6_rename_party.sql` | 19 | `ROLLBACK` | 0.2 | 0.0 | 0.1 | 0.2 |  |  |
-| `q6_rename_party.sql` | 20 | `GROUP BY p.name ORDER BY p.name` | 4.0 | 1.7 | 1.9 | 2.0 | 2,213 | 2 |
-| `q6_rename_with_doc.sql` | 0 | `SET search_path = core, public` | 0.4 | 0.1 | 0.3 | 0.4 |  |  |
-| `q6_rename_with_doc.sql` | 1 | `BEGIN` | 0.1 | 0.0 | 0.2 | 0.3 |  |  |
-| `q6_rename_with_doc.sql` | 2 | `WHERE name = 'Mrs. H. O. Havemeyer' AND party_kind = 'person'` | 2.8 | 0.5 | 1.1 | 1.4 | 1 |  |
-| `q6_rename_with_doc.sql` | 3 | `  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('` | 175.0 | 36.3 | 59.6 | 66.2 | 2,211 |  |
-| `q6_rename_with_doc.sql` | 4 | `COMMIT` | 46.4 | 8.3 | 14.9 | 15.9 |  |  |
+| `q1_jsonb_read_model.aic.sql` | 0 | `SET search_path = core, public` | 0.4 | 0.1 | 0.1 | 0.1 |  |  |
+| `q1_jsonb_read_model.aic.sql` | 1 | `                      WHERE source_id = 'aic' AND source_object_id = '` | 5.5 | 0.6 | 1.0 | 1.0 | 2 | 1 |
+| `q1_jsonb_read_model.sql` | 0 | `SET search_path = core, public` | 0.4 | 0.1 | 0.1 | 0.1 |  |  |
+| `q1_jsonb_read_model.sql` | 1 | `                      WHERE source_id = 'met' AND source_object_id = '` | 6.7 | 0.7 | 1.2 | 1.5 | 2 | 1 |
+| `q1_one_artwork.aic.sql` | 0 | `SET search_path = core, raw, public` | 1.6 | 0.2 | 0.8 | 1.2 |  |  |
+| `q1_one_artwork.aic.sql` | 1 | `WHERE a.source_id = 'aic' AND a.source_object_id = '111442'` | 12.9 | 2.2 | 3.2 | 3.8 | 21 | 1 |
+| `q1_one_artwork.aic.sql` | 2 | `WHERE a.source_id = 'aic' AND a.source_object_id = '111442'` | 0.5 | 0.4 | 1.6 | 2.2 | 21 | 1 |
+| `q1_one_artwork.aic.sql` | 3 | `FROM anchor a` | 18.7 | 3.2 | 4.7 | 5.1 | 41 | 1 |
+| `q1_one_artwork.sql` | 0 | `SET search_path = core, raw, public` | 1.1 | 0.1 | 0.6 | 1.0 |  |  |
+| `q1_one_artwork.sql` | 1 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 7.0 | 1.0 | 2.6 | 3.4 | 10 | 1 |
+| `q1_one_artwork.sql` | 2 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 0.2 | 0.2 | 0.3 | 0.4 | 7 | 1 |
+| `q1_one_artwork.sql` | 3 | `FROM anchor a` | 5.3 | 1.3 | 2.2 | 2.3 | 13 | 1 |
+| `q2_same_donor.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.5 | 0.6 |  |  |
+| `q2_same_donor.sql` | 1 | `ORDER BY aq.seq` | 8.6 | 0.9 | 2.8 | 4.0 | 5 | 2 |
+| `q2_same_donor.sql` | 2 | `ORDER BY works DESC` | 26.3 | 3.4 | 4.4 | 4.5 | 4,503 | 2 |
+| `q2_same_donor.sql` | 3 | `LIMIT 20` | 125.0 | 8.9 | 11.5 | 12.2 | 8,997 | 20 |
+| `q3_depth_sweep.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.3 | 0.3 |  |  |
+| `q3_depth_sweep.sql` | 1 | `  (SELECT count(*) FROM hop3 WHERE artwork_id NOT IN (SELECT artwork_i` | 1,013.1 | 335.1 | 481.5 | 540.2 | 584,208 | 1 |
+| `q3_two_hops.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.3 | 0.5 | 0.5 |  |  |
+| `q3_two_hops.sql` | 1 | `ORDER BY neighbours DESC` | 1,229.2 | 1,091.4 | 1,214.2 | 1,265.5 | 1,496,126 | 3 |
+| `q3_two_hops.sql` | 2 | `  (SELECT count(*) FROM artwork) AS collection_size` | 2,783.8 | 2,559.5 | 2,649.3 | 2,656.9 | 2,036,264 | 1 |
+| `q3_two_hops_local.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.2 | 0.2 |  |  |
+| `q3_two_hops_local.sql` | 1 | `  (SELECT count(*) FROM e1) AS hop1_entities` | 214.5 | 28.4 | 34.0 | 34.7 | 66,878 | 1 |
+| `q4_per_period.sql` | 0 | `SET search_path = core, raw, public` | 0.6 | 0.1 | 0.2 | 0.2 |  |  |
+| `q4_per_period.sql` | 1 | `WHERE source_id = 'met'` | 412.1 | 206.6 | 253.3 | 275.3 | 644,393 | 1 |
+| `q4_per_period.sql` | 2 | `LIMIT 30` | 34.8 | 14.3 | 19.1 | 19.4 | 91,589 | 30 |
+| `q4_per_period.sql` | 3 | `ORDER BY works DESC` | 53.6 | 40.4 | 61.7 | 67.8 | 644,392 | 71 |
+| `q4_per_period.sql` | 4 | `ORDER BY 1` | 63.4 | 57.5 | 64.5 | 64.8 | 644,394 | 96 |
+| `q5_provenance.aic.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.2 | 0.2 |  |  |
+| `q5_provenance.aic.sql` | 1 | `ORDER BY pe.seq` | 11.0 | 1.0 | 1.4 | 1.5 | 12 | 9 |
+| `q5_provenance.aic.sql` | 2 | `GROUP BY a.source_id` | 453.9 | 240.9 | 286.6 | 298.4 | 753,002 | 2 |
+| `q5_provenance.sql` | 0 | `SET search_path = core, raw, public` | 0.7 | 0.1 | 0.2 | 0.2 |  |  |
+| `q5_provenance.sql` | 1 | `ORDER BY pe.seq` | 8.5 | 1.0 | 1.3 | 1.4 | 1 | 0 |
+| `q5_provenance.sql` | 2 | `GROUP BY a.source_id` | 509.8 | 245.0 | 279.4 | 294.8 | 753,002 | 2 |
+| `q6_rename_party.sql` | 0 | `SET search_path = core, public` | 0.9 | 0.1 | 0.3 | 0.4 |  |  |
+| `q6_rename_party.sql` | 1 | `UPDATE party SET name = 'Louisine Waldron Havemeyer' WHERE name = 'Mrs` | 8.3 | 0.6 | 1.2 | 1.4 | 1 |  |
+| `q6_rename_party.sql` | 2 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE name = 'Louisine ` | 0.6 | 0.2 | 0.5 | 0.6 | 1 |  |
+| `q6_rename_party.sql` | 3 | `CREATE TEMP TABLE m6_big AS SELECT * FROM party WHERE name = 'Mrs. H. ` | 5.8 | 0.9 | 1.7 | 1.9 | 1 |  |
+| `q6_rename_party.sql` | 4 | `CREATE TEMP TABLE m6_small AS SELECT * FROM party WHERE name = 'Louisi` | 0.5 | 0.6 | 2.8 | 4.1 | 1 |  |
+| `q6_rename_party.sql` | 5 | `CREATE TEMP TABLE m6_moved AS SELECT artwork_id, seq FROM artwork_acqu` | 4.6 | 1.3 | 1.8 | 2.0 | 2 |  |
+| `q6_rename_party.sql` | 6 | `BEGIN` | 0.1 | 0.0 | 0.1 | 0.2 |  |  |
+| `q6_rename_party.sql` | 7 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_big` | 0.7 | 0.7 | 0.8 | 0.8 | 3 |  |
+| `q6_rename_party.sql` | 8 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_small)` | 1.4 | 0.8 | 1.3 | 1.7 | 2 |  |
+| `q6_rename_party.sql` | 9 | `UPDATE party SET name = 'Louisine W. Havemeyer' WHERE party_id = (SELE` | 0.1 | 0.1 | 0.2 | 0.3 | 2 |  |
+| `q6_rename_party.sql` | 10 | `COMMIT` | 0.3 | 0.1 | 0.5 | 0.6 |  |  |
+| `q6_rename_party.sql` | 11 | `BEGIN` | 0.0 | 0.0 | 0.1 | 0.2 |  |  |
+| `q6_rename_party.sql` | 12 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE party_id = (SELEC` | 0.1 | 0.1 | 0.1 | 0.2 | 2 |  |
+| `q6_rename_party.sql` | 13 | `INSERT INTO party SELECT * FROM m6_small` | 0.7 | 0.1 | 1.1 | 1.6 | 1 |  |
+| `q6_rename_party.sql` | 14 | `  FROM m6_moved m WHERE aq.artwork_id = m.artwork_id AND aq.seq = m.se` | 0.2 | 0.1 | 0.4 | 0.5 | 3 |  |
+| `q6_rename_party.sql` | 15 | `COMMIT` | 0.1 | 0.1 | 0.4 | 0.6 |  |  |
+| `q6_rename_party.sql` | 16 | `BEGIN` | 0.0 | 0.0 | 0.1 | 0.1 |  |  |
+| `q6_rename_party.sql` | 17 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_sma` | 81.4 | 10.3 | 17.2 | 19.6 | 2,212 |  |
+| `q6_rename_party.sql` | 18 | `UPDATE provenance_event SET party_id = (SELECT party_id FROM m6_small)` | 2.5 | 0.2 | 0.3 | 0.3 | 3 |  |
+| `q6_rename_party.sql` | 19 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_big)` | 0.5 | 0.2 | 0.3 | 0.3 | 2 |  |
+| `q6_rename_party.sql` | 20 | `ROLLBACK` | 0.2 | 0.0 | 0.1 | 0.2 |  |  |
+| `q6_rename_party.sql` | 21 | `GROUP BY p.name ORDER BY p.name` | 4.7 | 1.7 | 1.8 | 1.8 | 2,213 | 2 |
+| `q6_rename_with_doc.sql` | 0 | `SET search_path = core, public` | 2.7 | 0.2 | 0.3 | 0.3 |  |  |
+| `q6_rename_with_doc.sql` | 1 | `BEGIN` | 0.1 | 0.1 | 0.1 | 0.2 |  |  |
+| `q6_rename_with_doc.sql` | 2 | `WHERE name = 'Mrs. H. O. Havemeyer' AND party_kind = 'person'` | 6.7 | 0.6 | 1.2 | 1.4 | 1 |  |
+| `q6_rename_with_doc.sql` | 3 | `  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('` | 418.4 | 48.7 | 78.5 | 82.4 | 2,211 |  |
+| `q6_rename_with_doc.sql` | 4 | `COMMIT` | 17.4 | 4.1 | 7.2 | 8.1 |  |  |
 | `q6_rename_with_doc.sql` | 5 | `BEGIN` | 0.1 | 0.1 | 0.1 | 0.1 |  |  |
-| `q6_rename_with_doc.sql` | 6 | `WHERE name = 'Louisine Waldron Havemeyer' AND party_kind = 'person'` | 0.3 | 0.2 | 0.2 | 0.3 | 1 |  |
-| `q6_rename_with_doc.sql` | 7 | `  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('` | 32.8 | 32.3 | 48.0 | 51.3 | 2,211 |  |
-| `q6_rename_with_doc.sql` | 8 | `COMMIT` | 6.9 | 5.9 | 11.3 | 13.0 |  |  |
-| `q6_rename_with_doc.sql` | 9 | `        WHERE doc -> 'acquisition' @> '[{"party": "Louisine Waldron Ha` | 6.9 | 7.0 | 8.7 | 9.2 | 2,211 | 1 |
+| `q6_rename_with_doc.sql` | 6 | `WHERE name = 'Louisine Waldron Havemeyer' AND party_kind = 'person'` | 0.3 | 0.2 | 0.3 | 0.3 | 1 |  |
+| `q6_rename_with_doc.sql` | 7 | `  AND d.doc -> 'acquisition' @> jsonb_build_array(jsonb_build_object('` | 55.1 | 39.3 | 54.5 | 54.8 | 2,211 |  |
+| `q6_rename_with_doc.sql` | 8 | `COMMIT` | 4.5 | 5.0 | 11.1 | 11.8 |  |  |
+| `q6_rename_with_doc.sql` | 9 | `        WHERE doc -> 'acquisition' @> '[{"party": "Louisine Waldron Ha` | 8.7 | 13.8 | 22.9 | 23.6 | 2,211 | 1 |
 
 ### Mongo
 
 | File | # | Unit (last line) | Cold | Median | p95 | Max | Work (docs / keys) | Rows |
 |---|---|---|---|---|---|---|---|---|
-| `q1_one_artwork.js` | 0 | `m1 one document` | 6.8 | 0.1 | 0.3 | 0.4 | 1 / 1 | 1 |
-| `q2_same_donor.js` | 0 | `m2 works per shared party` | 137.8 | 8.0 | 8.8 | 9.1 | 2,304 / 4,498 | 2 |
-| `q3_two_hops.js` | 0 | `m3a one pipeline ($lookup)` | 2,121.9 | 123.8 | 166.7 | 172.5 | 26,876 / 33,779 | 1 |
-| `q3_two_hops.js` | 1 | `m3b round trips only (3 queries, keys precomputed)` | 98.1 | 51.5 | 68.2 | 72.6 | 24,120 / 33,779 | 21429 |
-| `q3_two_hops.js` | 2 | `m3b end to end (3 queries + client work)` | 79.7 | 48.0 | 86.4 | 86.9 | 24,120 / 33,779 | 1 |
-| `q4_per_period.js` | 0 | `m4a coverage` | 2,288.6 | 606.4 | 1,055.9 | 1,318.6 | 504,013 / 504,013 | 1 |
-| `q4_per_period.js` | 1 | `m4b top 30 periods` | 137.5 | 85.4 | 140.9 | 165.8 | 91,589 / 91,590 | 30 |
-| `q4_per_period.js` | 2 | `m4c Edo spellings` | 78.0 | 27.2 | 54.0 | 64.3 | 11,086 / 91,589 | 71 |
-| `q4_per_period.js` | 3 | `m4d works per century` | 1,129.0 | 625.5 | 949.2 | 972.5 | 504,013 / 504,013 | 96 |
-| `q5_provenance.js` | 0 | `m5a provenance chain of the anchor` | 21.5 | 0.5 | 3.2 | 5.0 | 1 / 1 | 0 |
-| `q5_provenance.js` | 1 | `m5b works with provenance per source` | 2,013.5 | 330.0 | 394.9 | 419.6 | 504,013 / 0 | 1 |
-| `q6_rename_party.js` | 0 | `m6a rename` | 327.4 | 16.2 | 20.0 | 20.3 | 2,211 / 2,211 | 1 |
-| `q6_rename_party.js` | 1 | `m6a revert` | 29.3 | 16.8 | 25.0 | 28.3 | 2,211 / 2,211 | 1 |
-| `q6_rename_party.js` | 2 | `m6b merge` | 30.6 | 16.5 | 29.6 | 32.3 | 2,213 / 2,215 | 1 |
-| `q6_rename_party.js` | 3 | `m6b revert` | 24.3 | 16.8 | 21.5 | 21.7 | 2,212 / 2,212 | 1 |
-| `q6_rename_party.js` | 4 | `m6b' merge, keeping the smaller` | 31.7 | 26.4 | 33.1 | 35.7 | 2,211 / 2,211 | 1 |
-| `q6_rename_party.js` | 5 | `m6b' revert` | 24.0 | 22.8 | 31.6 | 33.9 | 2 / 2 | 1 |
+| `q1_one_artwork.aic.js` | 0 | `m1 one document` | 7.6 | 0.2 | 0.2 | 0.3 | 1 / 1 | 1 |
+| `q1_one_artwork.js` | 0 | `m1 one document` | 21.9 | 0.2 | 1.1 | 1.6 | 1 / 1 | 1 |
+| `q2_same_donor.js` | 0 | `m2 works per shared party` | 118.3 | 7.1 | 9.2 | 10.4 | 2,304 / 4,498 | 2 |
+| `q3_two_hops.js` | 0 | `m3a one pipeline ($lookup)` | 1,808.1 | 408.9 | 628.1 | 635.1 | 44,465 / 51,387 | 1 |
+| `q3_two_hops.js` | 1 | `m3b round trips only (3 queries, keys precomputed)` | 297.6 | 272.5 | 369.1 | 422.3 | 38,476 / 51,387 | 35227 |
+| `q3_two_hops.js` | 2 | `m3b end to end (3 queries + client work)` | 269.0 | 288.2 | 393.6 | 419.2 | 38,476 / 51,387 | 1 |
+| `q4_per_period.js` | 0 | `m4a coverage` | 5,991.8 | 4,740.0 | 5,300.7 | 5,619.6 | 504,013 / 504,013 | 1 |
+| `q4_per_period.js` | 1 | `m4b top 30 periods` | 879.7 | 724.5 | 920.9 | 983.3 | 91,589 / 91,590 | 30 |
+| `q4_per_period.js` | 2 | `m4c Edo spellings` | 373.3 | 102.7 | 219.2 | 294.1 | 11,086 / 91,589 | 71 |
+| `q4_per_period.js` | 3 | `m4d works per century` | 4,613.8 | 5,110.7 | 11,016.6 | 14,665.0 | 504,013 / 504,013 | 96 |
+| `q5_provenance.aic.js` | 0 | `m5a provenance chain of the anchor` | 16.3 | 0.9 | 2.0 | 2.1 | 1 / 1 | 9 |
+| `q5_provenance.aic.js` | 1 | `m5b works with provenance per source` | 1,950.4 | 913.8 | 1,052.0 | 1,081.4 | 644,393 / 0 | 2 |
+| `q5_provenance.js` | 0 | `m5a provenance chain of the anchor` | 14.7 | 0.8 | 1.8 | 2.4 | 1 / 1 | 0 |
+| `q5_provenance.js` | 1 | `m5b works with provenance per source` | 1,896.1 | 881.2 | 973.9 | 977.1 | 644,393 / 0 | 2 |
+| `q6_rename_party.js` | 0 | `m6a rename` | 149.8 | 19.4 | 25.4 | 25.7 | 2,211 / 2,211 | 1 |
+| `q6_rename_party.js` | 1 | `m6a revert` | 20.3 | 18.1 | 31.4 | 32.1 | 2,211 / 2,211 | 1 |
+| `q6_rename_party.js` | 2 | `m6b merge` | 20.6 | 20.8 | 29.8 | 31.5 | 2,213 / 2,215 | 1 |
+| `q6_rename_party.js` | 3 | `m6b revert` | 19.5 | 19.3 | 27.7 | 29.8 | 2,212 / 2,212 | 1 |
+| `q6_rename_party.js` | 4 | `m6b' merge, keeping the smaller` | 27.6 | 25.3 | 33.5 | 34.5 | 2,211 / 2,211 | 1 |
+| `q6_rename_party.js` | 5 | `m6b' revert` | 28.4 | 24.4 | 38.1 | 39.3 | 2 / 2 | 1 |
 
 ### Neo4j
 
 | File | # | Unit (last line) | Cold | Median | p95 | Max | Work (db hits) | Rows |
 |---|---|---|---|---|---|---|---|---|
-| `q1_one_artwork.cypher` | 0 | `RETURN count(*) AS naive_rows` | 565.3 | 2.0 | 6.5 | 7.7 | 3 | 1 |
-| `q1_one_artwork.cypher` | 1 | `RETURN count(*) AS naive_rows` | 159.0 | 1.9 | 3.9 | 4.7 | 16 | 1 |
-| `q1_one_artwork.cypher` | 2 | `RETURN {artwork: properties(a), constituents: constituents, terms: ter` | 596.8 | 3.4 | 9.0 | 12.6 | 65 | 1 |
-| `q2_same_donor.cypher` | 0 | `ORDER BY works DESC` | 601.1 | 6.9 | 15.3 | 18.4 | 9,003 | 2 |
-| `q3_depth_sweep.cypher` | 0 | `RETURN size(r1) - 1 AS k1_new_works, size(r2) - size(r1) AS k2_new_wor` | 2,006.0 | 118.0 | 161.4 | 175.6 | 1,000,945 | 1 |
-| `q3_two_hops.cypher` | 0 | `RETURN size(hop1) - 1 AS hop1_works, reached2 - size(hop1) AS hop2_new` | 1,473.5 | 51.1 | 72.3 | 73.7 | 109,220 | 1 |
-| `q4_per_period.cypher` | 0 | `       count(n.culture) AS with_culture, count(DISTINCT n.culture) AS ` | 1,394.7 | 218.9 | 317.2 | 344.5 | 2,016,053 | 1 |
-| `q4_per_period.cypher` | 1 | `ORDER BY works DESC LIMIT 30` | 242.0 | 31.5 | 49.1 | 49.4 | 183,179 | 30 |
-| `q4_per_period.cypher` | 2 | `ORDER BY works DESC` | 242.4 | 132.6 | 223.6 | 250.7 | 1,512,040 | 71 |
-| `q4_per_period.cypher` | 3 | `ORDER BY century_start` | 333.4 | 151.6 | 402.0 | 442.8 | 1,007,743 | 96 |
-| `q5_provenance.cypher` | 0 | `ORDER BY seq` | 673.6 | 3.4 | 40.6 | 50.1 | 4 | 0 |
-| `q5_provenance.cypher` | 1 | `ORDER BY source_id` | 1,816.5 | 134.0 | 214.2 | 214.2 | 2,016,053 | 1 |
-| `q6_rename_party.cypher` | 0 | `RETURN count(p) AS nodes_renamed` | 654.0 | 4.7 | 7.9 | 9.1 | 4 | 1 |
-| `q6_rename_party.cypher` | 1 | `RETURN count(p) AS nodes_renamed` | 33.3 | 4.7 | 5.6 | 5.6 | 4 | 1 |
-| `q6_rename_party.cypher` | 2 | `RETURN relationships_moved, 1 AS parties_removed, 1 AS parties_renamed` | 364.1 | 7.4 | 11.2 | 11.6 | 24 | 1 |
-| `q6_rename_party.cypher` | 3 | `RETURN count(r) AS relationships_restored` | 207.7 | 9.5 | 14.6 | 15.5 | 6,654 | 1 |
-| `q6_rename_party.cypher` | 4 | `ORDER BY name` | 109.0 | 5.1 | 6.9 | 6.9 | 4,433 | 2 |
+| `q1_one_artwork.aic.cypher` | 0 | `RETURN count(*) AS naive_rows` | 616.9 | 2.1 | 6.1 | 7.2 | 26 | 1 |
+| `q1_one_artwork.aic.cypher` | 1 | `RETURN count(*) AS naive_rows` | 161.2 | 2.2 | 4.2 | 5.1 | 26 | 1 |
+| `q1_one_artwork.aic.cypher` | 2 | `RETURN {artwork: properties(a), constituents: constituents, terms: ter` | 560.3 | 4.1 | 10.7 | 14.4 | 221 | 1 |
+| `q1_one_artwork.cypher` | 0 | `RETURN count(*) AS naive_rows` | 553.2 | 1.9 | 6.2 | 7.0 | 3 | 1 |
+| `q1_one_artwork.cypher` | 1 | `RETURN count(*) AS naive_rows` | 159.9 | 2.1 | 4.1 | 4.9 | 16 | 1 |
+| `q1_one_artwork.cypher` | 2 | `RETURN {artwork: properties(a), constituents: constituents, terms: ter` | 537.5 | 3.4 | 9.6 | 14.1 | 65 | 1 |
+| `q2_same_donor.cypher` | 0 | `ORDER BY works DESC` | 693.8 | 7.8 | 13.5 | 14.4 | 9,003 | 2 |
+| `q3_depth_sweep.cypher` | 0 | `RETURN size(r1) - 1 AS k1_new_works, size(r2) - size(r1) AS k2_new_wor` | 2,729.7 | 251.8 | 398.2 | 467.1 | 1,353,038 | 1 |
+| `q3_two_hops.cypher` | 0 | `RETURN size(hop1) - 1 AS hop1_works, reached2 - size(hop1) AS hop2_new` | 1,000.8 | 28.1 | 46.1 | 48.2 | 150,992 | 1 |
+| `q4_per_period.cypher` | 0 | `       count(n.culture) AS with_culture, count(DISTINCT n.culture) AS ` | 1,928.2 | 204.7 | 554.9 | 679.7 | 2,296,813 | 1 |
+| `q4_per_period.cypher` | 1 | `ORDER BY works DESC LIMIT 30` | 218.0 | 30.0 | 122.1 | 178.0 | 183,179 | 30 |
+| `q4_per_period.cypher` | 2 | `ORDER BY works DESC` | 254.4 | 124.6 | 329.0 | 393.3 | 1,792,800 | 71 |
+| `q4_per_period.cypher` | 3 | `ORDER BY century_start` | 989.2 | 188.5 | 323.2 | 366.3 | 1,277,459 | 96 |
+| `q5_provenance.aic.cypher` | 0 | `ORDER BY seq` | 500.6 | 5.8 | 47.1 | 68.4 | 63 | 9 |
+| `q5_provenance.aic.cypher` | 1 | `ORDER BY source_id` | 1,732.9 | 287.0 | 845.6 | 1,202.5 | 2,040,203 | 2 |
+| `q5_provenance.cypher` | 0 | `ORDER BY seq` | 473.4 | 3.9 | 22.2 | 22.6 | 3 | 0 |
+| `q5_provenance.cypher` | 1 | `ORDER BY source_id` | 1,767.1 | 277.0 | 751.7 | 781.3 | 2,040,203 | 2 |
+| `q6_rename_party.cypher` | 0 | `RETURN count(p) AS nodes_renamed` | 551.9 | 4.0 | 6.8 | 8.1 | 4 | 1 |
+| `q6_rename_party.cypher` | 1 | `RETURN count(p) AS nodes_renamed` | 22.8 | 4.0 | 5.0 | 5.1 | 4 | 1 |
+| `q6_rename_party.cypher` | 2 | `RETURN relationships_moved, 1 AS parties_removed, 1 AS parties_renamed` | 385.6 | 6.0 | 9.8 | 11.0 | 25 | 1 |
+| `q6_rename_party.cypher` | 3 | `RETURN count(r) AS relationships_restored` | 206.2 | 7.9 | 11.9 | 12.1 | 6,654 | 1 |
+| `q6_rename_party.cypher` | 4 | `ORDER BY name` | 129.8 | 4.7 | 6.7 | 6.9 | 4,433 | 2 |
 
 ## Checks
 
@@ -192,23 +264,23 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 | Q2 Mrs. H. O. Havemeyer (Mongo) | 2,209 | 2,209 | match |
 | Q2 H. O. Havemeyer Collection (Neo4j) | 2,285 | 2,285 | match |
 | Q2 Mrs. H. O. Havemeyer (Neo4j) | 2,209 | 2,209 | match |
-| Q3 hop 1 (Postgres global) | 2,689 | 2,689 | match |
-| Q3 hop 2 (Postgres global) | 18,739 | 18,739 | match |
-| Q3 hop 1 (Postgres local) | 2,689 | 2,689 | match |
-| Q3 hop 2 (Postgres local) | 18,739 | 18,739 | match |
-| Q3 hop 1 (Mongo pipeline) | 2,689 | 2,689 | match |
-| Q3 hop 2 (Mongo pipeline) | 18,739 | 18,739 | match |
-| Q3 hop 1 (Mongo app-side, round trips) | 2,689 | 2,689 | match |
-| Q3 hop 2 (Mongo app-side, round trips) | 18,739 | 18,739 | match |
-| Q3 hop 1 (Mongo app-side, end to end) | 2,689 | 2,689 | match |
-| Q3 hop 2 (Mongo app-side, end to end) | 18,739 | 18,739 | match |
-| Q3 hop 1 (Neo4j) | 2,689 | 2,689 | match |
-| Q3 hop 2 (Neo4j) | 18,739 | 18,739 | match |
-| Q3 k = 1 (Postgres) | 2,689 | 2,689 | match |
-| Q3 k = 1 (Neo4j) | 2,689 | 2,689 | match |
-| Q3 k = 2 (Postgres) | 18,739 | 18,739 | match |
-| Q3 k = 2 (Neo4j) | 18,739 | 18,739 | match |
-| Q3 k = 3 new works (Neo4j equals Postgres) | 154,197 | 154,197 | match |
+| Q3 hop 1 (Postgres global) | 3,247 | 3,247 | match |
+| Q3 hop 2 (Postgres global) | 31,979 | 31,979 | match |
+| Q3 hop 1 (Postgres local) | 3,247 | 3,247 | match |
+| Q3 hop 2 (Postgres local) | 31,979 | 31,979 | match |
+| Q3 hop 1 (Mongo pipeline) | 3,247 | 3,247 | match |
+| Q3 hop 2 (Mongo pipeline) | 31,979 | 31,979 | match |
+| Q3 hop 1 (Mongo app-side, round trips) | 3,247 | 3,247 | match |
+| Q3 hop 2 (Mongo app-side, round trips) | 31,979 | 31,979 | match |
+| Q3 hop 1 (Mongo app-side, end to end) | 3,247 | 3,247 | match |
+| Q3 hop 2 (Mongo app-side, end to end) | 31,979 | 31,979 | match |
+| Q3 hop 1 (Neo4j) | 3,247 | 3,247 | match |
+| Q3 hop 2 (Neo4j) | 31,979 | 31,979 | match |
+| Q3 k = 1 (Postgres) | 3,247 | 3,247 | match |
+| Q3 k = 1 (Neo4j) | 3,247 | 3,247 | match |
+| Q3 k = 2 (Postgres) | 31,979 | 31,979 | match |
+| Q3 k = 2 (Neo4j) | 31,979 | 31,979 | match |
+| Q3 k = 3 new works (Neo4j equals Postgres) | 197,241 | 197,241 | match |
 | Q4 works with a period (Postgres) | 91,589 | 91,589 | match |
 | Q4 distinct periods (Postgres) | 1,933 | 1,933 | match |
 | Q4 Edo spellings (Postgres) | 71 | 71 | match |
@@ -224,6 +296,19 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 | Q5 Met works with provenance (Postgres) | 0 | 0 | match |
 | Q5 Met works with provenance (Mongo) | 0 | 0 | match |
 | Q5 Met works with provenance (Neo4j) | 0 | 0 | match |
+| Q5 Chicago works with provenance (Postgres) | 36,154 | 36,154 | match |
+| Q5 Chicago works with provenance (Mongo) | 36,154 | 36,154 | match |
+| Q5 Chicago works with provenance (Neo4j) | 36,154 | 36,154 | match |
+| Chicago anchor: Q1 naive rows (Postgres) | 17 | 17 | match |
+| Chicago anchor: Q1 naive rows (Neo4j, one OPTIONAL MATCH per type) | 17 | 17 | match |
+| Chicago anchor: Q1 the document (Mongo) | 1 | 1 | match |
+| Chicago anchor: Q1 from the JSONB read model, one document (Postgres) | 1 | 1 | match |
+| Chicago anchor: Q5 events in order (Postgres) | 9 | 9 | match |
+| Chicago anchor: Q5 owners resolved to a party (Postgres) | 2 | 2 | match |
+| Chicago anchor: Q5 events in order (Mongo) | 9 | 9 | match |
+| Chicago anchor: Q5 owners resolved to a party (Mongo) | 2 | 2 | match |
+| Chicago anchor: Q5 events in order (Neo4j) | 9 | 9 | match |
+| Chicago anchor: Q5 owners resolved to a party (Neo4j) | 2 | 2 | match |
 | Q1 from the JSONB read model: one document (Postgres) | 1 | 1 | match |
 | q6_rename_with_doc reverted: documents with the old name (Postgres) | 2,210 | 2,210 | match |
 | q6_rename_with_doc reverted: documents with the new name (Postgres) | 0 | 0 | match |

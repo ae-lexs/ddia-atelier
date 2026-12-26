@@ -1,7 +1,22 @@
 {
-  "_about": "Expected result counts for tools/lab/results_all.py, per source. A check's expected value is the sum of its key over every source listed. Keys in not_additive are counts that don't add across sources (distinct values, one anchor's rows); with two or more sources defining one, results_all.py stops and asks for the expected total.",
-  "not_additive": ["q1_naive_rows", "q1_document", "q1_jsonb_document", "q4_distinct_periods", "q4_edo_spellings", "q4_centuries",
-                   "q6_docs_with_old_name", "q6_docs_with_new_name", "q6_mrs_havemeyer_rows", "q6_louisine_rows"],
+  "_about": "Expected result counts for tools/lab/results_all.py, per source. A check's expected value is the sum of its key over every source listed. Keys in not_additive are counts that don't add across sources (distinct values, one anchor's rows); with two or more sources defining one, results_all.py stops and asks for the expected total. Keys starting aic_anchor_ are the Chicago anchor's own (aic 111442, The Child's Bath), from the harness's anchor substitution of Q1 and Q5 (scripts/run-protocol.sh). Chicago's values were taken from Postgres: the Met's own values were measured first by running the same files over the Met alone (Chicago's rows deleted in a transaction that was rolled back), and they equal the Met's values above, so Chicago's value is the total minus the Met's. Q4 counts only the Met (its WHERE names source_id = 'met'), so Chicago adds 0. The Q6 keys count Havemeyer parties, which Chicago doesn't cite, so their totals are unchanged.",
+  "not_additive": [
+    "q1_naive_rows",
+    "q1_document",
+    "q1_jsonb_document",
+    "q4_distinct_periods",
+    "q4_edo_spellings",
+    "q4_centuries",
+    "q6_docs_with_old_name",
+    "q6_docs_with_new_name",
+    "q6_mrs_havemeyer_rows",
+    "q6_louisine_rows",
+    "aic_anchor_q1_naive_rows",
+    "aic_anchor_q1_document",
+    "aic_anchor_q1_jsonb_document",
+    "aic_anchor_q5_events",
+    "aic_anchor_q5_resolved"
+  ],
   "sources": {
     "met": {
       "q1_naive_rows": 6,
@@ -20,6 +35,19 @@
       "q6_docs_with_new_name": 0,
       "q6_mrs_havemeyer_rows": 2210,
       "q6_louisine_rows": 1
+    },
+    "aic": {
+      "q2_h_o_havemeyer_collection": 0,
+      "q2_mrs_h_o_havemeyer": 0,
+      "q3_hop1": 558,
+      "q3_hop2": 13240,
+      "q4_with_period": 0,
+      "q5_works_with_provenance": 36154,
+      "aic_anchor_q1_naive_rows": 17,
+      "aic_anchor_q1_document": 1,
+      "aic_anchor_q1_jsonb_document": 1,
+      "aic_anchor_q5_events": 9,
+      "aic_anchor_q5_resolved": 2
     }
   }
 }
