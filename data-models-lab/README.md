@@ -25,7 +25,7 @@
 | `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores (one Python harness, uninstrumented timing runs, a separate profiling run), and `queries/RESULTS-all.md` (`make results-all`) |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile, `003_fairness_indexes.sql`, `005_artwork_doc.sql` (004 is reserved for the title split) |
-| `projection/core_to_artwork_doc.sql`, `projection/check_artwork_doc.py` | `core.*` → `core.artwork_doc`, the JSONB read model, and its check (`make project-artwork_doc`) |
+| `projection/core_to_artwork_doc.sql`, `projection/check_artwork_doc.py` | `core.*` → `core.artwork_doc`, the JSONB read model, and its check against `core.*` (`make project-artwork_doc`); `check_artwork_doc_vs_mongo.py` is the optional Mongo comparison (`make check-artwork_doc-vs-mongo`) |
 | `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only on a measured trigger |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the measurement protocol, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
@@ -164,6 +164,7 @@ The graph is a projection of `core.*` too: `make project-neo4j` exports one CSV 
 
 ## Changelog
 
+- **2026-12-25**: `core.artwork_doc`'s check compares with `core.*`, not Mongo (`make check-artwork_doc-vs-mongo` keeps the Mongo comparison).
 - **2026-12-25**: One naming scheme (`docs/findings/lab-structure-audit.md`): `ingest/` (source → core), `projection/` (core → each projection), `reports/`, queries in `queries/postgres|mongo|neo4j/` with one stem per question, one `make query`, `make ingest` and `make project` umbrellas; findings renamed `<scope>-<topic>.md` and indexed.
 - **2026-12-25**: Rerun with `core.artwork_doc` present; table refreshed, q1c and q6c added; ADR-001's final decision (Neo4j conditional).
 - **2026-12-25**: ADR-001 revised after the absorption test (JSONB read model in Postgres; SQL/PGQ absent from Postgres 19).

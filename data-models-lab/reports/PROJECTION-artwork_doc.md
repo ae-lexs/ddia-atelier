@@ -25,7 +25,15 @@ The table is truncated and rebuilt in one transaction, with every place's path c
 
 ## Check
 
-`projection/check_artwork_doc.py` compares about 5,000 documents with Mongo's `artworks`: a 1 % block sample, plus the anchor (object 45434) and the largest document (object 385517). Each pair is compared field by field. Every run so far found no difference:
+`projection/check_artwork_doc.py`, run by `make project-artwork_doc`, compares about 5,000 stored documents with the same documents assembled again from `core.*`: a 1 % block sample, plus the anchor (object 45434) and the largest document (object 385517), field by field. The second assembly is `core_to_mongo.py`'s (one query over the link tables; place paths and title split in Python), so it is an independent implementation of the shape, and the check needs no other store. Q1b returns a different shape (place paths as joined strings, no keys, the raw artwork row), so it is not compared for equality.
+
+A negative test: with the anchor's donor renamed in `core.party` only, the check failed on the documents citing it (exit 1). After the revert it passed again.
+
+| Against `core.*` | Compared | Differ |
+|---|---|---|
+| First run, then after the negative test's revert | 4,892, then 4,967 | 0, 0 |
+
+The comparison with Mongo's `artworks` is optional, `make check-artwork_doc-vs-mongo` (`projection/check_artwork_doc_vs_mongo.py`). Its runs:
 
 | Run | Compared | Differ |
 |---|---|---|
@@ -40,4 +48,5 @@ The table is truncated and rebuilt in one transaction, with every place's path c
 
 ## Changelog
 
+- **2026-12-25**: The check compares with `core.*`, not Mongo; the Mongo comparison is optional.
 - **2026-12-25**: First version, from the three builds so far.

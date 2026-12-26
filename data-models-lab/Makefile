@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile migrate ingest ingest-met-raw ingest-met spike-met project project-mongo project-neo4j project-artwork_doc results-all lock
+.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile migrate ingest ingest-met-raw ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -46,9 +46,12 @@ query: ## Run one query file in its store, chosen by extension (.sql psql, .js m
 
 project: project-mongo project-neo4j project-artwork_doc ## Rebuild every projection of core.*: MongoDB, Neo4j, core.artwork_doc
 
-project-artwork_doc: .env ## Rebuild core.artwork_doc, the JSONB read model (migration 005), from core.*, and check it against Mongo; output in logs/project-artwork_doc.log
+project-artwork_doc: .env ## Rebuild core.artwork_doc, the JSONB read model (migration 005), from core.*, and check it against core.* (no other store); output in logs/project-artwork_doc.log
 	@set -o pipefail; mkdir -p logs; $(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < projection/core_to_artwork_doc.sql | tee logs/project-artwork_doc.log
 	$(TOOLS) python -I projection/check_artwork_doc.py
+
+check-artwork_doc-vs-mongo: .env ## Optional: compare core.artwork_doc with Mongo's artworks (needs make project-mongo)
+	$(TOOLS) python -I projection/check_artwork_doc_vs_mongo.py
 
 project-mongo: .env ## Rebuild the MongoDB collections (artworks, constituents, parties) from core.* and index them
 	$(TOOLS) python -I projection/core_to_mongo.py
