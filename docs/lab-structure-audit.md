@@ -420,4 +420,5 @@ Historical records (briefs, ADR text, findings, archived results) keep their wor
 
 ## Changelog
 
+- **2026-12-26**: Decided; applied as [`lab-template.md`](lab-template.md) and [`measurement-protocol.md`](measurement-protocol.md).
 - **2026-12-26**: Created at 2febcf5: invariants, inventory, gaps, the template, the writing standard, the migration and options O1–O10.

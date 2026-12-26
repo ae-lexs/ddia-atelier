@@ -1,0 +1,122 @@
+# Lab template
+
+The structure every lab follows: a fixed spine plus extension slots. It was decided from [`lab-structure-audit.md`](lab-structure-audit.md) on 2026-12-26. A lab fills an extension slot only when it has content for it.
+
+## 1. Repo-wide rules
+
+- Every document is Markdown. **The one exception:** the HTML lectures in `docs/lectures/`, whose figures are drawn in their own code.
+- Diagrams in Markdown are Mermaid.
+- Everything runs in Docker. A tool on the host is allowed only when it observes the host itself, and the lab lists it under "Host dependencies".
+- Every documented step is a `make` target.
+- Work is committed straight to `main`, with the subject prefixed by the lab's folder name (`metastable-lab: …`), or `docs:` for the root.
+- Numbers are measured under [`measurement-protocol.md`](measurement-protocol.md) and cite it by version.
+
+## 2. README sections, in order
+
+**R** required · **O** optional · **X** extension slot
+
+| # | Section | | Rule |
+|---|---|---|---|
+| 1 | Title, **Question**, chapter, primary source | R | One or two sentences; the question is phrased as a question |
+| 2 | **Status** | R | At most 3 lines, linking the latest ADR, report or finding. No history |
+| 3 | **Working agreement** | R | Table: artifact · written by. The actual split, after the fact. "Not recorded" when nobody knows |
+| 4 | Concepts and readings | O | Links to the lecture or concept map, and the readings |
+| 5 | Method | O | Which protocol profile is used, and this lab's deviations from it |
+| 6 | **Environment and baseline** | R | Fixed rows: CPUs, VM memory, per-container CPU and memory limits, engine memory settings, measured on, how. Then the pinned versions. A "why this one" column is **X**. Then the host dependencies |
+| 7 | **Run it** | R | The standard targets, then the lab's own; one line each |
+| 8 | Configuration | X | Flags, profiles, metrics. Past about 15 lines it moves to `docs/configuration.md`, and the README links it |
+| 9 | Data | X; R with external data | Source, license, size, status |
+| 10 | **Layout** | R | A tree, one comment per folder |
+| 11 | **Results** | R | One line per result: a claim and a link to the report that holds its numbers. No result tables |
+| 12 | Decisions | R once an ADR exists | One line per ADR |
+| 13 | **Findings** | R | A link to `docs/findings/README.md` |
+| 14 | Lectures | O | One line per page, with its PDF |
+| 15 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
+| 16 | **References** | R | Primary sources |
+| 17 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
+
+## 3. Folder layout
+
+```
+<topic>-lab/
+├── README.md, Makefile, compose.yaml, .env.example
+├── adr/                 ADR-NNN-<slug>.md
+├── docs/
+│   ├── briefs/          BRIEF-NN-<slug>.md                                (X)
+│   ├── findings/        README.md (index) + <scope>-<topic>.md, append-only
+│   ├── lectures/        <slug>.html                                         (O)
+│   ├── pdf/             <slug>.pdf, the same stem as the lecture            (O)
+│   ├── backlog.md                                                           (O)
+│   └── <extension docs> e.g. <MODEL>-DESIGN.md, configuration.md          (X)
+├── reports/             every human-readable result: <ROLE>-<token>.md; archive/ for superseded ones
+├── runs/<run-id>/       committed raw output that a report or ADR cites
+├── <experiment inputs>  queries/<store>/, k6/, sql/: named for what they hold
+├── ingest/, projection/ source → core, core → each projection                (X)
+├── scripts/             shell steps that make calls
+├── tools/               the tools image: Dockerfile, pyproject.toml, uv.lock
+└── data/, logs/, results/   git-ignored scratch
+```
+
+**Extension rule:**
+
+- A lab-specific document lives in `docs/` and is linked from the README section it serves.
+- A lab-specific folder sits at the lab root, gets a line in the Layout tree, and is named for its role.
+- A generated report says so in its first line.
+- A finding gets its index row in the same commit as the finding.
+
+## 4. Make targets
+
+| Target | Meaning in every lab |
+|---|---|
+| `help` | Default goal. Greps `^[a-z0-9_-]+:.*## ` so that every target is listed |
+| `up` | Start everything and wait until healthy |
+| `down` | Stop. **Keeps** data and volumes |
+| `reset` | Stop and **delete** volumes and generated state. Never touches `data/` |
+| `ps`, `logs` | Containers and their logs |
+| `lock` | Re-resolve the lock file in a pinned container (Python: uv) |
+| `fetch-data` | Labs with external data: download into `data/` |
+| `lecture-pdf` | Labs with lectures: print `docs/lectures/*.html` to `docs/pdf/` |
+
+Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` for its parts.
+
+## 5. ADR format
+
+- **Front matter:**
+  - Status: one of Proposed, Accepted, Superseded by ADR-NNN, Amends ADR-NNN.
+  - Date.
+  - Evidence: links only.
+  - Environment: a link to the README baseline, plus any difference from it.
+- **Sections:**
+  1. Decision
+  2. Problem
+  3. Theoretical grounding
+  4. Genealogy
+  5. Evidence
+  6. Trade-offs: who pays
+  7. Alternatives considered
+  8. Residual risk
+
+  Then References and Changelog. A revision story goes in the Changelog, not in Status.
+- **Length:** about 2,500 words. A history of flipped claims goes in a finding that the ADR links.
+- **Scope:** this format applies from the next ADR on. Existing ADRs keep their text and numbering.
+
+## 6. Writing standard
+
+1. **One fact, once.** A number lives in the report that measured it; everything else links to it.
+2. **No narration of process.** Write "62 of 62 checks match", not "the rerun was then performed and …".
+3. **No hedging boilerplate, and no restating of the question.** A caveat that applies to every number goes once, in the baseline section.
+4. **Every sentence changes what the reader knows or does.** No lists of what a document covers, no transition sentences, no predictions of what a grep will find.
+5. **Tables and bullets for comparisons, prose for arguments.**
+6. **Describe what happened, not what was planned.** No template blocks left for a person to fill in, and no authorship claims beyond the working agreement. A brief records a plan and keeps its wording.
+7. **No empty headers.**
+8. **Historical records keep their wording.** Briefs, ADR text, findings and archived results don't change; only their link targets do.
+
+## References
+
+- Michael Nygard, "Documenting Architecture Decisions", 2011. <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>
+- Docker, "How Compose works": `compose.yaml` is the preferred file name. <https://docs.docker.com/compose/intro/compose-application-model/>
+- GNU Make manual, phony targets. <https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html>
+
+## Changelog
+
+- **2026-12-26**: Created from the audit, with the decisions on O1–O10.
