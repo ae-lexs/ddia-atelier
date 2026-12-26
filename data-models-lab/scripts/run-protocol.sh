@@ -3,7 +3,7 @@
 # the database container (so its own cache is empty; the Docker VM's page cache
 # is not dropped), then tools/lab/protocol.py: 1 cold and 10 warm timing runs,
 # then one profiling run.
-#   Postgres: queries/q*.sql and queries/mongo/m6_rename_party.sql
+#   Postgres: queries/sql/q*.sql
 #   Mongo:    queries/mongo/m*.js, replayed from what each prints with LAB_SPEC=1
 #   Neo4j:    queries/cypher/c*.cypher
 # Output in logs/protocol/<store>/. Usage: scripts/run-protocol.sh [postgres] [mongo] [neo4j]
@@ -36,7 +36,7 @@ mkdir -p logs/protocol/mongo
 } > logs/protocol/environment.txt
 for store in "${stores[@]}"; do
   case $store in
-    postgres) for f in queries/q*.sql queries/mongo/m6_rename_party.sql; do restart postgres; proto postgres "$f"; done ;;
+    postgres) for f in queries/sql/q*.sql; do restart postgres; proto postgres "$f"; done ;;
     mongo)    for f in queries/mongo/m*.js; do mongo_spec "$f" "logs/protocol/mongo/$(basename "$f").spec"; done
               for f in queries/mongo/m*.js; do restart mongo; proto mongo "$f"; done
               # m6 writes and reverts 22 times: its operations, recomputed from the data, must not change

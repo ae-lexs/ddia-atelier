@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query results-postgres mongo-load mongo-query results-mongo neo4j-load cypher-query results-all
+.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query mongo-load mongo-query neo4j-load cypher-query results-all
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -32,14 +32,10 @@ ps: ## Show the services and their health
 psql: ## Open psql in the Postgres container
 	$(DB_EXEC) postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-query: ## Run a SQL file as-is with psql in the Postgres container, stopping at the first error: make query FILE=queries/q1.sql
-	@if [ -z "$(FILE)" ]; then echo "make query: FILE is not set. Usage: make query FILE=queries/<name>.sql" >&2; exit 2; fi
+query: ## Run a SQL file as-is with psql in the Postgres container, stopping at the first error: make query FILE=queries/sql/q1_one_artwork.sql
+	@if [ -z "$(FILE)" ]; then echo "make query: FILE is not set. Usage: make query FILE=queries/sql/<name>.sql" >&2; exit 2; fi
 	@if [ ! -f "$(FILE)" ]; then echo "make query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
 	$(DB_EXEC) -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
-
-results-postgres: ## Run every queries/q*.sql cold and warm (logs/queries/postgres/) and write queries/RESULTS-postgres.md
-	scripts/run-queries.sh postgres
-	$(TOOLS) python -I tools/lab/results_postgres.py
 
 mongo-load: .env ## Rebuild the MongoDB collections (artworks, constituents, parties) from core.* and index them
 	$(TOOLS) python -I ingest/core_to_mongo.py
@@ -49,10 +45,6 @@ mongo-query: ## Run a mongosh script with --file in the MongoDB container: make 
 	@if [ ! -f "$(FILE)" ]; then echo "make mongo-query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
 	@$(COMPOSE) cp "$(FILE)" mongo:/tmp/query.js
 	$(DB_EXEC) -T mongo sh -c 'mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin museum --file /tmp/query.js'
-
-results-mongo: .env ## Run every queries/mongo file cold and warm (logs/queries/mongo/) and write queries/RESULTS-mongo.md
-	scripts/run-queries.sh mongo
-	$(TOOLS) python -I tools/lab/results_mongo.py
 
 neo4j-load: .env ## Rebuild the Neo4j database from core.* (CSV export, neo4j-admin import, constraints, indexes, count check)
 	@set -o pipefail; scripts/neo4j-load.sh

@@ -1,6 +1,6 @@
 // =====================================================================
 // M6. Write amplification: one fact changed, every copy rewritten.
-//   Postgres side: m6_rename_party.sql. Both are reverted at the end.
+//   Postgres side: queries/sql/q6_rename_party.sql. Both are reverted at the end.
 //
 //   (a) Attribute change: rename "Mrs. H. O. Havemeyer" to
 //       "Louisine Waldron Havemeyer" in `parties` and in every embedded

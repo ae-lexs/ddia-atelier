@@ -2,7 +2,7 @@
 
 Design of the MongoDB store (`artworks`, `constituents`, `parties`). It follows the shared skeleton described in `docs/README.md`, and is read alongside `RELATIONAL-DESIGN.md` and `GRAPH-DESIGN.md`.
 
-## 1. Method: six moves, in order
+## 1. Method: six moves, in order (0–5)
 
 Relational design starts from **entities and dependencies**. The question it asks is what the facts are and what determines each one. Document design starts from **access patterns and aggregates**: what gets read together, what changes together, and what must stay consistent together.
 
@@ -172,6 +172,7 @@ An audit of the built collections against this document found 14 differences (`d
 - **Missing values stored as null, not omitted:** kept, so that every document has the same shape and query predicates are the same as in SQL. Omitting the fields would save bytes and turn `$exists` into the test. That's a real document-model choice, and this design takes the uniform side on purpose.
 - **`title.english` = display when there's no pipe: a semantic bug, fixed in the loader.** It labeled every unpiped title as English, whatever its language. Now `english` is set only when the source supplies a pipe-separated English part, and is null otherwise. `display` is always the source title.
 - **No m5:** added. `m5_provenance.js` returns nothing for the Met, matching Q5.
+- **Provenance is undesigned in the document model.** The diagram has no provenance; `provenance` in `m5_provenance.js` is a placeholder array for phase 2, absent from every document, as `OWNED_BY` is in the graph (`GRAPH-DESIGN.md` §6). Only the relational model designs it (`provenance_event`).
 
 **Superseded: single-run numbers (session 3, `queries/RESULTS-mongo.md`).** Before the graph phase, §5 reported one warm run per query. They are kept here and replaced above by the shared protocol:
 

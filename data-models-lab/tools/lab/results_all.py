@@ -82,13 +82,13 @@ QUESTIONS = [
     ("Q5 provenance (a-b)", ("q5_provenance.sql", [1, 2]),
      ("m5_provenance.js", ["m5a provenance chain of the anchor", "m5b works with provenance per source"]),
      ("c5_provenance.cypher", [0, 1])),
-    ("Rename a party", ("m6_rename_party.sql", [1]), ("m6_rename_party.js", ["m6a rename"], "(a)"), ("c6_rename_party.cypher", [0])),
-    ("Merge, keeping the larger party", ("m6_rename_party.sql", [6, 7, 8, 9, 10]), ("m6_rename_party.js", ["m6b merge"], "(b)"),
+    ("Rename a party", ("q6_rename_party.sql", [1]), ("m6_rename_party.js", ["m6a rename"], "(a)"), ("c6_rename_party.cypher", [0])),
+    ("Merge, keeping the larger party", ("q6_rename_party.sql", [6, 7, 8, 9, 10]), ("m6_rename_party.js", ["m6b merge"], "(b)"),
      ("c6_rename_party.cypher", [2])),
-    ("Merge, keeping the smaller party (rolled back)", ("m6_rename_party.sql", [16, 17, 18, 19]), None, None),
+    ("Merge, keeping the smaller party (rolled back)", ("q6_rename_party.sql", [16, 17, 18, 19]), None, None),
 ]
 STORES = ("postgres", "mongo", "neo4j")
-DIRS = {"postgres": "", "mongo": "mongo/", "neo4j": "cypher/"}
+DIRS = {"postgres": "sql/", "mongo": "mongo/", "neo4j": "cypher/"}
 WORK = {"postgres": "rows", "mongo": "docs / keys", "neo4j": "db hits"}
 
 
@@ -132,7 +132,7 @@ def main():
             s = summarize(times(us))
             detail.append((label, store, s))
             cells.append(f"{f1(s[1])} / {f1(s[2])} · {work(us)} · {lines(store, name, refs, *block)}")
-            files.append(f"[`{name}`]({'mongo/' if name.endswith('.sql') and name.startswith('m6') else DIRS[store]}{name})")
+            files.append(f"[`{name}`]({DIRS[store]}{name})")
         w.append(f"| {label} | " + " | ".join(cells) + f" | {', '.join(dict.fromkeys(files))} |")
     w += ["", "Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no depth sweep (BRIEF-04 asks "
           "for Cypher and SQL only). The smaller-party merge is measured in Postgres only, and rolled back.", ""]
@@ -191,7 +191,7 @@ def main():
         ("Q5 Met works with provenance (Postgres)", 0, by(res("postgres", "q5_provenance.sql", 2)["result"], "source_id", "works_with_provenance")["met"]),
         ("Q5 Met works with provenance (Mongo)", 0, by(res("mongo", "m5_provenance.js", "m5b works with provenance per source")["result"], "_id", "works_with_provenance")["met"]),
         ("Q5 Met works with provenance (Neo4j)", 0, by(res("neo4j", "c5_provenance.cypher", 1)["result"], "source_id", "works_with_provenance")["met"])]
-    pend = by(res("postgres", "m6_rename_party.sql", 20)["result"], "name", "acquisition_rows")
+    pend = by(res("postgres", "q6_rename_party.sql", 20)["result"], "name", "acquisition_rows")
     nend = by(res("neo4j", "c6_rename_party.cypher", 4)["result"], "name", "acquisition_relationships")
     same = (LOG / "mongo" / "m6_rename_party.js.spec").read_text() == (LOG / "mongo" / "m6_after.spec").read_text()
     checks += [("Writes reverted: Mrs. H. O. Havemeyer rows (Postgres)", 2210, pend.get("Mrs. H. O. Havemeyer")),

@@ -1,12 +1,14 @@
 # Design documents: one problem, three models
 
-Each data model in this lab is designed **by its own method**, for the same five questions over the same cleaned facts (`core.*`).
+Each data model in this lab is designed **by its own method**, for the same questions over the same cleaned facts (`core.*`), then measured under one protocol.
 
-| Model | Store | Design doc | Method starts from |
-|---|---|---|---|
-| Relational | PostgreSQL | `RELATIONAL-DESIGN.md` | entities and functional dependencies |
-| Document | MongoDB | `DOCUMENT-DESIGN.md` | access patterns and aggregates |
-| Graph | Neo4j | `GRAPH-DESIGN.md` | the questions as paths (to come) |
+| Model | Store | Design doc | Report | Method starts from |
+|---|---|---|---|---|
+| Relational | PostgreSQL 19.0 | [`RELATIONAL-DESIGN.md`](RELATIONAL-DESIGN.md) | [`INGEST.md`](../INGEST.md) | entities and functional dependencies |
+| Document | MongoDB 9.0.9 | [`DOCUMENT-DESIGN.md`](DOCUMENT-DESIGN.md) | [`DOCUMENTS.md`](../DOCUMENTS.md) | access patterns and aggregates |
+| Graph | Neo4j 2026.11.0 Community | [`GRAPH-DESIGN.md`](GRAPH-DESIGN.md) | [`GRAPH.md`](../GRAPH.md) | entities and the paths between them (the questions as paths) |
+
+The document store and the graph are **derived projections** of `core.*`: their loaders read the relational tables, not the CSV, so identity and parsing are decided once.
 
 ## Shared skeleton
 
@@ -16,15 +18,25 @@ Every design doc has the same seven sections, in the same order, so the three ca
 2. **Diagram** (Mermaid; rendered by GitHub).
 3. **Decisions, by move:** every structural choice, the move that produced it, and its measured consequence.
 4. **What the model makes easy, hard, and invisible.**
-5. **Measured results** (warm; from the graph phase on, median and p95 of 10 runs).
-6. **Revisions:** what reality forced after the first design (profiling, audits).
+5. **Measured results:** the shared protocol, warm median and p95 of 10 runs (below).
+6. **Revisions:** what reality forced after the first design (profiling, audits, fairness fixes), and superseded numbers.
 7. **Sources, by move.**
+
+## The measurement protocol
+
+One protocol for every query file in all three stores (`make results-all`, [`queries/RESULTS-all.md`](../queries/RESULTS-all.md)):
+
+- **Runs:** restart the database container, then 1 cold run and 10 warm runs; report the cold time and the warm median, p95 and max.
+- **Time:** client wall time from one Python harness (`tools/lab/protocol.py`), around sending the query through the store's driver and reading every row. No instrumentation: plain SQL, plain find / aggregate / update, Cypher without PROFILE. Writes include their commit.
+- **Work:** a separate profiling run: rows read (Postgres `EXPLAIN (ANALYZE, BUFFERS)`), documents and keys examined (Mongo explain), db hits (Neo4j `PROFILE`).
+- **Lines:** non-comment lines of query code.
 
 ## Fairness rule for the comparison
 
 - Each store is designed with its own method.
 - No store gets precomputed answers. No materialized counts, no cached hop sets. Postgres has no materialized views, so Mongo gets no computed-pattern fields either.
 - All stores load the same cleaned facts (`core.*`), so the identity work is identical, and only the model differs.
+- A lookup one store gets from an index, the others get too: Neo4j's `:Party(name)` index matches Postgres's `UNIQUE (name, party_kind)` (`GRAPH-DESIGN.md` §6). The open asymmetries are listed in [`findings/cross-model-consistency.md`](findings/cross-model-consistency.md).
 
 ## The three models compared
 
@@ -33,12 +45,27 @@ Every design doc has the same seven sections, in the same order, so the three ca
 | Design starts from | entities and functional dependencies | access patterns and aggregates | entities and the paths between them |
 | Unit of consistency | the transaction, across any rows | the document (multi-document needs a transaction and a replica set) | the transaction, across any nodes and relationships |
 | Redundancy | eliminated (normal forms) | chosen deliberately (extended reference) | none: a relationship is stored once, readable from both ends |
+| Cost of reading the page (Q1) | 13 rows, 55 lines of SQL, 1.2 ms warm | 1 document, 2 lines, 0.2 ms warm | 65 db hits, 25 lines of Cypher, 4.2 ms warm |
+| Cost of two hops (Q3) | 2,309 ms declarative, 24.8 ms hand-planned (45 lines) | 146.4 ms in one pipeline, 48.1 ms app-side | 36.0 ms, one pattern (15 lines) |
 | Cost of a rename | 1 row, 1.2 ms warm | 1 party + 2,210 documents, 21.5 ms warm, not atomic across documents | 1 node, 5.2 ms warm, 4 db hits |
 | Cost of an identity merge | depends on which ID survives: 7.0 ms (keep the larger) vs 16.0 ms (keep the smaller) | keep the larger: 2,211 documents, 21.1 ms; the other direction would rewrite 2,210 by count (not timed) | 1 node removed, 1 renamed, 1 relationship recreated (a relationship can't be repointed), 6.3 ms, one statement |
-| Cost of reading the page | 13 rows, 55 lines of SQL, 1.2 ms warm | 1 document, 2 lines, 0.2 ms warm | 65 db hits, 25 lines of Cypher, 4.2 ms warm |
-| Cost of two hops (Q3) | 2,309 ms declarative, 24.8 ms hand-planned (45 lines) | 146.4 ms in one pipeline, 48.1 ms app-side | 36.0 ms, one pattern (15 lines) |
+| Provenance (Q5) | designed (`provenance_event`), empty for the Met | not designed; `m5` reads a placeholder `provenance` array | not designed; `c5` reads a placeholder `OWNED_BY` type |
 | Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added | the loader, plus constraints and indexes; no property is required |
+
+Numbers are warm medians under the shared protocol (lab README, "Results across models").
 
 Note: the Met CSV's pipe-packed columns are what you get when you force a document into a flat row. A one-to-few relationship has nowhere to go in a single row, so it gets packed with pipes. Your first single-table sketch was a document squashed into a row.
 
-Numbers are warm medians under the shared protocol: client wall time, no instrumentation (lab README, "Results across models"; `queries/RESULTS-all.md`).
+## References
+
+- Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., O'Reilly, Chapter 3.
+- PostgreSQL, `EXPLAIN`: <https://www.postgresql.org/docs/current/sql-explain.html>
+- MongoDB, `explain`: <https://www.mongodb.com/docs/manual/reference/command/explain/>
+- Neo4j Cypher Manual, `PROFILE` and db hits: <https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/>
+- Martin Fowler, CQRS: <https://martinfowler.com/bliki/CQRS.html>
+
+## Changelog
+
+- **2026-12-25**: Brought up to date with the graph phase: the graph row, the stores' versions and reports, the measurement protocol, the `:Party(name)` fairness fix, the provenance row, links to each doc.
+- **2026-12-25**: Graph column added to the comparison; numbers from the shared protocol.
+- **2026-12-25**: First version: the shared skeleton, the fairness rule, relational against document.

@@ -1,6 +1,6 @@
 """One query file, one store: 11 timing runs, then one profiling run.
 
-    python -I tools/lab/protocol.py postgres queries/q1_one_artwork.sql
+    python -I tools/lab/protocol.py postgres queries/sql/q1_one_artwork.sql
     python -I tools/lab/protocol.py mongo    queries/mongo/m1_one_artwork.js
     python -I tools/lab/protocol.py neo4j    queries/cypher/c1_one_artwork.cypher
 
@@ -14,7 +14,7 @@ driver, and time.perf_counter() around sending the query and reading every
 result row. No instrumentation: Postgres runs the plain statement, Mongo the
 plain find / aggregate / update, Neo4j the plain Cypher (no PROFILE). The
 connection is opened before the clock starts.
-  Postgres: a new connection per run (the m6 file uses temporary tables).
+  Postgres: a new connection per run (q6_rename_party.sql uses temporary tables).
   Mongo:    the operations the .js file printed in LAB_SPEC mode
             (logs/protocol/mongo/<file>.spec), replayed with pymongo.
   Neo4j:    one session per run; each statement in its own auto-commit transaction.

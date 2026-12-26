@@ -18,16 +18,16 @@ Each cell: warm median / p95 ms · work · lines of query code.
 
 | Question | Postgres (rows) | Mongo (docs / keys) | Neo4j (db hits) | Files |
 |---|---|---|---|---|
-| Q1 one artwork | 1.2 / 1.5 · 13 · 55 | 0.2 / 2.1 · 1 / 1 · 2 | 4.2 / 10.9 · 65 · 25 | [`q1_one_artwork.sql`](q1_one_artwork.sql), [`m1_one_artwork.js`](mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](cypher/c1_one_artwork.cypher) |
-| Q2 same donor | 3.4 / 3.5 · 4,503 · 18 | 10.3 / 11.5 · 2,304 / 4,498 · 13 | 8.0 / 16.0 · 9,003 · 7 | [`q2_same_donor.sql`](q2_same_donor.sql), [`m2_same_donor.js`](mongo/m2_same_donor.js), [`c2_same_donor.cypher`](cypher/c2_same_donor.cypher) |
-| Q3 declarative | 2,308.5 / 2,506.3 · 1,615,978 · 36 | 146.4 / 220.0 · 26,876 / 33,779 · 29 | 36.0 / 44.4 · 109,220 · 15 | [`q3_two_hops.sql`](q3_two_hops.sql), [`m3_two_hops.js`](mongo/m3_two_hops.js), [`c3_two_hops.cypher`](cypher/c3_two_hops.cypher) |
-| Q3 hand-planned | 24.8 / 32.6 · 47,103 · 45 | 48.1 / 67.8 · 24,120 / 33,779 · 20 | same as above | [`q3_two_hops_local.sql`](q3_two_hops_local.sql), [`m3_two_hops.js`](mongo/m3_two_hops.js) |
-| Q3 depth k = 1..3 | 313.9 / 412.6 · 435,851 · 62 | not written | 103.4 / 132.5 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](cypher/c3_depth_sweep.cypher) |
-| Q4 per period (a-d) | 297.6 / 384.7 · 2,016,052 · 24 | 1,319.4 / 1,597.4 · 1,110,701 / 1,191,205 · 17 | 483.6 / 508.6 · 4,719,015 · 14 | [`q4_per_period.sql`](q4_per_period.sql), [`m4_per_period.js`](mongo/m4_per_period.js), [`c4_per_period.cypher`](cypher/c4_per_period.cypher) |
-| Q5 provenance (a-b) | 142.3 / 183.4 · 504,014 · 12 | 350.7 / 399.0 · 504,014 / 1 · 6 | 109.8 / 127.6 · 2,016,057 · 6 | [`q5_provenance.sql`](q5_provenance.sql), [`m5_provenance.js`](mongo/m5_provenance.js), [`c5_provenance.cypher`](cypher/c5_provenance.cypher) |
-| Rename a party | 1.2 / 4.2 · 1 · 1 | 21.5 / 26.6 · 2,211 / 2,211 · 6 | 5.2 / 8.0 · 4 · 3 | [`m6_rename_party.sql`](mongo/m6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js), [`c6_rename_party.cypher`](cypher/c6_rename_party.cypher) |
-| Merge, keeping the larger party | 7.0 / 10.7 · 7 · 3 | 21.1 / 26.8 · 2,213 / 2,215 · 9 | 6.3 / 10.5 · 25 · 10 | [`m6_rename_party.sql`](mongo/m6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js), [`c6_rename_party.cypher`](cypher/c6_rename_party.cypher) |
-| Merge, keeping the smaller party (rolled back) | 16.0 / 27.5 · 2,214 · 2 | not written | not written | [`m6_rename_party.sql`](mongo/m6_rename_party.sql) |
+| Q1 one artwork | 1.2 / 1.5 · 13 · 55 | 0.2 / 2.1 · 1 / 1 · 2 | 4.2 / 10.9 · 65 · 25 | [`q1_one_artwork.sql`](sql/q1_one_artwork.sql), [`m1_one_artwork.js`](mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](cypher/c1_one_artwork.cypher) |
+| Q2 same donor | 3.4 / 3.5 · 4,503 · 18 | 10.3 / 11.5 · 2,304 / 4,498 · 13 | 8.0 / 16.0 · 9,003 · 7 | [`q2_same_donor.sql`](sql/q2_same_donor.sql), [`m2_same_donor.js`](mongo/m2_same_donor.js), [`c2_same_donor.cypher`](cypher/c2_same_donor.cypher) |
+| Q3 declarative | 2,308.5 / 2,506.3 · 1,615,978 · 36 | 146.4 / 220.0 · 26,876 / 33,779 · 29 | 36.0 / 44.4 · 109,220 · 15 | [`q3_two_hops.sql`](sql/q3_two_hops.sql), [`m3_two_hops.js`](mongo/m3_two_hops.js), [`c3_two_hops.cypher`](cypher/c3_two_hops.cypher) |
+| Q3 hand-planned | 24.8 / 32.6 · 47,103 · 45 | 48.1 / 67.8 · 24,120 / 33,779 · 20 | same as above | [`q3_two_hops_local.sql`](sql/q3_two_hops_local.sql), [`m3_two_hops.js`](mongo/m3_two_hops.js) |
+| Q3 depth k = 1..3 | 313.9 / 412.6 · 435,851 · 62 | not written | 103.4 / 132.5 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](sql/q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](cypher/c3_depth_sweep.cypher) |
+| Q4 per period (a-d) | 297.6 / 384.7 · 2,016,052 · 24 | 1,319.4 / 1,597.4 · 1,110,701 / 1,191,205 · 17 | 483.6 / 508.6 · 4,719,015 · 14 | [`q4_per_period.sql`](sql/q4_per_period.sql), [`m4_per_period.js`](mongo/m4_per_period.js), [`c4_per_period.cypher`](cypher/c4_per_period.cypher) |
+| Q5 provenance (a-b) | 142.3 / 183.4 · 504,014 · 12 | 350.7 / 399.0 · 504,014 / 1 · 6 | 109.8 / 127.6 · 2,016,057 · 6 | [`q5_provenance.sql`](sql/q5_provenance.sql), [`m5_provenance.js`](mongo/m5_provenance.js), [`c5_provenance.cypher`](cypher/c5_provenance.cypher) |
+| Rename a party | 1.2 / 4.2 · 1 · 1 | 21.5 / 26.6 · 2,211 / 2,211 · 6 | 5.2 / 8.0 · 4 · 3 | [`q6_rename_party.sql`](sql/q6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js), [`c6_rename_party.cypher`](cypher/c6_rename_party.cypher) |
+| Merge, keeping the larger party | 7.0 / 10.7 · 7 · 3 | 21.1 / 26.8 · 2,213 / 2,215 · 9 | 6.3 / 10.5 · 25 · 10 | [`q6_rename_party.sql`](sql/q6_rename_party.sql), [`m6_rename_party.js`](mongo/m6_rename_party.js), [`c6_rename_party.cypher`](cypher/c6_rename_party.cypher) |
+| Merge, keeping the smaller party (rolled back) | 16.0 / 27.5 · 2,214 · 2 | not written | not written | [`q6_rename_party.sql`](sql/q6_rename_party.sql) |
 
 Neo4j's Q3 pattern already is the frontier walk, so it has one Q3. Mongo has no depth sweep (BRIEF-04 asks for Cypher and SQL only). The smaller-party merge is measured in Postgres only, and rolled back.
 
@@ -70,27 +70,6 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 
 | File | # | Unit (last line) | Cold | Median | p95 | Max | Work (rows) | Rows |
 |---|---|---|---|---|---|---|---|---|
-| `m6_rename_party.sql` | 0 | `SET search_path = core, public` | 0.8 | 0.2 | 0.4 | 0.5 |  |  |
-| `m6_rename_party.sql` | 1 | `UPDATE party SET name = 'Louisine Waldron Havemeyer' WHERE name = 'Mrs` | 5.0 | 1.2 | 4.2 | 4.8 | 1 |  |
-| `m6_rename_party.sql` | 2 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE name = 'Louisine ` | 0.2 | 0.4 | 0.8 | 1.0 | 1 |  |
-| `m6_rename_party.sql` | 3 | `CREATE TEMP TABLE m6_big AS SELECT * FROM party WHERE name = 'Mrs. H. ` | 9.2 | 1.8 | 3.3 | 4.2 | 1 |  |
-| `m6_rename_party.sql` | 4 | `CREATE TEMP TABLE m6_small AS SELECT * FROM party WHERE name = 'Louisi` | 1.0 | 1.2 | 3.1 | 3.8 | 1 |  |
-| `m6_rename_party.sql` | 5 | `CREATE TEMP TABLE m6_moved AS SELECT artwork_id, seq FROM artwork_acqu` | 11.5 | 4.1 | 6.7 | 7.3 | 2 |  |
-| `m6_rename_party.sql` | 6 | `BEGIN` | 0.1 | 0.2 | 0.5 | 0.5 |  |  |
-| `m6_rename_party.sql` | 7 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_big` | 1.8 | 2.8 | 4.1 | 4.3 | 3 |  |
-| `m6_rename_party.sql` | 8 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_small)` | 2.5 | 2.8 | 5.8 | 6.1 | 2 |  |
-| `m6_rename_party.sql` | 9 | `UPDATE party SET name = 'Louisine W. Havemeyer' WHERE party_id = (SELE` | 0.1 | 0.3 | 0.7 | 0.7 | 2 |  |
-| `m6_rename_party.sql` | 10 | `COMMIT` | 0.3 | 0.5 | 0.8 | 0.9 |  |  |
-| `m6_rename_party.sql` | 11 | `BEGIN` | 0.0 | 0.1 | 0.2 | 0.2 |  |  |
-| `m6_rename_party.sql` | 12 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE party_id = (SELEC` | 0.1 | 0.2 | 0.5 | 0.7 | 2 |  |
-| `m6_rename_party.sql` | 13 | `INSERT INTO party SELECT * FROM m6_small` | 0.1 | 0.1 | 0.6 | 0.7 | 1 |  |
-| `m6_rename_party.sql` | 14 | `  FROM m6_moved m WHERE aq.artwork_id = m.artwork_id AND aq.seq = m.se` | 0.2 | 0.3 | 0.6 | 0.7 | 3 |  |
-| `m6_rename_party.sql` | 15 | `COMMIT` | 0.1 | 0.4 | 1.4 | 1.9 |  |  |
-| `m6_rename_party.sql` | 16 | `BEGIN` | 0.0 | 0.1 | 0.3 | 0.3 |  |  |
-| `m6_rename_party.sql` | 17 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_sma` | 64.5 | 14.5 | 26.1 | 31.1 | 2,212 |  |
-| `m6_rename_party.sql` | 18 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_big)` | 0.4 | 0.5 | 1.5 | 1.6 | 2 |  |
-| `m6_rename_party.sql` | 19 | `ROLLBACK` | 0.1 | 0.2 | 0.3 | 0.3 |  |  |
-| `m6_rename_party.sql` | 20 | `GROUP BY p.name ORDER BY p.name` | 6.5 | 3.6 | 6.7 | 7.2 | 2,213 | 2 |
 | `q1_one_artwork.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.2 | 0.2 |  |  |
 | `q1_one_artwork.sql` | 1 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 12.7 | 1.0 | 1.3 | 1.4 | 10 | 1 |
 | `q1_one_artwork.sql` | 2 | `WHERE a.source_id = 'met' AND a.source_object_id = '45434'` | 0.4 | 0.2 | 0.2 | 0.2 | 7 | 1 |
@@ -114,6 +93,27 @@ A unit is a SQL or Cypher statement, or a Mongo step (its operations together).
 | `q5_provenance.sql` | 0 | `SET search_path = core, raw, public` | 0.4 | 0.1 | 0.3 | 0.4 |  |  |
 | `q5_provenance.sql` | 1 | `ORDER BY pe.seq` | 4.1 | 0.8 | 1.7 | 2.2 | 1 | 0 |
 | `q5_provenance.sql` | 2 | `GROUP BY a.source_id` | 252.7 | 140.8 | 182.5 | 198.2 | 504,013 | 1 |
+| `q6_rename_party.sql` | 0 | `SET search_path = core, public` | 0.8 | 0.2 | 0.4 | 0.5 |  |  |
+| `q6_rename_party.sql` | 1 | `UPDATE party SET name = 'Louisine Waldron Havemeyer' WHERE name = 'Mrs` | 5.0 | 1.2 | 4.2 | 4.8 | 1 |  |
+| `q6_rename_party.sql` | 2 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE name = 'Louisine ` | 0.2 | 0.4 | 0.8 | 1.0 | 1 |  |
+| `q6_rename_party.sql` | 3 | `CREATE TEMP TABLE m6_big AS SELECT * FROM party WHERE name = 'Mrs. H. ` | 9.2 | 1.8 | 3.3 | 4.2 | 1 |  |
+| `q6_rename_party.sql` | 4 | `CREATE TEMP TABLE m6_small AS SELECT * FROM party WHERE name = 'Louisi` | 1.0 | 1.2 | 3.1 | 3.8 | 1 |  |
+| `q6_rename_party.sql` | 5 | `CREATE TEMP TABLE m6_moved AS SELECT artwork_id, seq FROM artwork_acqu` | 11.5 | 4.1 | 6.7 | 7.3 | 2 |  |
+| `q6_rename_party.sql` | 6 | `BEGIN` | 0.1 | 0.2 | 0.5 | 0.5 |  |  |
+| `q6_rename_party.sql` | 7 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_big` | 1.8 | 2.8 | 4.1 | 4.3 | 3 |  |
+| `q6_rename_party.sql` | 8 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_small)` | 2.5 | 2.8 | 5.8 | 6.1 | 2 |  |
+| `q6_rename_party.sql` | 9 | `UPDATE party SET name = 'Louisine W. Havemeyer' WHERE party_id = (SELE` | 0.1 | 0.3 | 0.7 | 0.7 | 2 |  |
+| `q6_rename_party.sql` | 10 | `COMMIT` | 0.3 | 0.5 | 0.8 | 0.9 |  |  |
+| `q6_rename_party.sql` | 11 | `BEGIN` | 0.0 | 0.1 | 0.2 | 0.2 |  |  |
+| `q6_rename_party.sql` | 12 | `UPDATE party SET name = 'Mrs. H. O. Havemeyer' WHERE party_id = (SELEC` | 0.1 | 0.2 | 0.5 | 0.7 | 2 |  |
+| `q6_rename_party.sql` | 13 | `INSERT INTO party SELECT * FROM m6_small` | 0.1 | 0.1 | 0.6 | 0.7 | 1 |  |
+| `q6_rename_party.sql` | 14 | `  FROM m6_moved m WHERE aq.artwork_id = m.artwork_id AND aq.seq = m.se` | 0.2 | 0.3 | 0.6 | 0.7 | 3 |  |
+| `q6_rename_party.sql` | 15 | `COMMIT` | 0.1 | 0.4 | 1.4 | 1.9 |  |  |
+| `q6_rename_party.sql` | 16 | `BEGIN` | 0.0 | 0.1 | 0.3 | 0.3 |  |  |
+| `q6_rename_party.sql` | 17 | `UPDATE artwork_acquisition SET party_id = (SELECT party_id FROM m6_sma` | 64.5 | 14.5 | 26.1 | 31.1 | 2,212 |  |
+| `q6_rename_party.sql` | 18 | `DELETE FROM party WHERE party_id = (SELECT party_id FROM m6_big)` | 0.4 | 0.5 | 1.5 | 1.6 | 2 |  |
+| `q6_rename_party.sql` | 19 | `ROLLBACK` | 0.1 | 0.2 | 0.3 | 0.3 |  |  |
+| `q6_rename_party.sql` | 20 | `GROUP BY p.name ORDER BY p.name` | 6.5 | 3.6 | 6.7 | 7.2 | 2,213 | 2 |
 
 ### Mongo
 
