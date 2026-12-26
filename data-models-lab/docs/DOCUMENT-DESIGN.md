@@ -129,7 +129,7 @@ How to read the diagram: `*--` (filled diamond) means embedded, part of the same
 | artwork → its own fields | 1:1 | fields | 1 | — |
 | artwork → constituents | one-to-few | embed reference; copy name, nationality, born, died, identity_basis, is_anonymous; link fields role, qualifier, order | 2, 4 | Q1 in 1 ms; 6 copied fields can each trigger a mass rewrite |
 | artwork → acquisition parties | one-to-few (per artwork) | embed reference; copy name and party_kind; link fields seq, mode, year | 2, 4 | m6: 2,210 documents per rename |
-| party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through a multikey index |
+| party → artworks | one-to-squillions (2,210) | **no array on party**; reference from the artwork | 3 | Q2 goes through the multikey index on acquisition.party_key (m2: 4,498 keys examined, against 4,503 link rows read in Postgres) |
 | artwork → places | one-to-few | embed the **precomputed path** (one element per level) plus the key of every ancestor | 2 | "within Japan" is an exact array match (253 docs); unindexed; a place rename rewrites every path |
 | artwork → terms | one-to-few | embed | 2 | — |
 | title | 1:2 (original, English) | split into a sub-document | 1 | fixes what Postgres still packs (backlog item 1, the planned migration 003) |
@@ -172,7 +172,7 @@ An audit of the built collections against this document found 14 differences (`d
 - **The differences that matter are in lines of code, in the shape of write costs, and in scans.**
 - **Variance caveat:** single runs. Cold Mongo m3a measured 1,894, 551 and 734 ms over three runs. From the graph phase on, report the median and p95 over 10 warm runs.
 
-**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk; the on-disk size varied between identical loads, 278–306 MiB). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
+**Sizes:** After the title fix, Mongo holds 631.6 MiB of data (compressed on disk; the on-disk size varied between identical loads, 278–308 MiB across three identical loads; on-disk size is a property of the load, not the data). Documents average 1,314 B, and the largest is 33 KB (object 385517, with 149 constituents, all embedded). That makes it a candidate for the Outlier pattern, which is **not implemented**. Postgres `core` is 325 MiB of tables plus 217 MiB of indexes.
 
 ## Where this differs from the relational design, conceptually
 

@@ -116,7 +116,7 @@ The design says the title split fixes "the problem Postgres still has (migration
 
 The design says Q2 "goes through a multikey index". It was not explained again for this comparison. The evidence is in `RESULTS-mongo.md`: m2 examined 4,498 keys and 2,304 documents, and `acquisition.party_key_1` is the only index on that field.
 
-**Resolution:** not changed in the doc. The decisions table still says "Q2 goes through a multikey index", with no evidence added. The evidence is still m2's 4,498 keys examined, from `RESULTS-mongo.md`.
+**Resolution:** corrected in the doc.
 
 ## References
 
@@ -127,5 +127,5 @@ The design says Q2 "goes through a multikey index". It was not explained again f
 
 ## Changelog
 
-- **2026-12-25**: A resolution line for each of the 14 items: corrected in the doc (#1, #2, #3, #5, #9, #10, #11, #13), fixed in the loader (#8), kept by decision (#4, #6, #7), added (#12), or not changed in the doc (#14).
+- **2026-12-25**: A resolution line for each of the 14 items: corrected in the doc (#1, #2, #3, #5, #9, #10, #11, #13, #14), fixed in the loader (#8), kept by decision (#4, #6, #7), or added (#12).
 - **2026-12-25**: First version, comparing `DOCUMENT-DESIGN.md` with the implementation loaded at a41cbd0.
