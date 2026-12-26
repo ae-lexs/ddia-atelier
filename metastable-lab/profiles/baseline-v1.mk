@@ -1,5 +1,5 @@
 # baseline-v1 (Session 1b): "too fast to fail". Pool of 10, no base DB
-# latency, unbounded cache. Reproduces the system behind results-archive/baseline-v1
+# latency, unbounded cache. Reproduces the system behind runs/baseline-v1
 # (that run used the older warm-up rule: two rounds within 0.005).
 DB_POOL_SIZE ?= 10
 BASE_DB_LATENCY_MS ?= 0

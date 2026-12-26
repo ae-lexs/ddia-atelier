@@ -2,8 +2,8 @@
 
 - **Status:** Accepted (lab decision, metastable-lab, DDIA Chapter 2)
 - **Date:** 2026-12-20
-- **Evidence:** `results-archive/` runs `trigger-control`, `trigger-retries`, `fix-deadline`, `fix-retry`, `fix-shed`, `fix-all`; comparison in `results-archive/compare-session4.csv`
-- **Inputs from Session 2:** one uncached query ≈ 43.25 ms and miss ratio 0.2076, from the knee-v1 report (measured, not stored in `results-archive/`).
+- **Evidence:** `runs/` runs `trigger-control`, `trigger-retries`, `fix-deadline`, `fix-retry`, `fix-shed`, `fix-all`; comparison in `runs/compare-session4.csv`
+- **Inputs from Session 2:** one uncached query ≈ 43.25 ms and miss ratio 0.2076, from the knee-v1 report (measured, not stored in `runs/`).
 - **Environment:** one laptop, Docker Compose, service capped at 2 CPUs. Absolute numbers are specific to this machine; the claims are about shapes, ratios and rankings.
 
 ## 1. Decision
@@ -108,3 +108,23 @@ Measured against the same SLO, phase C of **fix-shed** had an SLI of 0.9936, a *
 5. **The lab has one clean cause; real failures don't.** Cook's "How Complex Systems Fail" argues that complex systems run in a partly broken state all the time, that failures need several contributing causes, and that attributing a failure to a single root cause is a hindsight bias. This lab had one trigger, one sustaining effect and no operator. In production the same bound would meet cases it has not been tested against: a slow query and a flush at once, a deploy during the failure, or an operator restart that empties the caches again, the kind of well-meant action the metastability paper reports as a recurring trigger. Cook's point that change introduces new forms of failure applies to this decision itself: a mis-set `MAX_DB_WAITERS` sheds healthy traffic.
 6. **The tail was measured but not treated.** Hedged requests (Dean and Barroso) were out of scope because they need a fan-out service. With fan-out, a per-shard p99 becomes the common case for users, and this decision says nothing about it.
 7. **Lab limits.** A single laptop, a client-side budget kept per k6 VU rather than globally, a 40 ms latency injected by Toxiproxy rather than real database work, and recovery times measured to the nearest 15 s.
+
+## References
+
+- Lexiang Huang et al., "Metastable Failures in the Wild", *OSDI '22*. <https://www.usenix.org/conference/osdi22/presentation/huang-lexiang>
+- Nathan Bronson, Abutalib Aghayev, Aleksey Charapko, Timothy Zhu, "Metastable Failures in Distributed Systems", *HotOS '21*. DOI [10.1145/3458336.3465286](https://doi.org/10.1145/3458336.3465286)
+- A. K. Erlang, "Solution of some problems in the theory of probabilities of significance in automatic telephone exchanges", *Elektroteknikeren* 13, 1917.
+- John D. C. Little, "A Proof for the Queuing Formula: L = λW", *Operations Research* 9(3), 1961. DOI [10.1287/opre.9.3.383](https://doi.org/10.1287/opre.9.3.383)
+- John Nagle, RFC 896, "Congestion Control in IP/TCP Internetworks", 1984. <https://www.rfc-editor.org/rfc/rfc896>
+- Van Jacobson, "Congestion Avoidance and Control", *SIGCOMM '88*. DOI [10.1145/52324.52356](https://doi.org/10.1145/52324.52356)
+- Kathleen Nichols, Van Jacobson, "Controlling Queue Delay", *ACM Queue* 10(5), 2012. <https://queue.acm.org/detail.cfm?id=2209336>
+- Marc Brooker, "Exponential Backoff And Jitter", AWS Architecture Blog, 2015. <https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/>
+- Betsy Beyer et al. (eds.), *Site Reliability Engineering*, O'Reilly, 2016: Ch. 21 "Handling Overload" <https://sre.google/sre-book/handling-overload/>; Ch. 22 "Addressing Cascading Failures" <https://sre.google/sre-book/addressing-cascading-failures/>
+- Jaz (Jake Volpert), "When Imperfect Systems are Good, Actually: Bluesky's Lossy Timelines", 2025. <https://jazco.dev/2025/02/19/imperfection/>
+- Richard I. Cook, "How Complex Systems Fail", 1998. <https://how.complexsystems.fail/>
+- Jeffrey Dean, Luiz André Barroso, "The Tail at Scale", *Communications of the ACM* 56(2), 2013. DOI [10.1145/2408776.2408794](https://doi.org/10.1145/2408776.2408794)
+
+## Changelog
+
+- **2026-12-26**: References and Changelog sections added; evidence paths now `runs/` (was `results-archive/`). Decision text unchanged.
+- **2026-12-20**: Accepted (ddcdf26); exact shed totals, capacity 116, input sources (74c8da5); metastability papers cited first (8dba676).

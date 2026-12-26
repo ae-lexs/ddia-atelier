@@ -17,6 +17,9 @@ RUN_ID := $(RUN_ID)
 TAGS_SWEEP := ["phase","sweep"]
 
 COMPOSE := docker compose
+# Headless Chromium for the lecture PDFs: the figures are drawn by JavaScript.
+# The image ships the browsers, not the Python package: lecture-pdf adds playwright at the same version.
+PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright/python:v1.66.1-noble
 # macOS idle sleep freezes the Docker VM mid-run (it happened in Session 3):
 # long runs hold a no-sleep assertion with the built-in caffeinate, if present.
 KEEPAWAKE := $(shell command -v caffeinate >/dev/null 2>&1 && echo caffeinate -is)
@@ -30,10 +33,10 @@ define annotate
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help up down base-latency seed warm service drain sweep sweep-report phases phases-report compare inject-latency clear-faults flush-cache annotate logs config ps
+.PHONY: help up down reset calibrate-cache lecture-pdf base-latency seed warm service drain sweep sweep-report phases phases-report compare inject-latency clear-faults flush-cache annotate logs config ps
 
 help: ## List the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
+	@grep -h -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
 
 up: ## Start the stack (Grafana http://127.0.0.1:3000, Prometheus :9090, service :8080)
 	$(COMPOSE) up -d --build --wait
@@ -47,8 +50,20 @@ base-latency: ## (Re)apply the profile's base DB latency: a toxic named base_lat
 	  $(TOXI) toxic add -d -n base_latency -t latency -a latency=$(BASE_DB_LATENCY_MS) postgres; \
 	else echo "no base DB latency (BASE_DB_LATENCY_MS=0)"; fi
 
-down: ## Stop the stack and delete its volumes (data, metrics)
+down: ## Stop the stack; keeps its volumes (data, metrics)
+	$(COMPOSE) --profile tools down
+
+reset: ## Stop the stack and delete its volumes (data, metrics)
 	$(COMPOSE) --profile tools down -v
+
+calibrate-cache: ## For each maxmemory in BYTES: set it live, flush, warm, print the settled hit ratio: make calibrate-cache BYTES="2500000 3500000"
+	@test -n "$(BYTES)" || { echo "BYTES is required, e.g. BYTES=\"2500000 3500000\"" >&2; exit 2; }
+	@./scripts/calibrate-cache.sh $(BYTES)
+
+lecture-pdf: ## Print every page in docs/lectures/ to docs/pdf/<name>.pdf (headless Chromium, A4, light theme, backgrounds on)
+	docker run --rm --init --ipc=host -v "$(CURDIR):/w" -w /w $(PLAYWRIGHT_IMAGE) sh -c \
+	  'pip -q install --break-system-packages --root-user-action=ignore uv==0.14.0 && \
+	   uv run -q --no-project --with playwright==1.66.1 python -I scripts/lecture_pdf.py'
 
 seed: ## Load ~100k items into Postgres and empty the cache (then make warm)
 	$(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U lab -d lab -f /seed/seed.sql
