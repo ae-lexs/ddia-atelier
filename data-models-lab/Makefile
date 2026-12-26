@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile migrate ingest ingest-met-raw ingest-aic-raw ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
+.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -74,6 +74,9 @@ fetch-data: .env ## Download MetObjects.csv and the Chicago dump into data/raw/ 
 
 profile: .env ## Profile the raw files and write reports/PROFILE.md
 	$(TOOLS) python -I ingest/profile.py
+
+profile-aic: .env ## Profile raw.aic_* against core.* and write reports/PROFILE-aic.md (needs make ingest-aic-raw and make ingest-met)
+	$(TOOLS) python -I ingest/aic_profile.py
 
 migrate: .env ## Apply postgres/migrations/*.sql in order, each once (recorded in public.schema_migrations)
 	$(TOOLS) python -I tools/lab/migrate.py
