@@ -42,9 +42,12 @@ function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
 function timed(fn) { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; }
+// The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
+// pass the explain runs first, so the cold executionTimeMillis is a cold execution.
+const PASSES = ["cold", ...Array(10).fill("warm")];
 // ---------------------------------------------------------------------
 
-for (const run of ["cold", "warm"]) {
+for (const run of PASSES) {
   // --- query ---
   // M5a. Provenance chain of the anchor, in order
   const anchorFilter = { "source.id": "met", "source.object_id": "45434" };
@@ -55,9 +58,11 @@ for (const run of ["cold", "warm"]) {
                            works_with_provenance: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ["$provenance", []] } }, 0] }, 1, 0] } } } },
                { $sort: { _id: 1 } }];
   // --- end query ---
+  const exA = db.artworks.explain("executionStats").aggregate(m5a);
   const [chain, msA] = timed(() => db.artworks.aggregate(m5a).toArray());
-  report("m5a provenance chain of the anchor", run, db.artworks.explain("executionStats").aggregate(m5a), msA, { rows: chain.length });
+  report("m5a provenance chain of the anchor", run, exA, msA, { rows: chain.length });
+  const exB = db.artworks.explain("executionStats").aggregate(m5b);
   const [perSource, msB] = timed(() => db.artworks.aggregate(m5b).toArray());
-  report("m5b works with provenance per source", run, db.artworks.explain("executionStats").aggregate(m5b), msB,
+  report("m5b works with provenance per source", run, exB, msB,
          perSource.map(r => ({ source_id: r._id, works_with_provenance: r.works_with_provenance })));
 }

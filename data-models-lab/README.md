@@ -2,7 +2,7 @@
 
 **Goal:** model one domain, museum collections, three times (relational in Postgres, document in MongoDB, property graph in Neo4j), ask the same questions of each model, and observe what each makes easy, painful or impossible to express; later, measure what a schema change costs in each. Companion to *Designing Data-Intensive Applications* (2nd ed.), Chapter 3 (Data Models and Query Languages).
 
-**Where it stands:** session 1 built the environment, the raw data, a schema-on-read landing of the Met CSV in Postgres, and [`PROFILE.md`](PROFILE.md). Session 2 loaded the Met into the relational model v1 (`postgres/migrations/`, [`docs/RELATIONAL-DESIGN.md`](docs/RELATIONAL-DESIGN.md)); [`INGEST.md`](INGEST.md) reports the load, and [`docs/findings/constituent-id-spike.md`](docs/findings/constituent-id-spike.md) the check of the CSV's Constituent ID against the Met API. Session 3 closed the relational phase ([`queries/RESULTS-postgres.md`](queries/RESULTS-postgres.md), [`docs/findings/backlog.md`](docs/findings/backlog.md)) and built the document model in MongoDB; [`DOCUMENTS.md`](DOCUMENTS.md) compares the two on the same questions. Neo4j is up but empty.
+**Where it stands:** session 1 built the environment, the raw data, a schema-on-read landing of the Met CSV in Postgres, and [`PROFILE.md`](PROFILE.md). Session 2 loaded the Met into the relational model v1 (`postgres/migrations/`, [`docs/RELATIONAL-DESIGN.md`](docs/RELATIONAL-DESIGN.md)); [`INGEST.md`](INGEST.md) reports the load, and [`docs/findings/constituent-id-spike.md`](docs/findings/constituent-id-spike.md) the check of the CSV's Constituent ID against the Met API. Session 3 closed the relational phase ([`queries/RESULTS-postgres.md`](queries/RESULTS-postgres.md), [`docs/findings/backlog.md`](docs/findings/backlog.md)) and built the document model in MongoDB; [`DOCUMENTS.md`](DOCUMENTS.md) compares the two on the same questions. Session 4 loaded the graph model into Neo4j ([`docs/GRAPH-DESIGN.md`](docs/GRAPH-DESIGN.md), [`GRAPH.md`](GRAPH.md)) and measured every question in all three stores under one protocol ([`queries/RESULTS-all.md`](queries/RESULTS-all.md)).
 
 ## What's here
 
@@ -16,16 +16,19 @@
 | `tools/lab/migrate.py` | Applies `postgres/migrations/*.sql` in order, each once (`public.schema_migrations`) |
 | `tools/lab/spike_constituents.py` | The Constituent ID spike: 320 objects from the Met API, cached in `data/raw/met-api-spike.json` |
 | `ingest/met_to_core.py`, `ingest/report.py` | `raw.met_objects` → `core.*` (truncate and reload), and `INGEST.md` |
+| `ingest/core_to_neo4j.py`, `scripts/neo4j-load.sh` | `core.*` → CSV → `neo4j-admin database import`, then the constraints, indexes and count checks (`make neo4j-load`) |
 | `ingest/core_to_mongo.py` | `core.*` → MongoDB `artworks`, `constituents`, `parties` (drop and reload), and the indexes |
 | `queries/` | The five experiment queries, written by hand (`q1_one_artwork.sql` … `q5_provenance.sql`); run with `make query`. `RESULTS-postgres.md` and `RESULTS-mongo.md` are generated |
 | `queries/mongo/` | The same questions on the document model (`m1` … `m6`, mongosh scripts), plus the Postgres side of m6; run with `make mongo-query` |
+| `queries/cypher/` | The same questions on the graph model (`c1` … `c6`, plus `c3_depth_sweep.cypher`); run with `make cypher-query`. `queries/q3_depth_sweep.sql` is its SQL side |
+| `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores, and `queries/RESULTS-all.md` (`make results-all`) |
 | `tools/lab/results_postgres.py`, `tools/lab/results_mongo.py`, `scripts/run-queries.sh` | Run the query files cold and warm and write the `RESULTS-*.md` files |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
-| `docs/GRAPH-DESIGN.md` | The same for the graph model (Neo4j), with its diagram; results to be filled in after the graph phase |
+| `docs/GRAPH-DESIGN.md` | The same for the graph model (Neo4j), with its diagram and the results of all three stores |
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | Findings that changed a decision |
 | `.env.example` | Local credentials; `make up` copies it to `.env` (git-ignored) when missing |
@@ -78,12 +81,36 @@ Runs the file as-is with `psql` inside the Postgres container, against the `muse
 make mongo-query FILE=queries/mongo/m1_one_artwork.js
 ```
 
-Copies the file into the MongoDB container and runs it with `mongosh --file` against the `museum` database, with the same checks on `FILE`. Each `m*.js` makes its own cold and warm pass and prints one `RESULT` line per measurement.
+Copies the file into the MongoDB container and runs it with `mongosh --file` against the `museum` database, with the same checks on `FILE`. Each `m*.js` makes 1 cold and 10 warm passes and prints one `RESULT` line per measurement.
+
+```sh
+make cypher-query FILE=queries/cypher/c1_one_artwork.cypher
+```
+
+Copies the file into the Neo4j container and runs it with `cypher-shell --fail-fast`, with the same checks on `FILE`.
 
 | Command | What it does |
 |---|---|
 | `make results-postgres` | Every `queries/q*.sql` cold and warm (logs in `logs/queries/postgres/`), then `queries/RESULTS-postgres.md`; fails on a count that differs from the expected one |
+| `make results-all` | The one protocol for every query file in all three stores (logs in `logs/protocol/`), then `queries/RESULTS-all.md`; fails on a count that differs between stores |
 | `make results-mongo` | Every `queries/mongo/m*.js` after a Mongo restart, and the m6 SQL cold and warm (logs in `logs/queries/mongo/`), then `queries/RESULTS-mongo.md`; fails on a count that differs from Postgres |
+
+## Results across models
+
+`make neo4j-load && make results-all` rebuilds the graph and measures every query file in all three stores the same way: restart the database container, 1 cold run, 10 warm runs. Each cell is **warm median / p95 ms · work examined · lines of query code**. Work is rows read (Postgres), documents / keys examined (Mongo) and db hits (Neo4j). Time is server-side (EXPLAIN ANALYZE, executionTimeMillis, PROFILE) except where marked client wall. Cold times, max, every statement and the 43 count checks are in [`queries/RESULTS-all.md`](queries/RESULTS-all.md); the load is in [`GRAPH.md`](GRAPH.md).
+
+| Question | Postgres | Mongo | Neo4j | Files |
+|---|---|---|---|---|
+| Q1 one artwork | 0.2 / 0.3 · 13 rows · 55 | 0 / 0 · 1 / 1 · 2 | 3.5 / 7.8 · 65 · 25 | [`q1_one_artwork.sql`](queries/q1_one_artwork.sql), [`m1_one_artwork.js`](queries/mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](queries/cypher/c1_one_artwork.cypher) |
+| Q2 same donor | 3.4 / 3.9 · 4,503 · 18 | 8.0 / 8.0 · 2,304 / 4,498 · 13 | 5.5 / 20.6 · 9,003 · 7 | [`q2_same_donor.sql`](queries/q2_same_donor.sql), [`m2_same_donor.js`](queries/mongo/m2_same_donor.js), [`c2_same_donor.cypher`](queries/cypher/c2_same_donor.cypher) |
+| Q3 declarative | 2,829.1 / 3,020.6 · 1,615,978 · 36 | 112.5 / 160.6 · 26,876 / 33,779 · 29 | 15.0 / 26.3 · 109,220 · 15 | [`q3_two_hops.sql`](queries/q3_two_hops.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js), [`c3_two_hops.cypher`](queries/cypher/c3_two_hops.cypher) |
+| Q3 hand-planned | 25.5 / 28.9 · 47,103 · 45 | 69.2 / 106.3 (client wall) · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](queries/q3_two_hops_local.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js) |
+| Q3 depth k = 3 (k = 1..3) | 342.7 / 406.2 · 435,851 · 62 | not written | 93.0 / 120.1 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](queries/q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](queries/cypher/c3_depth_sweep.cypher) |
+| Q4 per period | 302.0 / 343.1 · 2,016,052 · 24 | 1,479.0 / 2,480.3 · 1,110,701 / 1,191,205 · 17 | 453.5 / 561.1 · 4,719,015 · 14 | [`q4_per_period.sql`](queries/q4_per_period.sql), [`m4_per_period.js`](queries/mongo/m4_per_period.js), [`c4_per_period.cypher`](queries/cypher/c4_per_period.cypher) |
+| Rename | 0.1 / 0.2 · 1 · 1 | 16.4 / 19.9 (client wall) · 2,210 / 2,210 · 6 | 5.0 / 9.1 · 33,724 · 3 | [`m6_rename_party.sql`](queries/mongo/m6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
+| Merge | 1.6 / 1.8 · 7 · 3 | 17.7 / 21.4 (client wall) · 2,211 / 2,213 · 9 | 9.0 / 13.6 · 67,465 · 10 | [`m6_rename_party.sql`](queries/mongo/m6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
+
+The machine: a Docker VM with 7.8 GiB and 10 CPUs, no container memory limits; Postgres `shared_buffers` 128 MB, Mongo's WiredTiger cache 3.4 GiB (default), Neo4j page cache 512 MiB and heap 1 GiB. The caches differ, so the stores are not equally provisioned.
 
 ## The document model
 
@@ -116,6 +143,7 @@ One document per artwork in `artworks`, with constituents, acquisition parties, 
 
 ## Changelog
 
+- **2026-12-25**: Session 4. `make neo4j-load` (`ingest/core_to_neo4j.py`, `scripts/neo4j-load.sh`), `make cypher-query`, `queries/cypher/` (c1–c6, the depth sweep) and `queries/q3_depth_sweep.sql`, `GRAPH.md`. `make results-all` measures every query in all three stores under one protocol and writes `queries/RESULTS-all.md`; the README has the results across models. The Mongo scripts make 11 passes, explain first.
 - **2026-12-25**: The relational design doc renamed `docs/RELATIONAL-DESIGN.md`; `docs/README.md` indexes the design docs, which share one skeleton.
 - **2026-12-25**: Session 3. `make mongo-load` (`ingest/core_to_mongo.py`), `make mongo-query`, `make results-mongo`, `queries/mongo/` (m1–m4, m6 with its Postgres side), `queries/RESULTS-mongo.md`, `DOCUMENTS.md`. `make results-postgres` and `queries/RESULTS-postgres.md` closed the relational phase. The README now says the document store is a projection of `core.*` and lists its indexes.
 - **2026-12-25**: `make query FILE=...` runs a SQL file with `psql` in the Postgres container, stopping at the first error.

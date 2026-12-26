@@ -1,0 +1,74 @@
+# The graph model: load, counts, and what it measured
+
+Session 4 of the lab ([`docs/briefs/BRIEF-04-neo4j.md`](docs/briefs/BRIEF-04-neo4j.md)), following [`docs/GRAPH-DESIGN.md`](docs/GRAPH-DESIGN.md). The query numbers for all three stores, under one protocol, are in [`queries/RESULTS-all.md`](queries/RESULTS-all.md) (`make results-all`); the lab README has the summary table.
+
+## Load
+
+- **Method:** `neo4j-admin database import full`, the brief's recommended path, and it worked first time. `ingest/core_to_neo4j.py export` writes one CSV per label and per relationship type from `core.*` into `data/neo4j-import/` (git-ignored, 325 MiB), with the importer's typed headers (`:ID(Artwork)`, `begin_year:int`, `:START_ID(Artwork)` …). `scripts/neo4j-load.sh` stops the server, imports into the default database with `--overwrite-destination`, starts it again, then `core_to_neo4j.py finish` creates the constraints and indexes and checks every count against `core.*`.
+- **Clean state:** the Neo4j volume was removed and `make neo4j-load && make results-all` run from it: same counts, 43 of 43 query checks matching.
+- **Times:** CSV export 1.4 s; import 14 s from stopping the server to its end (the importer itself reports `IMPORT DONE in 11s 223ms`: nodes in about 4 s, relationships in about 3 s); constraints and indexes 2.4 s.
+- **Constraints and indexes:** a uniqueness constraint on `artwork_id`, `constituent_id`, `party_id`, `place_id` and `term_id`; indexes on `:Artwork(source_id, source_object_id)`, `:Artwork(period)`, `:Artwork(begin_year)` and `:Party(party_kind)`.
+- **Where the loader had to choose:**
+  - Properties are exactly the ones in the design's diagram. A NULL in `core.*` becomes an absent property, because Neo4j doesn't store nulls.
+  - `:Anonymous` is set at import, from `core.constituent.is_anonymous`. The diagram has no `is_anonymous` property, so it couldn't be set from one afterwards.
+  - `title_original` is the part before the first `|`, only when there is one; `title_display` is the full title (the same split as the Mongo loader).
+
+## Counts
+
+| | Neo4j | `core.*` | Brief |
+|---|---|---|---|
+| `:Artwork` | 504,013 | 504,013 | 504,013 |
+| `:Constituent` | 63,076 | 63,076 | 63,076 |
+| `:Anonymous` | 245 | 245 | 245 |
+| `:Party` | 17,932 | 17,932 | 17,932 |
+| `:Place` | 7,491 | 7,491 | 7,491 |
+| `:Term` | 1,910 | 1,910 | 1,910 |
+| `MADE_BY` | 479,648 | 479,648 | 479,648 |
+| `ACQUIRED_FROM` | 551,308 | 551,308 | 551,308 |
+| `LOCATED` | 98,387 | 98,387 | 98,387 |
+| `TAGGED` | 911,962 | 911,962 | 911,962 |
+| `WITHIN` | 5,382 | 5,382 places with a parent | places with a parent |
+
+594,422 nodes and 2,046,687 relationships in all.
+
+## Size on disk
+
+| Store | Data | Indexes | Other |
+|---|---|---|---|
+| Neo4j | 540.2 MiB (`/data/databases/neo4j`: store files and indexes together) | (included) | 258 MiB of transaction logs (`/data/transactions/neo4j`) |
+| Postgres `core` (12 tables) | 325.1 MiB | 217.0 MiB | |
+| Mongo (3 collections) | 631.6 MiB uncompressed, 384.0 MiB on disk | 47.0 MiB | measured after the protocol run, whose 11 merges and reverts each rewrite 2,211 documents; `DOCUMENTS.md` has 308.3 MiB from just after a load |
+
+The Neo4j page cache is set to 512 MiB in `docker-compose.yml`, smaller than the 540 MiB store. Postgres runs with `shared_buffers` 128 MB, Mongo with a 3.4 GiB WiredTiger cache (its default). The caches are not the same size (`queries/RESULTS-all.md`, "Machine and memory").
+
+## c6: one fact changed
+
+| Change | Nodes / relationships changed | Warm median / p95 ms | db hits |
+|---|---|---|---|
+| (a) rename "Mrs. H. O. Havemeyer" to "Louisine Waldron Havemeyer" | 1 node, 1 property set | 5.0 / 9.1 | 33,724 |
+| (b) merge "Louisine W. Havemeyer" into the larger party, one statement | 1 node removed, 1 node renamed; 1 relationship created, 1 removed | 9.0 / 13.6 | 67,465 |
+
+- **One statement, one transaction:** the merge is a single Cypher statement in an auto-commit transaction, so it is atomic, as the Postgres merge is.
+- **A relationship can't be repointed.** Its end node is fixed, so moving the smaller party's `ACQUIRED_FROM` means creating a copy on the surviving node and removing the original. The copy carries the removed party's id (`m6_moved_from`) until the revert; that's the role the temporary tables play in the SQL.
+- **The db hits are the lookup, not the change.** Nothing indexes `Party.name` (the brief's indexes are on `party_kind`), so finding the party by name reads every `:Party` node: 17,932 nodes, 33,724 db hits. The change itself touches one node.
+- **Reverted:** after the file, "Mrs. H. O. Havemeyer" has 2,210 `ACQUIRED_FROM` relationships and "Louisine W. Havemeyer" 1, with the same `party_id` as before and no marker left, in every one of the 11 runs.
+
+## Things the queries showed
+
+- **c1's naive version, as the brief words it** (every relationship type in one `MATCH`), returns **0 rows**: a comma pattern is all-or-nothing, and the anchor has no place. The analogue of SQL's chain of LEFT JOINs, one `OPTIONAL MATCH` per type, returns the same 6 rows as Q1a. Both are in `c1_one_artwork.cypher`.
+- **c3 and the depth sweep** count new works as the size difference of two consecutive frontiers. That holds because a frontier contains the works it was reached from; the k = 1 and k = 2 counts equal 2,689 and 18,739, and k = 3 equals the SQL's 154,197.
+- **c5 names a relationship type that doesn't exist** (`OWNED_BY`), because the design has no provenance relationship yet (Q5 is phase 2). It returns 0 rows, and Neo4j warns that the type and the property are unknown.
+- **Cold runs in Neo4j cost 0.4–2.1 s** whatever the query, against 1.9 ms for Postgres's cold Q1. The first run after a restart also plans and compiles the query.
+- **Postgres's times are EXPLAIN ANALYZE's:** per-node timing adds overhead, most on plans with many rows. Q3's declarative edge view measures 2,829 ms warm under it, against 1,914 ms with psql's `\timing` in the single-run session.
+
+## References
+
+- Neo4j Operations Manual, "Import" (`neo4j-admin database import full`): <https://neo4j.com/docs/operations-manual/current/tools/neo4j-admin/neo4j-admin-import/>
+- Neo4j Cypher Manual, "Constraints" and "Search-performance indexes": <https://neo4j.com/docs/cypher-manual/current/constraints/>, <https://neo4j.com/docs/cypher-manual/current/indexes/search-performance-indexes/>
+- Neo4j Cypher Manual, `PROFILE` and db hits: <https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/>
+- Neo4j Python driver, `ResultSummary` (`result_available_after`, `result_consumed_after`, `profile`): <https://neo4j.com/docs/api/python-driver/current/api.html>
+- PostgreSQL, `EXPLAIN` (the ANALYZE timing overhead): <https://www.postgresql.org/docs/current/sql-explain.html>
+
+## Changelog
+
+- **2026-12-25**: First version. Session 4: the Neo4j load, its counts and size, c6, and the protocol run.

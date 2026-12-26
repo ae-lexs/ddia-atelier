@@ -83,11 +83,36 @@ How to read the diagram: boxes are node labels with their properties. Arrows are
 
 ## 5. Measured results
 
-*To be filled in after the graph phase.* The protocol is 1 cold run, then 10 warm runs, reporting the median and p95. Neo4j also reports `PROFILE` db hits.
+Protocol (BRIEF-04 §3, the same for all three stores): restart the database container, 1 cold run, then 10 warm runs; warm median / p95 in ms, server-side time unless marked. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Neo4j time is the server's `result_available_after + result_consumed_after` for a `PROFILE` run (whole milliseconds); work is db hits summed over the profile tree. Load, counts, size and c6 are in [`GRAPH.md`](../GRAPH.md).
+
+| Question | Postgres ms | Mongo ms | Neo4j ms | Neo4j cold ms | Neo4j db hits | Lines (SQL / JS / Cypher) |
+|---|---|---|---|---|---|---|
+| Q1, one artwork | 0.2 / 0.3 | 0 / 0 | 3.5 / 7.8 | 408 | 65 | 55 / 2 / 25 |
+| Q2, same donor | 3.4 / 3.9 | 8.0 / 8.0 | 5.5 / 20.6 | 810 | 9,003 | 18 / 13 / 7 |
+| Q3, declarative | 2,829.1 / 3,020.6 | 112.5 / 160.6 | 15.0 / 26.3 | 1,068 | 109,220 | 36 / 29 / 15 |
+| Q3, hand-planned | 25.5 / 28.9 | 69.2 / 106.3 (client wall) | (same pattern) | | | 45 / 20 / 15 |
+| Q3, depth k = 1..3 | 342.7 / 406.2 | not written | 93.0 / 120.1 | 1,303 | 1,000,945 | 62 / – / 24 |
+| Q4, per period | 302.0 / 343.1 | 1,479.0 / 2,480.3 | 453.5 / 561.1 | 2,127 | 4,719,015 | 24 / 17 / 14 |
+| Q5, provenance | 184.1 / 221.6 | 415.0 / 639.6 | 92.0 / 105.5 | 888 | 2,016,057 | 12 / 6 / 6 |
+| Rename a party | 0.1 / 0.2 | 16.4 / 19.9 (client wall) | 5.0 / 9.1 | 475 | 33,724 | 1 / 6 / 3 |
+| Merge, keeping the larger party | 1.6 / 1.8 | 17.7 / 21.4 (client wall) | 9.0 / 13.6 | 364 | 67,465 | 3 / 9 / 10 |
+
+Counts agree across the three stores: 43 of 43 checks in `queries/RESULTS-all.md` (Q2 2,285 and 2,209; Q3 2,689 and 18,739, k = 3 154,197; Q4 91,589, 1,933, 71 and 96; Q5 0).
+
+**Reading the table:**
+
+- **Q3 is the graph's question.** The declarative pattern is the fastest Q3 in any store (15 ms warm), against 2,829 ms for SQL's declarative edge view and 25.5 ms for its hand-planned frontier. At k = 3 the gap is 93 against 343 ms.
+- **Whole-collection aggregates (Q4, Q5) are not.** Postgres is faster on Q4 (302 against 454 ms); Neo4j reads a property per node, 4.7 million db hits.
+- **Cold runs cost Neo4j 0.4–2.1 s on every query**, including the point read: after a restart the page cache is empty and each query is planned for the first time.
+- **The rename touches 1 node, like the 1 row in Postgres, against 2,210 documents in Mongo.** Most of Neo4j's 33,724 db hits find the party by name, which no index covers.
 
 ## 6. Revisions
 
-*To be filled in after the load and the run.*
+- **`:Anonymous` is set at import, not after it.** The diagram has no `is_anonymous` property to set the label from, so the loader reads `core.constituent.is_anonymous` and writes the label in the CSV's `:LABEL` column.
+- **Loaded with `neo4j-admin database import full`**, as recommended; it needed no fallback (`GRAPH.md`).
+- **c1's "naive" single MATCH returns 0 rows, not the duplicated rows SQL's join chain gives.** A comma pattern needs every part to match, and the anchor has no place. The SQL analogue is one `OPTIONAL MATCH` per relationship type, which gives SQL's 6 rows. Both are in `c1_one_artwork.cypher`.
+- **c5 names a relationship type, `OWNED_BY`, that the model doesn't have.** Provenance is phase 2; the query is a placeholder and returns 0 rows, matching Q5.
+- **`Party.name` has no index.** The brief's indexes don't include it, so c6 finds the party with a label scan (17,932 nodes). Not added: the index set is the brief's.
 
 ## 7. Sources, by move
 

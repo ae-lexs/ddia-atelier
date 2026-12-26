@@ -41,9 +41,12 @@ function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
 function timed(fn) { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; }
+// The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
+// pass the explain runs first, so the cold executionTimeMillis is a cold execution.
+const PASSES = ["cold", ...Array(10).fill("warm")];
 // ---------------------------------------------------------------------
 
-for (const run of ["cold", "warm"]) {
+for (const run of PASSES) {
   // --- query ---
   const anchor = db.artworks.findOne({ "source.id": "met", "source.object_id": "45434" }, { acquisition: 1 });
   const keys = anchor.acquisition
@@ -57,8 +60,8 @@ for (const run of ["cold", "warm"]) {
     { $group: { _id: { party: "$_id.party", kind: "$_id.kind" }, works: { $sum: 1 } } },
     { $sort: { works: -1, "_id.party": 1 } },
   ];
+  const ex = db.artworks.explain("executionStats").aggregate(pipeline);
   const [rows, ms] = timed(() => db.artworks.aggregate(pipeline).toArray());
   // --- end query ---
-  const ex = db.artworks.explain("executionStats").aggregate(pipeline);
   report("m2 works per shared party", run, ex, ms, rows.map(r => ({ party: r._id.party, kind: r._id.kind, works: r.works })));
 }

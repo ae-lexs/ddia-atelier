@@ -39,14 +39,17 @@ function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
 function timed(fn) { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; }
+// The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
+// pass the explain runs first, so the cold executionTimeMillis is a cold execution.
+const PASSES = ["cold", ...Array(10).fill("warm")];
 // ---------------------------------------------------------------------
 
-for (const run of ["cold", "warm"]) {
+for (const run of PASSES) {
   // --- query ---
   const filter = { "source.id": "met", "source.object_id": "45434" };
+  const ex = db.artworks.find(filter).limit(1).explain("executionStats");
   const [doc, ms] = timed(() => db.artworks.findOne(filter));
   // --- end query ---
-  const ex = db.artworks.find(filter).limit(1).explain("executionStats");
   report("m1 one document", run, ex, ms, { found: doc ? 1 : 0, bson_bytes: doc ? bsonsize(doc) : 0 });
-  if (run === "warm") printjson(doc);
+  if (run === "cold") printjson(doc);   // the document, once
 }

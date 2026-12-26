@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query results-postgres mongo-load mongo-query results-mongo
+.PHONY: help up down reset psql mongosh cypher-shell fetch-data load-raw profile migrate ingest spike lock ps query results-postgres mongo-load mongo-query results-mongo neo4j-load cypher-query results-all
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -53,6 +53,19 @@ mongo-query: ## Run a mongosh script with --file in the MongoDB container: make 
 results-mongo: .env ## Run every queries/mongo file cold and warm (logs/queries/mongo/) and write queries/RESULTS-mongo.md
 	scripts/run-queries.sh mongo
 	$(TOOLS) python -I tools/lab/results_mongo.py
+
+neo4j-load: .env ## Rebuild the Neo4j database from core.* (CSV export, neo4j-admin import, constraints, indexes, count check)
+	@set -o pipefail; scripts/neo4j-load.sh
+
+cypher-query: ## Run a Cypher file with cypher-shell in the Neo4j container: make cypher-query FILE=queries/cypher/c1_one_artwork.cypher
+	@if [ -z "$(FILE)" ]; then echo "make cypher-query: FILE is not set. Usage: make cypher-query FILE=queries/cypher/<name>.cypher" >&2; exit 2; fi
+	@if [ ! -f "$(FILE)" ]; then echo "make cypher-query: $(FILE) does not exist (paths are relative to data-models-lab/)" >&2; exit 2; fi
+	@$(COMPOSE) cp "$(FILE)" neo4j:/tmp/query.cypher >/dev/null
+	$(DB_EXEC) -T neo4j sh -c 'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}" --format verbose --fail-fast -f /tmp/query.cypher'
+
+results-all: .env ## The one protocol: every query file in all three stores, 1 cold + 10 warm runs (logs/protocol/), then queries/RESULTS-all.md
+	scripts/run-protocol.sh
+	$(TOOLS) python -I tools/lab/results_all.py
 
 mongosh: ## Open mongosh in the MongoDB container
 	$(DB_EXEC) mongo sh -c 'mongosh -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD"'

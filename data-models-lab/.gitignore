@@ -5,3 +5,4 @@ data/raw/*
 __pycache__/
 logs/*
 !logs/.gitkeep
+data/neo4j-import/

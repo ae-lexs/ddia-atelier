@@ -42,9 +42,12 @@ function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
 function timed(fn) { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; }
+// The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
+// pass the explain runs first, so the cold executionTimeMillis is a cold execution.
+const PASSES = ["cold", ...Array(10).fill("warm")];
 // ---------------------------------------------------------------------
 
-for (const run of ["cold", "warm"]) {
+for (const run of PASSES) {
   // --- query ---
   const met = { $match: { "source.id": "met" } };
   const m4a = [met, { $group: { _id: null, works: { $sum: 1 },
@@ -65,8 +68,8 @@ for (const run of ["cold", "warm"]) {
     { $sort: { _id: 1 } }];
   // --- end query ---
   for (const [step, p] of [["m4a coverage", m4a], ["m4b top 30 periods", m4b], ["m4c Edo spellings", m4c], ["m4d works per century", m4d]]) {
-    const [rows, ms] = timed(() => db.artworks.aggregate(p).toArray());
     const ex = db.artworks.explain("executionStats").aggregate(p);
+    const [rows, ms] = timed(() => db.artworks.aggregate(p).toArray());
     report(step, run, ex, ms, step === "m4a coverage" ? rows[0] : { rows: rows.length, first: rows[0] });
   }
 }

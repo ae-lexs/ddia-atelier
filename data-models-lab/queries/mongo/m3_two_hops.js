@@ -54,6 +54,9 @@ function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
 function timed(fn) { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; }
+// The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
+// pass the explain runs first, so the cold executionTimeMillis is a cold execution.
+const PASSES = ["cold", ...Array(10).fill("warm")];
 // ---------------------------------------------------------------------
 
 const EXPECTED = { hop1_works: 2689, hop2_new_works: 18739 };
@@ -64,7 +67,7 @@ function check(step, got) {
   }
 }
 
-for (const run of ["cold", "warm"]) {
+for (const run of PASSES) {
   // --- query (a) ---
   const keysOf = (arr) => ({   // the edges of a list of documents, as two key arrays
     c: { $setUnion: [{ $reduce: { input: arr, initialValue: [],
@@ -94,9 +97,9 @@ for (const run of ["cold", "warm"]) {
         hop2_new_works: { $size: { $setDifference: [{ $setUnion: ["$h2c._id", "$h2p._id"] }, "$hop1ids"] } },
         hop1_entities: { $add: [{ $size: "$e1.c" }, { $size: "$e1.p" }] } } },
   ];
+  const exA = db.artworks.explain("executionStats").aggregate(pipeline);
   const [[a], msA] = timed(() => db.artworks.aggregate(pipeline).toArray());
   // --- end query (a) ---
-  const exA = db.artworks.explain("executionStats").aggregate(pipeline);
   report("m3a one pipeline ($lookup)", run, exA, msA, a);
   check("m3a", a);
 

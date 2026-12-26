@@ -54,6 +54,9 @@ function report(step, run, ex, wallMs, result) {
   print("RESULT " + JSON.stringify({ step, run, wall_ms: Math.round(wallMs * 10) / 10, ...stats(ex), result }));
 }
 function timed(fn) { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; }
+// The protocol: 1 cold pass (the first after a restart), then 10 warm ones. In each
+// pass the explain runs first, so the cold executionTimeMillis is a cold execution.
+const PASSES = ["cold", ...Array(10).fill("warm")];
 // ---------------------------------------------------------------------
 
 const OLD = "Mrs. H. O. Havemeyer", SMALL = "Louisine W. Havemeyer", RENAMED = "Louisine Waldron Havemeyer";
@@ -103,7 +106,7 @@ function merge() {
 }
 // --- end query (b) ---
 
-for (const run of ["cold", "warm"]) {
+for (const run of PASSES) {
   const exA = explainUpdate({ "acquisition.party_key": big._id },
     { $set: { "acquisition.$[x].party": RENAMED } }, [{ "x.party_key": big._id }]);
   const [ra, msA] = timed(() => rename(OLD, RENAMED));

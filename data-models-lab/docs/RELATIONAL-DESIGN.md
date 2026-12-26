@@ -206,7 +206,40 @@ These are the hooks for the next phases:
 
 ## 5. Measured results
 
-Warm, single runs. Full tables are in `queries/RESULTS-postgres.md`.
+Protocol (BRIEF-04 §3, the same for all three stores): restart the database container, 1 cold run, then 10 warm runs; warm median / p95 in ms, server-side time unless marked. Full tables, cold and max included: [`queries/RESULTS-all.md`](../queries/RESULTS-all.md) (`make results-all`). Time is `EXPLAIN (ANALYZE, BUFFERS)` Execution Time, which adds per-node timing overhead and excludes COMMIT.
+
+| Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
+|---|---|---|---|---|
+| Q1, one artwork | 0.2 / 0.3 | 1.9 | 13 | 55 |
+| Q2, same donor | 3.4 / 3.9 | 6.4 | 4,503 | 18 |
+| Q3, declarative edge view | 2,829.1 / 3,020.6 | 2,969.2 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 25.5 / 28.9 | 118.7 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`) | 342.7 / 406.2 | 793.4 | 435,851 | 62 |
+| Q4, per period (4 statements) | 302.0 / 343.1 | 423.7 | 2,016,052 | 24 |
+| Q5, provenance (0 Met works have any) | 184.1 / 221.6 | 203.6 | 504,014 | 12 |
+
+| Write | Rows changed | Warm median / p95 ms |
+|---|---|---|
+| Rename a party | 1 | 0.1 / 0.2 |
+| Merge, keeping the larger party's ID (3 statements, one transaction) | 3 | 1.6 / 1.8 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 11.2 (median of the two statements' sums) |
+
+## 6. Revisions
+
+**Migration 002 (profile versus schema).** Profiling the raw Met data against `001` found 14 contradictions before any row was loaded (`INGEST.md` §7). The main decisions:
+- **Constituent identity is a hierarchy of evidence:** ULAN, then Wikidata, then normalized name plus biography. The CSV's `Constituent ID` is unusable. The spike showed it is the API ID with the last digit dropped (`docs/findings/constituent-id-spike.md`). This added `constituent.identity_basis` and `is_anonymous`, and dropped `UNIQUE` on the URIs.
+- **Anonymous attributions** ("Unknown" and similar) are flagged as super-nodes and excluded from traversals.
+- **Places:** pipe-separated lists become parallel chains. A missing geography type becomes `'unspecified'`. Rows whose counts disagree get no chain, because an invented hierarchy would be a fabricated fact. Uniqueness uses `UNIQUE NULLS NOT DISTINCT`.
+- **Term identity is the label**, because the Met's vocabulary is finer than AAT (Female Nudes and Male Nudes share one AAT URI).
+- **Classification** moves to `artwork_term`, which fixes a 1NF violation in `001`.
+- **Dates:** trim first, take the leading year, treat `9999` as a sentinel meaning NULL. Rows that violate a constraint get NULL years and are counted. The constraints themselves are never dropped.
+
+**Backlog** (`docs/findings/backlog.md`, not yet migrated):
+- `title` is multi-valued: an original-language title and an English one, joined by `|` in the source. This is the planned migration 003.
+- `period` should become a table with year intervals and a certainty field.
+- The CSV header itself is inconsistent (`AccessionYear`).
+
+**Superseded: single-run numbers (session 3, `queries/RESULTS-postgres.md`).** Before the graph phase, §5 reported one warm run per query, timed with psql. They are kept here and replaced above by the shared protocol:
 
 | Question | ms (warm) | Rows examined | Lines of SQL |
 |---|---|---|---|
@@ -223,22 +256,7 @@ Warm, single runs. Full tables are in `queries/RESULTS-postgres.md`.
 | Merge, keeping the larger party's ID | 3 | 0.8 |
 | Merge, keeping the smaller party's ID (rolled back) | 2,211 | 16.5 |
 
-**Variance caveat:** single runs. From the graph phase on, all three stores report the median and p95 of 10 warm runs.
-
-## 6. Revisions
-
-**Migration 002 (profile versus schema).** Profiling the raw Met data against `001` found 14 contradictions before any row was loaded (`INGEST.md` §7). The main decisions:
-- **Constituent identity is a hierarchy of evidence:** ULAN, then Wikidata, then normalized name plus biography. The CSV's `Constituent ID` is unusable. The spike showed it is the API ID with the last digit dropped (`docs/findings/constituent-id-spike.md`). This added `constituent.identity_basis` and `is_anonymous`, and dropped `UNIQUE` on the URIs.
-- **Anonymous attributions** ("Unknown" and similar) are flagged as super-nodes and excluded from traversals.
-- **Places:** pipe-separated lists become parallel chains. A missing geography type becomes `'unspecified'`. Rows whose counts disagree get no chain, because an invented hierarchy would be a fabricated fact. Uniqueness uses `UNIQUE NULLS NOT DISTINCT`.
-- **Term identity is the label**, because the Met's vocabulary is finer than AAT (Female Nudes and Male Nudes share one AAT URI).
-- **Classification** moves to `artwork_term`, which fixes a 1NF violation in `001`.
-- **Dates:** trim first, take the leading year, treat `9999` as a sentinel meaning NULL. Rows that violate a constraint get NULL years and are counted. The constraints themselves are never dropped.
-
-**Backlog** (`docs/findings/backlog.md`, not yet migrated):
-- `title` is multi-valued: an original-language title and an English one, joined by `|` in the source. This is the planned migration 003.
-- `period` should become a table with year intervals and a certainty field.
-- The CSV header itself is inconsistent (`AccessionYear`).
+The largest change is Q3's declarative edge view, 1,914 ms then against 2,829 ms now: EXPLAIN ANALYZE times every node of a plan that moves 1.6 million rows.
 
 ## 7. Sources, by move
 
