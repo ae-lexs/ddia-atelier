@@ -25,7 +25,7 @@
 | `tools/lab/protocol.py`, `tools/lab/results_all.py`, `scripts/run-protocol.sh` | The one protocol for all three stores (one Python harness, uninstrumented timing runs, a separate profiling run), and `queries/RESULTS-all.md` (`make results-all`) |
 | `data/raw/` | The downloaded files; git-ignored |
 | `postgres/migrations/` | The relational model: `001_core_schema.sql` as designed, `002_profile_corrections.sql` from the profile |
-| `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres as the system of record and, through a JSONB table, the page's read model; Neo4j for traversals of three hops or more (revised after the absorption test removed MongoDB) |
+| `adr/ADR-001-data-model-selection.md` | The decision the results support: Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only on a measured trigger |
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the measurement protocol, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
@@ -99,24 +99,26 @@ Copies the file into the Neo4j container and runs it with `cypher-shell --fail-f
 
 ## Results across models
 
-`make neo4j-load && make results-all` rebuilds the graph and measures every query file in all three stores the same way: restart the database container, 1 cold run, 10 warm runs, then one profiling run. Each cell is **warm median / p95 ms · work examined · lines of query code**. Times are client wall time from one Python harness (`tools/lab/protocol.py`) with no instrumentation; writes include their commit. Work is rows read (Postgres), documents / keys examined (Mongo) and db hits (Neo4j), from the profiling run. Cold times, max, every statement and the 44 count checks are in [`queries/RESULTS-all.md`](queries/RESULTS-all.md); the load is in [`GRAPH.md`](GRAPH.md).
+`make neo4j-load && make results-all` rebuilds the graph and measures every query file in all three stores the same way: restart the database container, 1 cold run, 10 warm runs, then one profiling run. Each cell is **warm median / p95 ms · work examined · lines of query code**. Times are client wall time from one Python harness (`tools/lab/protocol.py`) with no instrumentation; writes include their commit. Work is rows read (Postgres), documents / keys examined (Mongo) and db hits (Neo4j), from the profiling run. Cold times, max, every statement and the 49 count checks are in [`queries/RESULTS-all.md`](queries/RESULTS-all.md); the load is in [`GRAPH.md`](GRAPH.md).
 
 | Question | Postgres | Mongo | Neo4j | Files |
 |---|---|---|---|---|
-| Q1 one artwork | 3.1 / 5.2 · 13 · 55 | 0.4 / 0.5 · 1 / 1 · 2 | 3.4 / 9.9 · 65 · 25 | [`q1_one_artwork.sql`](queries/sql/q1_one_artwork.sql), [`m1_one_artwork.js`](queries/mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](queries/cypher/c1_one_artwork.cypher) |
-| Q2 same donor | 3.5 / 5.0 · 4,503 · 18 | 5.6 / 7.7 · 2,304 / 4,498 · 13 | 8.3 / 12.2 · 9,003 · 7 | [`q2_same_donor.sql`](queries/sql/q2_same_donor.sql), [`m2_same_donor.js`](queries/mongo/m2_same_donor.js), [`c2_same_donor.cypher`](queries/cypher/c2_same_donor.cypher) |
-| Q3 declarative | 1,912.9 / 2,296.2 · 1,615,978 · 36 | 115.3 / 132.3 · 26,876 / 33,779 · 29 | 20.3 / 27.4 · 109,220 · 15 | [`q3_two_hops.sql`](queries/sql/q3_two_hops.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js), [`c3_two_hops.cypher`](queries/cypher/c3_two_hops.cypher) |
-| Q3 hand-planned | 19.4 / 21.3 · 47,103 · 45 | 37.8 / 48.5 end to end (33.6 / 43.5 round trips only) · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](queries/sql/q3_two_hops_local.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js) |
-| Q3 depth k = 3 (154,197 new works; the sweep runs k = 1..3) | 239.0 / 401.6 · 435,851 · 62 | not written | 89.5 / 142.6 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](queries/sql/q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](queries/cypher/c3_depth_sweep.cypher) |
-| Q4 per period | 273.5 / 307.3 · 1,603,627 · 24 | 1,356.8 / 1,637.0 · 1,110,701 / 1,191,205 · 17 | 439.4 / 497.2 · 4,719,015 · 14 | [`q4_per_period.sql`](queries/sql/q4_per_period.sql), [`m4_per_period.js`](queries/mongo/m4_per_period.js), [`c4_per_period.cypher`](queries/cypher/c4_per_period.cypher) |
-| Q5 provenance (0 rows: phase 2) | 163.3 / 183.2 · 504,014 · 12 | 294.1 / 364.8 · 504,014 / 1 · 6 | 122.0 / 176.5 · 2,016,057 · 6 | [`q5_provenance.sql`](queries/sql/q5_provenance.sql), [`m5_provenance.js`](queries/mongo/m5_provenance.js), [`c5_provenance.cypher`](queries/cypher/c5_provenance.cypher) |
-| Rename | 0.7 / 11.1 · 1 · 1 | 17.2 / 19.5 · 2,211 / 2,211 · 6 | 7.1 / 14.3 · 4 · 3 | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
-| Merge (keep the larger) | 1.1 / 1.8 · 7 · 3 | 19.2 / 24.9 · 2,213 / 2,215 · 9 | 10.2 / 24.1 · 24 · 10 | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
-| Merge (keep the smaller) | 12.1 / 18.7 · 2,214 · 2 (rolled back) | 26.6 / 32.8 · 2,211 / 2,211 · 7 (reverted) | not written | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js) |
+| Q1 one artwork | 1.7 / 2.6 · 13 · 55 | 0.1 / 0.3 · 1 / 1 · 2 | 3.4 / 9.0 · 65 · 25 | [`q1_one_artwork.sql`](queries/sql/q1_one_artwork.sql), [`m1_one_artwork.js`](queries/mongo/m1_one_artwork.js), [`c1_one_artwork.cypher`](queries/cypher/c1_one_artwork.cypher) |
+| Q2 same donor | 4.1 / 5.4 · 4,503 · 18 | 8.0 / 8.8 · 2,304 / 4,498 · 13 | 6.9 / 15.3 · 9,003 · 7 | [`q2_same_donor.sql`](queries/sql/q2_same_donor.sql), [`m2_same_donor.js`](queries/mongo/m2_same_donor.js), [`c2_same_donor.cypher`](queries/cypher/c2_same_donor.cypher) |
+| Q3 declarative | 2,065.0 / 2,163.7 · 1,615,978 · 36 | 123.8 / 166.7 · 26,876 / 33,779 · 29 | 51.1 / 72.3 · 109,220 · 15 | [`q3_two_hops.sql`](queries/sql/q3_two_hops.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js), [`c3_two_hops.cypher`](queries/cypher/c3_two_hops.cypher) |
+| Q3 hand-planned | 22.8 / 28.1 · 47,103 · 45 | 48.0 / 86.4 end to end (51.5 / 68.2 round trips only) · 24,120 / 33,779 · 20 | same as declarative | [`q3_two_hops_local.sql`](queries/sql/q3_two_hops_local.sql), [`m3_two_hops.js`](queries/mongo/m3_two_hops.js) |
+| Q3 depth k = 3 (154,197 new works; the sweep runs k = 1..3) | 250.2 / 364.3 · 435,851 · 62 | not written | 118.0 / 161.4 · 1,000,945 · 24 | [`q3_depth_sweep.sql`](queries/sql/q3_depth_sweep.sql), [`c3_depth_sweep.cypher`](queries/cypher/c3_depth_sweep.cypher) |
+| Q4 per period | 267.2 / 303.5 · 1,603,627 · 24 | 1,388.4 / 1,997.2 · 1,110,701 / 1,191,205 · 17 | 528.6 / 915.2 · 4,719,015 · 14 | [`q4_per_period.sql`](queries/sql/q4_per_period.sql), [`m4_per_period.js`](queries/mongo/m4_per_period.js), [`c4_per_period.cypher`](queries/cypher/c4_per_period.cypher) |
+| Q5 provenance (0 rows: phase 2) | 163.4 / 241.2 · 504,014 · 12 | 330.5 / 397.7 · 504,014 / 1 · 6 | 140.2 / 254.9 · 2,016,057 · 6 | [`q5_provenance.sql`](queries/sql/q5_provenance.sql), [`m5_provenance.js`](queries/mongo/m5_provenance.js), [`c5_provenance.cypher`](queries/cypher/c5_provenance.cypher) |
+| Rename | 0.5 / 5.9 · 1 · 1 | 16.2 / 20.0 · 2,211 / 2,211 · 6 | 4.7 / 7.9 · 4 · 3 | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
+| Q1 from the JSONB read model (q1c, absorption) | 0.9 / 1.4 · 2 · 4 | | | [`q1c_jsonb_read_model.sql`](queries/sql/q1c_jsonb_read_model.sql) |
+| Rename with every JSONB copy, one transaction (q6c) | 47.6 / 69.7 · 2,212 · 10 | | | [`q6c_rename_with_doc.sql`](queries/sql/q6c_rename_with_doc.sql) |
+| Merge (keep the larger) | 1.8 / 2.8 · 7 · 3 | 16.5 / 29.6 · 2,213 / 2,215 · 9 | 7.4 / 11.2 · 24 · 10 | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js), [`c6_rename_party.cypher`](queries/cypher/c6_rename_party.cypher) |
+| Merge (keep the smaller) | 10.7 / 15.7 · 2,214 · 2 (rolled back) | 26.4 / 33.1 · 2,211 / 2,211 · 7 (reverted) | not written | [`q6_rename_party.sql`](queries/sql/q6_rename_party.sql), [`m6_rename_party.js`](queries/mongo/m6_rename_party.js) |
 
-The machine: a Docker VM with 7.8 GiB and 10 CPUs. **One memory budget for every store:** a 3 GiB container limit and a 1 GiB database cache (Postgres `shared_buffers`, Mongo's WiredTiger cache, Neo4j's page cache; Neo4j's heap fixed at 1 GiB). Postgres also reads through the OS page cache inside its limit, a structural difference the budget bounds but can't remove. The decision these numbers support, and the two-to-three-hop crossover it rests on, is [ADR-001](adr/ADR-001-data-model-selection.md).
+The machine: a Docker VM with 7.8 GiB and 10 CPUs. **One memory budget for every store:** a 3 GiB container limit and a 1 GiB database cache (Postgres `shared_buffers`, Mongo's WiredTiger cache, Neo4j's page cache; Neo4j's heap fixed at 1 GiB). Postgres also reads through the OS page cache inside its limit, a structural difference the budget bounds but can't remove. The decision these numbers support is [ADR-001](adr/ADR-001-data-model-selection.md): Postgres alone, with the graph added only on a measured trigger.
 
-**Superseded:** two earlier versions of this table, kept in §6 of each design doc: commit 40feea3 timed each store with its own server-side instrument; commit 790f6b0's run used the uniform harness but each store's default cache and no Q4 indexes in Postgres.
+**Superseded:** three earlier versions of this table, kept in §6 of each design doc: commit 40feea3 timed each store with its own server-side instrument; commit 790f6b0's run used the uniform harness but each store's default cache and no Q4 indexes in Postgres; commit 79d8e82's run used the equal budget, before `core.artwork_doc` joined Postgres's cache. Between that run and this one, Neo4j's two-hop time moved from 20.3 to 51.1 ms with nothing changed in Neo4j: run-to-run variance on this machine is larger than some gaps in the table.
 
 ## The document model
 
@@ -162,6 +164,7 @@ The graph is a projection of `core.*` too: `make neo4j-load` exports one CSV per
 
 ## Changelog
 
+- **2026-12-25**: Rerun with `core.artwork_doc` present; table refreshed, q1c and q6c added; ADR-001's final decision (Neo4j conditional).
 - **2026-12-25**: ADR-001 revised after the absorption test (JSONB read model in Postgres; SQL/PGQ absent from Postgres 19).
 - **2026-12-25**: ADR-001, data model selection, from the final run.
 - **2026-12-25**: Fairness fixes and one rerun: migration `003_fairness_indexes.sql` (Q4), a 3 GiB / 1 GiB memory budget for every store, m6 (b′) timed in Mongo, m3b timed end to end. The results table and every design doc §5 regenerated; 790f6b0's numbers superseded.

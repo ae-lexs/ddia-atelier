@@ -45,8 +45,8 @@ Every store runs with the same memory budget: a 3 GiB container and a 1 GiB data
 
 | Change | Nodes / relationships changed | Warm median / p95 ms (client wall) | db hits |
 |---|---|---|---|
-| (a) rename "Mrs. H. O. Havemeyer" to "Louisine Waldron Havemeyer" | 1 node, 1 property set | 7.1 / 14.3 | 4 |
-| (b) merge "Louisine W. Havemeyer" into the larger party, one statement | 1 node removed, 1 node renamed; 1 relationship created, 1 removed | 10.2 / 24.1 | 24 |
+| (a) rename "Mrs. H. O. Havemeyer" to "Louisine Waldron Havemeyer" | 1 node, 1 property set | 4.7 / 7.9 | 4 |
+| (b) merge "Louisine W. Havemeyer" into the larger party, one statement | 1 node removed, 1 node renamed; 1 relationship created, 1 removed | 7.4 / 11.2 | 24 |
 
 - **One statement, one transaction:** the merge is a single Cypher statement in an auto-commit transaction, so it is atomic, as the Postgres merge is.
 - **A relationship can't be repointed.** Its end node is fixed, so moving the smaller party's `ACQUIRED_FROM` means creating a copy on the surviving node and removing the original. The copy carries the removed party's id (`m6_moved_from`) until the revert; that's the role the temporary tables play in the SQL.
@@ -58,7 +58,7 @@ Every store runs with the same memory budget: a 3 GiB container and a 1 GiB data
 - **c1's naive version, as the brief words it** (every relationship type in one `MATCH`), returns **0 rows**: a comma pattern is all-or-nothing, and the anchor has no place. The analogue of SQL's chain of LEFT JOINs, one `OPTIONAL MATCH` per type, returns the same 6 rows as Q1a. Both are in `c1_one_artwork.cypher`.
 - **c3 and the depth sweep** count new works as the size difference of two consecutive frontiers. That holds because a frontier contains the works it was reached from; the k = 1 and k = 2 counts equal 2,689 and 18,739, and k = 3 equals the SQL's 154,197.
 - **c5 names a relationship type that doesn't exist** (`OWNED_BY`), because the design has no provenance relationship yet (Q5 is phase 2). It returns 0 rows, and Neo4j warns that the type and the property are unknown.
-- **Cold runs in Neo4j cost 0.3–2.4 s** whatever the query, against 47.2 ms for Postgres's cold Q1. The first run after a restart also plans and compiles the query.
+- **Cold runs in Neo4j cost 0.4–2.5 s** whatever the query, against 32.4 ms for Postgres's cold Q1. The first run after a restart also plans and compiles the query.
 - **Instrumented times were not comparable across stores.** The first protocol run timed each store with its own instrument; EXPLAIN ANALYZE's per-node timing put Postgres's declarative Q3 at 2,829 ms, against 2,309 ms uninstrumented. Times now come from one uninstrumented client harness.
 
 ## References
@@ -71,6 +71,7 @@ Every store runs with the same memory budget: a 3 GiB container and a 1 GiB data
 
 ## Changelog
 
+- **2026-12-25**: c6 times and the cold range from the rerun with `core.artwork_doc` present.
 - **2026-12-25**: Rerun under the equal memory budget (3 GiB container, 1 GiB cache per store).
 - **2026-12-25**: Rerun with timing separate from profiling; `:Party(name)` index added.
 - **2026-12-25**: First version. Session 4: the Neo4j load, its counts and size, c6, and the protocol run.

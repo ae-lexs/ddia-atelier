@@ -46,15 +46,15 @@ One protocol for every query file in all three stores (`make results-all`, [`que
 | Design starts from | entities and functional dependencies | access patterns and aggregates | entities and the paths between them |
 | Unit of consistency | the transaction, across any rows | the document (multi-document needs a transaction and a replica set) | the transaction, across any nodes and relationships |
 | Redundancy | eliminated (normal forms) | chosen deliberately (extended reference) | none: a relationship is stored once, readable from both ends |
-| Cost of reading the page (Q1) | 13 rows, 55 lines of SQL, 3.1 ms warm | 1 document, 2 lines, 0.4 ms warm | 65 db hits, 25 lines of Cypher, 3.4 ms warm |
-| Cost of two hops (Q3) | 1,913 ms declarative, 19.4 ms hand-planned (45 lines) | 115.3 ms in one pipeline, 37.8 ms app-side end to end | 20.3 ms, one pattern (15 lines) |
-| Cost of three hops | 239.0 ms (62 lines) | not written | 89.5 ms (24 lines) |
-| Cost of a rename | 1 row, 0.7 ms warm | 1 party + 2,210 documents, 17.2 ms warm, not atomic across documents | 1 node, 7.1 ms warm, 4 db hits |
-| Cost of an identity merge | depends on which ID survives: 1.1 ms (keep the larger) vs 12.1 ms (keep the smaller) | 2,211 documents either way: 19.2 ms (keep the larger) vs 26.6 ms (keep the smaller) | 1 node removed, 1 renamed, 1 relationship recreated (a relationship can't be repointed), 10.2 ms, one statement |
+| Cost of reading the page (Q1) | 13 rows, 55 lines of SQL, 1.7 ms warm; as a JSONB row (q1c), 2 rows, 4 lines, 0.9 ms | 1 document, 2 lines, 0.1 ms warm | 65 db hits, 25 lines of Cypher, 3.4 ms warm |
+| Cost of two hops (Q3) | 2,065 ms declarative, 22.8 ms hand-planned (45 lines) | 123.8 ms in one pipeline, 48.0 ms app-side end to end | 51.1 ms, one pattern (15 lines) |
+| Cost of three hops | 250.2 ms, p95 364.3 (62 lines) | not written | 118.0 ms, p95 161.4 (24 lines) |
+| Cost of a rename | 1 row, 0.5 ms warm; 47.6 ms with every JSONB copy, atomic | 1 party + 2,210 documents, 16.2 ms warm, not atomic across documents | 1 node, 4.7 ms warm, 4 db hits |
+| Cost of an identity merge | depends on which ID survives: 1.8 ms (keep the larger) vs 10.7 ms (keep the smaller) | 2,211 documents either way: 16.5 ms (keep the larger) vs 26.4 ms (keep the smaller) | 1 node removed, 1 renamed, 1 relationship recreated (a relationship can't be repointed), 10.2 ms, one statement, 7.4 ms |
 | Provenance (Q5) | designed (`provenance_event`), empty for the Met | not designed; `m5` reads a placeholder `provenance` array | not designed; `c5` reads a placeholder `OWNED_BY` type |
 | Where the schema lives | the database (DDL plus constraints) | the loader and readers, unless a validator is added | the loader, plus constraints and indexes; no property is required |
 
-The decision drawn from this table is [ADR-001](../adr/ADR-001-data-model-selection.md): Postgres as the system of record and, through a JSONB table, the page's read model; Neo4j for traversals of three hops or more (revised after the absorption test removed MongoDB).
+The decision drawn from this table is [ADR-001](../adr/ADR-001-data-model-selection.md): Postgres alone, a normalized core plus a JSONB read model for the page; Neo4j only if a measured trigger is met (deep traversals with a p95 budget below Postgres's, or four or more hops).
 
 Numbers are warm medians under the shared protocol (lab README, "Results across models").
 
@@ -70,6 +70,7 @@ Note: the Met CSV's pipe-packed columns are what you get when you force a docume
 
 ## Changelog
 
+- **2026-12-25**: Comparison table from the rerun with `core.artwork_doc`; ADR-001's final decision.
 - **2026-12-25**: ADR-001 revised after the absorption test (JSONB read model in Postgres; SQL/PGQ absent from Postgres 19).
 - **2026-12-25**: Link to ADR-001.
 - **2026-12-25**: Numbers from the equal memory budget; three-hop row; both merge directions in Mongo.

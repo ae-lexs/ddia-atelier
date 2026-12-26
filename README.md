@@ -8,7 +8,7 @@ Hands-on experiments with ideas from data-intensive systems, each run in a Docke
 |---|---|---|
 | [`snowset-cost/`](snowset-cost/) | Do the COST argument (McSherry 2015) and "Big Data Is Dead" (Tigani 2023) hold on Snowflake's Snowset query trace? | Phase 1 (DuckDB): [Session 1 findings](snowset-cost/docs/findings-session-1.md) |
 | [`metastable-lab/`](metastable-lab/) | Can a metastable failure (Huang et al., OSDI '22) be reproduced in a small cached service, measured, and then removed one mitigation at a time? | Sessions 1–4 done (trigger and mitigation runs archived); [ADR-001](metastable-lab/adr/ADR-001-overload-protection.md), concept map and four lectures in [`docs/`](metastable-lab/docs/) |
-| [`data-models-lab/`](data-models-lab/) | What does each data model (relational in Postgres, document in MongoDB, property graph in Neo4j) make easy, painful or impossible to express for one domain, museum collections, and what does a schema change cost in each? | Sessions 1–4 done: the Met loaded into all three models, each designed by its own method ([design docs](data-models-lab/docs/README.md)), and six questions measured in all three stores under one protocol ([results](data-models-lab/README.md#results-across-models)); [ADR-001](data-models-lab/adr/ADR-001-data-model-selection.md) picks a store per question. Phase 2 next: Chicago data, provenance, schema changes |
+| [`data-models-lab/`](data-models-lab/) | What does each data model (relational in Postgres, document in MongoDB, property graph in Neo4j) make easy, painful or impossible to express for one domain, museum collections, and what does a schema change cost in each? | Sessions 1–4 done: the Met loaded into all three models, each designed by its own method ([design docs](data-models-lab/docs/README.md)), and six questions measured in all three stores under one protocol ([results](data-models-lab/README.md#results-across-models)); [ADR-001](data-models-lab/adr/ADR-001-data-model-selection.md) chooses Postgres alone, with a graph projection only on a measured trigger. Phase 2 next: Chicago data, provenance, schema changes |
 
 Each project folder is self-contained, with its own README and Makefile, and runs on Docker or Docker Compose.
 
@@ -23,6 +23,7 @@ Each project folder is self-contained, with its own README and Makefile, and run
 
 ## Changelog
 
+- **2026-12-25**: `data-models-lab` ADR-001 final: Neo4j made conditional.
 - **2026-12-25**: `data-models-lab` ADR-001 accepted after the absorption test: Postgres (with a JSONB read model) and Neo4j; MongoDB dropped.
 - **2026-12-25**: `data-models-lab` ADR-001 (data model selection).
 - **2026-12-25**: `data-models-lab` status: document and graph models built, all three measured under one protocol.

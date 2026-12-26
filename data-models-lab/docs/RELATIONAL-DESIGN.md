@@ -210,19 +210,22 @@ Protocol (the same for all three stores): restart the database container, then 1
 
 | Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
 |---|---|---|---|---|
-| Q1, one artwork | 3.1 / 5.2 | 47.2 | 13 | 55 |
-| Q2, same donor | 3.5 / 5.0 | 45.0 | 4,503 | 18 |
-| Q3, declarative edge view | 1,912.9 / 2,296.2 | 2,049.3 | 1,615,978 | 36 |
-| Q3, hand-planned frontier | 19.4 / 21.3 | 155.4 | 47,103 | 45 |
-| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 239.0 / 401.6 | 1,794.2 | 435,851 | 62 |
-| Q4, per period (4 statements) | 273.5 / 307.3 | 440.4 | 1,603,627 | 24 |
-| Q5, provenance (0 Met works have any) | 163.3 / 183.2 | 352.1 | 504,014 | 12 |
+| Q1, one artwork | 1.7 / 2.6 | 32.4 | 13 | 55 |
+| Q2, same donor | 4.1 / 5.4 | 29.8 | 4,503 | 18 |
+| Q3, declarative edge view | 2,065.0 / 2,163.7 | 1,948.1 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 22.8 / 28.1 | 152.6 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 250.2 / 364.3 | 1,493.9 | 435,851 | 62 |
+| Q4, per period (4 statements) | 267.2 / 303.5 | 391.7 | 1,603,627 | 24 |
+| Q5, provenance (0 Met works have any) | 163.4 / 241.2 | 233.9 | 504,014 | 12 |
 
 | Write | Rows changed | Warm median / p95 ms |
 |---|---|---|
-| Rename a party | 1 | 0.7 / 11.1 |
-| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT) | 3 | 1.1 / 1.8 |
-| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 12.1 / 18.7 |
+| Rename a party | 1 | 0.5 / 5.9 |
+| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT) | 3 | 1.8 / 2.8 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 10.7 / 15.7 |
+| Rename, with every `core.artwork_doc` copy, one transaction (`q6c_rename_with_doc.sql`) | 1 party + 2,210 documents | 47.6 / 69.7 |
+
+The JSONB read model (migration 005, the absorption test of ADR-001): `q1c_jsonb_read_model.sql` reads the anchor's document in 0.9 / 1.4 ms (cold 3.8), 2 rows examined, 4 lines; `core.artwork_doc` holds 504,013 documents, 753 MB, built in 58 s by `make doc-load`.
 
 **Migration 003's indexes changed one plan.** Q4b (top 30 periods) now reads 91,589 rows through `artwork_period_idx` instead of scanning 504,014; Q4's total work falls from 2,016,052 rows to 1,603,627. Q4d (per century) still scans: the planner doesn't use `artwork_begin_year_idx` for a grouping over every dated work.
 
@@ -297,6 +300,24 @@ The largest change is Q3's declarative edge view, 1,914 ms then against 2,829 ms
 | Rename a party | 1 | 1.2 / 4.2 |
 | Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT: five round trips) | 3 | 7.0 / 10.7 |
 | Merge, keeping the smaller party's ID (rolled back) | 2,211 | 16.0 / 27.5 |
+
+**Superseded: equal budget, before the JSONB read model (commit 79d8e82's run).** Timed as in §5, under the same budget, but before migration 005 put `core.artwork_doc` (753 MB) in Postgres's 1 GiB cache. The stores the table didn't touch moved too between the two runs (Neo4j's two-hop pattern 20.3 → 51.1 ms), so the difference between the two runs is mostly run-to-run variance on this machine, not the table; the cause is not isolated.
+
+| Question | Warm median / p95 ms | Cold ms | Rows examined | Lines of SQL |
+|---|---|---|---|---|
+| Q1, one artwork | 3.1 / 5.2 | 47.2 | 13 | 55 |
+| Q2, same donor | 3.5 / 5.0 | 45.0 | 4,503 | 18 |
+| Q3, declarative edge view | 1,912.9 / 2,296.2 | 2,049.3 | 1,615,978 | 36 |
+| Q3, hand-planned frontier | 19.4 / 21.3 | 155.4 | 47,103 | 45 |
+| Q3, depth k = 1..3 (`q3_depth_sweep.sql`; 154,197 new works at k = 3) | 239.0 / 401.6 | 1,794.2 | 435,851 | 62 |
+| Q4, per period (4 statements) | 273.5 / 307.3 | 440.4 | 1,603,627 | 24 |
+| Q5, provenance (0 Met works have any) | 163.3 / 183.2 | 352.1 | 504,014 | 12 |
+
+| Write | Rows changed | Warm median / p95 ms |
+|---|---|---|
+| Rename a party | 1 | 0.7 / 11.1 |
+| Merge, keeping the larger party's ID (BEGIN, 3 statements, COMMIT) | 3 | 1.1 / 1.8 |
+| Merge, keeping the smaller party's ID (rolled back) | 2,211 | 12.1 / 18.7 |
 
 ## 7. Sources, by move
 

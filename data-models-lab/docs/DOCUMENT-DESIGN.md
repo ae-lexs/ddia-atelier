@@ -146,23 +146,23 @@ Protocol (the same for all three stores): restart the database container, then 1
 
 | Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
 |---|---|---|---|---|
-| Q1, one artwork | 3.1 / 5.2 | 0.4 / 0.5 | 13 / 1 | 55 / 2 |
-| Q2, same donor | 3.5 / 5.0 | 5.6 / 7.7 | 4,503 / 2,304 | 18 / 13 |
-| Q3, declarative (edge view / one pipeline) | 1,912.9 / 2,296.2 | 115.3 / 132.3 | 1,615,978 / 26,876 | 36 / 29 |
-| Q3, hand-planned (local frontier / app-side, end to end) | 19.4 / 21.3 | 37.8 / 48.5 | 47,103 / 24,120 | 45 / 20 |
-| Q3, app-side round trips only (keys precomputed) | | 33.6 / 43.5 | / 24,120 | |
-| Q4, per period | 273.5 / 307.3 | 1,356.8 / 1,637.0 | 1,603,627 / 1,110,701 | 24 / 17 |
-| Q5, provenance | 163.3 / 183.2 | 294.1 / 364.8 | 504,014 / 504,014 | 12 / 6 |
-| Rename a party | 0.7 / 11.1 | 17.2 / 19.5 | 1 / 2,211 | 1 / 6 |
-| Merge, keeping the larger party | 1.1 / 1.8 | 19.2 / 24.9 | 7 / 2,213 | 3 / 9 |
-| Merge, keeping the smaller party (PG rolled back, Mongo reverted by hand) | 12.1 / 18.7 | 26.6 / 32.8 | 2,214 / 2,211 | 2 / 7 |
+| Q1, one artwork | 1.7 / 2.6 | 0.1 / 0.3 | 13 / 1 | 55 / 2 |
+| Q2, same donor | 4.1 / 5.4 | 8.0 / 8.8 | 4,503 / 2,304 | 18 / 13 |
+| Q3, declarative (edge view / one pipeline) | 2,065.0 / 2,163.7 | 123.8 / 166.7 | 1,615,978 / 26,876 | 36 / 29 |
+| Q3, hand-planned (local frontier / app-side, end to end) | 22.8 / 28.1 | 48.0 / 86.4 | 47,103 / 24,120 | 45 / 20 |
+| Q3, app-side round trips only (keys precomputed) | | 51.5 / 68.2 | / 24,120 | |
+| Q4, per period | 267.2 / 303.5 | 1,388.4 / 1,997.2 | 1,603,627 / 1,110,701 | 24 / 17 |
+| Q5, provenance | 163.4 / 241.2 | 330.5 / 397.7 | 504,014 / 504,014 | 12 / 6 |
+| Rename a party | 0.5 / 5.9 | 16.2 / 20.0 | 1 / 2,211 | 1 / 6 |
+| Merge, keeping the larger party | 1.8 / 2.8 | 16.5 / 29.6 | 7 / 2,213 | 3 / 9 |
+| Merge, keeping the smaller party (PG rolled back, Mongo reverted by hand) | 10.7 / 15.7 | 26.4 / 33.1 | 2,214 / 2,211 | 2 / 7 |
 
 **Reading the table:**
 
-- **The point read is the document model's question.** m1 reads 1 document in 0.4 ms; Q1 reads 13 rows in 3.1 ms, with 55 lines of SQL against 2.
-- **Every other question goes to Postgres or Neo4j.** Q2 is 1.6 times slower than in Postgres, Q4 5.0 times.
-- **The write costs have the shape the model predicts.** A rename rewrites 2,210 documents (17.2 ms) against 1 row (0.7 ms), and the direction of a merge barely matters in Mongo (19.2 against 26.6 ms) because the larger side's copies are rewritten either way.
-- **The client work in m3b costs 4.2 ms** of its 37.8 (end to end against round trips only).
+- **The point read is the document model's question.** m1 reads 1 document in 0.1 ms; Q1 reads 13 rows in 1.7 ms, with 55 lines of SQL against 2. The same document as a JSONB row in Postgres (q1c) reads in 0.9 ms, which is why ADR-001 keeps the document shape and drops the document store.
+- **Every other question goes to Postgres or Neo4j.** Q2 is 2.0 times slower than in Postgres, Q4 5.2 times.
+- **The write costs have the shape the model predicts.** A rename rewrites 2,210 documents (16.2 ms) against 1 row (0.5 ms), and the direction of a merge matters less in Mongo (16.5 against 26.4 ms) than in Postgres (1.8 against 10.7) because the larger side's copies are rewritten either way.
+- **The client work in m3b is not resolved by this run:** end to end took 48.0 ms and round trips only 51.5, so the client work is inside the run-to-run noise (the previous run measured 37.8 against 33.6).
 
 ## 6. Revisions
 
@@ -213,6 +213,21 @@ The variance caveat they carried: cold Mongo m3a measured 1,894, 551 and 734 ms 
 | Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 504,014 / 504,014 | 12 / 6 |
 | Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 1 / 2,211 | 1 / 6 |
 | Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 7 / 2,213 | 3 / 9 |
+
+**Superseded: equal budget, before the JSONB read model (commit 79d8e82's run).** Timed as in §5, under the same budget, but before migration 005 put `core.artwork_doc` (753 MB) in Postgres's 1 GiB cache. The stores the table didn't touch moved too between the two runs (Neo4j's two-hop pattern 20.3 → 51.1 ms), so the difference between the two runs is mostly run-to-run variance on this machine, not the table; the cause is not isolated.
+
+| Question | Postgres ms | Mongo ms | Examined (PG rows / Mongo docs) | Lines (SQL / JS) |
+|---|---|---|---|---|
+| Q1, one artwork | 3.1 / 5.2 | 0.4 / 0.5 | 13 / 1 | 55 / 2 |
+| Q2, same donor | 3.5 / 5.0 | 5.6 / 7.7 | 4,503 / 2,304 | 18 / 13 |
+| Q3, declarative (edge view / one pipeline) | 1,912.9 / 2,296.2 | 115.3 / 132.3 | 1,615,978 / 26,876 | 36 / 29 |
+| Q3, hand-planned (local frontier / app-side, end to end) | 19.4 / 21.3 | 37.8 / 48.5 | 47,103 / 24,120 | 45 / 20 |
+| Q3, app-side round trips only (keys precomputed) | | 33.6 / 43.5 | / 24,120 | |
+| Q4, per period | 273.5 / 307.3 | 1,356.8 / 1,637.0 | 1,603,627 / 1,110,701 | 24 / 17 |
+| Q5, provenance | 163.3 / 183.2 | 294.1 / 364.8 | 504,014 / 504,014 | 12 / 6 |
+| Rename a party | 0.7 / 11.1 | 17.2 / 19.5 | 1 / 2,211 | 1 / 6 |
+| Merge, keeping the larger party | 1.1 / 1.8 | 19.2 / 24.9 | 7 / 2,213 | 3 / 9 |
+| Merge, keeping the smaller party (PG rolled back, Mongo reverted by hand) | 12.1 / 18.7 | 26.6 / 32.8 | 2,214 / 2,211 | 2 / 7 |
 
 ## 7. Sources, by move
 

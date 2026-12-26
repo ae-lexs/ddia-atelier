@@ -87,27 +87,27 @@ Protocol (the same for all three stores): restart the database container, then 1
 
 | Question | Postgres ms | Mongo ms | Neo4j ms | Neo4j cold ms | Neo4j db hits | Lines (SQL / JS / Cypher) |
 |---|---|---|---|---|---|---|
-| Q1, one artwork | 3.1 / 5.2 | 0.4 / 0.5 | 3.4 / 9.9 | 435 | 65 | 55 / 2 / 25 |
-| Q2, same donor | 3.5 / 5.0 | 5.6 / 7.7 | 8.3 / 12.2 | 610 | 9,003 | 18 / 13 / 7 |
-| Q3, declarative | 1,912.9 / 2,296.2 | 115.3 / 132.3 | 20.3 / 27.4 | 821 | 109,220 | 36 / 29 / 15 |
-| Q3, hand-planned | 19.4 / 21.3 | 37.8 / 48.5 (end to end) | (same pattern) | | | 45 / 20 / 15 |
-| Q3, depth k = 1..3 | 239.0 / 401.6 | not written | 89.5 / 142.6 | 2,032 | 1,000,945 | 62 / – / 24 |
-| Q4, per period | 273.5 / 307.3 | 1,356.8 / 1,637.0 | 439.4 / 497.2 | 2,383 | 4,719,015 | 24 / 17 / 14 |
-| Q5, provenance | 163.3 / 183.2 | 294.1 / 364.8 | 122.0 / 176.5 | 1,202 | 2,016,057 | 12 / 6 / 6 |
-| Rename a party | 0.7 / 11.1 | 17.2 / 19.5 | 7.1 / 14.3 | 610 | 4 | 1 / 6 / 3 |
-| Merge, keeping the larger party | 1.1 / 1.8 | 19.2 / 24.9 | 10.2 / 24.1 | 309 | 24 | 3 / 9 / 10 |
+| Q1, one artwork | 1.7 / 2.6 | 0.1 / 0.3 | 3.4 / 9.0 | 597 | 65 | 55 / 2 / 25 |
+| Q2, same donor | 4.1 / 5.4 | 8.0 / 8.8 | 6.9 / 15.3 | 601 | 9,003 | 18 / 13 / 7 |
+| Q3, declarative | 2,065.0 / 2,163.7 | 123.8 / 166.7 | 51.1 / 72.3 | 1,474 | 109,220 | 36 / 29 / 15 |
+| Q3, hand-planned | 22.8 / 28.1 | 48.0 / 86.4 (end to end) | (same pattern) | | | 45 / 20 / 15 |
+| Q3, depth k = 1..3 | 250.2 / 364.3 | not written | 118.0 / 161.4 | 2,006 | 1,000,945 | 62 / – / 24 |
+| Q4, per period | 267.2 / 303.5 | 1,388.4 / 1,997.2 | 528.6 / 915.2 | 2,213 | 4,719,015 | 24 / 17 / 14 |
+| Q5, provenance | 163.4 / 241.2 | 330.5 / 397.7 | 140.2 / 254.9 | 2,490 | 2,016,057 | 12 / 6 / 6 |
+| Rename a party | 0.5 / 5.9 | 16.2 / 20.0 | 4.7 / 7.9 | 654 | 4 | 1 / 6 / 3 |
+| Merge, keeping the larger party | 1.8 / 2.8 | 16.5 / 29.6 | 7.4 / 11.2 | 364 | 24 | 3 / 9 / 10 |
 
 **New works at each depth** (Postgres and Neo4j agree): k = 1 2,689; k = 2 18,739; **k = 3 154,197**. Three hops from one artwork reach 175,625 works, 35 % of the collection.
 
-Counts agree across the three stores: 46 of 46 checks in `queries/RESULTS-all.md`.
+Counts agree across the three stores: 49 of 49 checks in `queries/RESULTS-all.md`.
 
 **Reading the table:**
 
-- **The crossover is between two and three hops.** At two hops the hand-planned SQL frontier and the Cypher pattern are level (19.4 against 20.3 ms), but the SQL is 45 lines that spell out the plan and the pattern is 15. At three hops the pattern is 2.7 times faster (89.5 against 239.0 ms). Both stores do about 9 times more work for the third hop (Postgres rows 47,103 to 435,851; Neo4j db hits 109,220 to 1,000,945); Postgres's time grows 12 times, Neo4j's 4.4 times.
-- **Declaratively, the graph wins from the first hop.** SQL's edge view takes 1,913 ms for two hops, 94 times the pattern.
-- **Whole-collection aggregates are not the graph's.** Postgres is 1.6 times faster on Q4 (274 against 439 ms). Q5 is not a comparison: in Neo4j it checks a relationship type that doesn't exist (§6).
-- **Cold runs cost Neo4j 0.3–2.4 s on every query**, the point read included, and the cold three-hop sweep (2,032 ms) is slower than Postgres's (1,794 ms). The traversal advantage is a warm one.
-- **Writes go to Postgres.** The rename is 1 node in Neo4j, as it is 1 row in Postgres, but takes 7.1 against 0.7 ms; the merge 10.2 against 1.1 ms.
+- **The crossover is between two and three hops.** At two hops the hand-planned SQL frontier is faster than the Cypher pattern (22.8 against 51.1 ms; the previous run had them level, 19.4 against 20.3), but the SQL is 45 lines that spell out the plan and the pattern is 15. At three hops the pattern is 2.1 times faster (118.0 against 250.2 ms; p95 161.4 against 364.3). Both stores do about 9 times more work for the third hop (Postgres rows 47,103 to 435,851; Neo4j db hits 109,220 to 1,000,945); Postgres's time grows 11.0 times, Neo4j's 2.3 times. The two-hop number is the less stable of the two: Neo4j's moved 2.5 times between runs with nothing changed in Neo4j, its three-hop number 1.3 times.
+- **Declaratively, the graph wins from the first hop.** SQL's edge view takes 2,065 ms for two hops, 40 times the pattern.
+- **Whole-collection aggregates are not the graph's.** Postgres is 2.0 times faster on Q4 (267 against 529 ms). Q5 is not a comparison: in Neo4j it checks a relationship type that doesn't exist (§6).
+- **Cold runs cost Neo4j 0.4–2.5 s on every query**, the point read included, and the cold three-hop sweep (2,006 ms) is slower than Postgres's (1,494 ms). The traversal advantage is a warm one.
+- **Writes go to Postgres.** The rename is 1 node in Neo4j, as it is 1 row in Postgres, but takes 4.7 against 0.5 ms; the merge 7.4 against 1.8 ms.
 
 ## 6. Revisions
 
@@ -146,6 +146,20 @@ Counts agree across the three stores: 46 of 46 checks in `queries/RESULTS-all.md
 | Q5, provenance | 142.3 / 183.4 | 350.7 / 399.0 | 109.8 / 127.6 | 1,369 | 2,016,057 | 12 / 6 / 6 |
 | Rename a party | 1.2 / 4.2 | 21.5 / 26.6 | 5.2 / 8.0 | 443 | 4 | 1 / 6 / 3 |
 | Merge, keeping the larger party | 7.0 / 10.7 | 21.1 / 26.8 | 6.3 / 10.5 | 331 | 25 | 3 / 9 / 10 |
+
+**Superseded: equal budget, before the JSONB read model (commit 79d8e82's run).** Timed as in §5, under the same budget, but before migration 005 put `core.artwork_doc` (753 MB) in Postgres's 1 GiB cache. The stores the table didn't touch moved too between the two runs (Neo4j's two-hop pattern 20.3 → 51.1 ms), so the difference between the two runs is mostly run-to-run variance on this machine, not the table; the cause is not isolated.
+
+| Question | Postgres ms | Mongo ms | Neo4j ms | Neo4j cold ms | Neo4j db hits | Lines (SQL / JS / Cypher) |
+|---|---|---|---|---|---|---|
+| Q1, one artwork | 3.1 / 5.2 | 0.4 / 0.5 | 3.4 / 9.9 | 435 | 65 | 55 / 2 / 25 |
+| Q2, same donor | 3.5 / 5.0 | 5.6 / 7.7 | 8.3 / 12.2 | 610 | 9,003 | 18 / 13 / 7 |
+| Q3, declarative | 1,912.9 / 2,296.2 | 115.3 / 132.3 | 20.3 / 27.4 | 821 | 109,220 | 36 / 29 / 15 |
+| Q3, hand-planned | 19.4 / 21.3 | 37.8 / 48.5 (end to end) | (same pattern) | | | 45 / 20 / 15 |
+| Q3, depth k = 1..3 | 239.0 / 401.6 | not written | 89.5 / 142.6 | 2,032 | 1,000,945 | 62 / – / 24 |
+| Q4, per period | 273.5 / 307.3 | 1,356.8 / 1,637.0 | 439.4 / 497.2 | 2,383 | 4,719,015 | 24 / 17 / 14 |
+| Q5, provenance | 163.3 / 183.2 | 294.1 / 364.8 | 122.0 / 176.5 | 1,202 | 2,016,057 | 12 / 6 / 6 |
+| Rename a party | 0.7 / 11.1 | 17.2 / 19.5 | 7.1 / 14.3 | 610 | 4 | 1 / 6 / 3 |
+| Merge, keeping the larger party | 1.1 / 1.8 | 19.2 / 24.9 | 10.2 / 24.1 | 309 | 24 | 3 / 9 / 10 |
 
 ## 7. Sources, by move
 
