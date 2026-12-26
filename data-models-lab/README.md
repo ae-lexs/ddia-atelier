@@ -25,6 +25,7 @@
 | `docs/README.md` | Index of the design docs: the shared seven-section skeleton, the fairness rule, the cross-model comparison |
 | `docs/RELATIONAL-DESIGN.md` | Method, decisions and sources behind the relational model, with its ER diagram |
 | `docs/DOCUMENT-DESIGN.md` | The same for the document model, with its class diagram |
+| `docs/GRAPH-DESIGN.md` | The same for the graph model (Neo4j), with its diagram; results to be filled in after the graph phase |
 | `docs/briefs/` | The brief for each session |
 | `docs/findings/` | Findings that changed a decision |
 | `.env.example` | Local credentials; `make up` copies it to `.env` (git-ignored) when missing |
