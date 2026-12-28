@@ -1,6 +1,7 @@
 .env
 data/raw/*
 !data/raw/.gitkeep
+data/prepared/
 __pycache__/
 logs/*
 !logs/.gitkeep

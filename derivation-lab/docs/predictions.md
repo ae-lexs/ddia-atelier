@@ -1,0 +1,7 @@
+# Predictions
+
+Written before the measurement that tests them, and not edited afterwards.
+
+| Date | Prediction | Written by | Tested in |
+|---|---|---|---|
+| 2026-12-28 | With the dispatcher index (WHERE dropoff_at IS NULL), close to 0% of trip-end updates are HOT. | Alexis, after discussing the mechanism with Claude | brief 02 |

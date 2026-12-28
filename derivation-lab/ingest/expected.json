@@ -1,0 +1,50 @@
+{
+ "2026-05": {
+  "no_duration": 52063,
+  "outside_month": 14,
+  "too_long": 963,
+  "negative": 14877,
+  "second_copy": 16095,
+  "kept": 4006824
+ },
+ "2026-06": {
+  "no_duration": 49807,
+  "outside_month": 17,
+  "too_long": 856,
+  "negative": 14313,
+  "second_copy": 8,
+  "kept": 3772247
+ },
+ "2026-07": {
+  "no_duration": 42316,
+  "outside_month": 46,
+  "too_long": 743,
+  "negative": 14727,
+  "second_copy": 58374,
+  "kept": 3413903
+ },
+ "2026-08": {
+  "no_duration": 43185,
+  "outside_month": 15,
+  "too_long": 652,
+  "negative": 14510,
+  "second_copy": 86848,
+  "kept": 3191506
+ },
+ "2026-09": {
+  "no_duration": 48202,
+  "outside_month": 22,
+  "too_long": 631,
+  "negative": 14676,
+  "second_copy": 112067,
+  "kept": 3700446
+ },
+ "2026-10": {
+  "no_duration": 53808,
+  "outside_month": 34,
+  "too_long": 698,
+  "negative": 16445,
+  "second_copy": 129889,
+  "kept": 4165220
+ }
+}

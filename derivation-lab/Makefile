@@ -3,12 +3,17 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
+FILLFACTOR ?= 100
+MINUTES ?= 10
+# Replay connections: part of the system being measured, the same for every window.
+export WORKERS ?= 16
+NAME ?= replay-r$(RATE)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql lock fetch-data profile
+.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report
 
 help: ## List the available commands
-	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-18s %s\n", $$1, $$2}'
 
 .env:
 	cp .env.example .env
@@ -41,3 +46,37 @@ fetch-data: .env ## Download six months of yellow taxi trips and the zone lookup
 
 profile: .env ## Profile the raw files and write reports/PROFILE.md
 	$(TOOLS) python -I ingest/profile.py
+
+row-sizes: .env ## Measure an in-progress and a finished row on the page, and the fillfactor they imply (needs load-history)
+	$(TOOLS) python -I measure/row_sizes.py
+
+load-history: .env ## Create core.trips and bulk-load May to September: FILLFACTOR=100; MONTHS=n loads only the last n (tests)
+	$(TOOLS) python -I ingest/load_history.py $(FILLFACTOR) $(MONTHS)
+
+reset-replay: .env ## Return core.trips to its state after load-history
+	$(TOOLS) python -I replay/reset.py
+
+replay: .env ## One measured window from 2026-10-01 18:00: RATE=1000 [MINUTES=10] [READS=1] [NAME=...]; writes results/<NAME>/
+	@test -n "$(RATE)" || { echo "RATE is required, e.g. make replay RATE=1000" >&2; exit 2; }
+	scripts/window.sh $(NAME) $(RATE) $(MINUTES) $(if $(READS),--read)
+
+replay-full: .env ## Replay the whole of October at RATE and check row count and total fare against the source
+	@test -n "$(RATE)" || { echo "RATE is required" >&2; exit 2; }
+	scripts/window.sh full-r$(RATE) $(RATE) $(MINUTES) --full
+
+calibrate: .env ## Unpaced events for one minute, to choose the baseline's rates; not a result
+	$(TOOLS) python -I replay/reset.py
+	$(TOOLS) python -I replay/replay.py --name calibrate --rate 0 --minutes 1 --workers $(WORKERS)
+
+query: .env ## Run one query file in psql: make query FILE=queries/q1_in_progress.sql [NOW='2026-10-01 18:00']
+	@test -f "$(FILE)" || { echo "FILE must name a file in queries/" >&2; exit 2; }
+	$(COMPOSE) exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -v now="$(or $(NOW),2026-10-01 18:00)" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
+
+baseline: .env ## One baseline session, about 70 min on a quiet machine: RUN=baseline-YYYYMMDD SESSION=1 RATES="a b c" MIDDLE=b LOWER=47
+	@test -n "$(RUN)" -a -n "$(SESSION)" -a -n "$(RATES)" -a -n "$(MIDDLE)" -a -n "$(LOWER)" || { echo "RUN, SESSION, RATES, MIDDLE and LOWER are required" >&2; exit 2; }
+	scripts/baseline.sh $(RUN) $(SESSION) "$(RATES)" $(MIDDLE) $(LOWER) $(MINUTES)
+
+baseline-report: .env ## Copy results/<RUN>/ to runs/<RUN>/ and write reports/BASELINE.md from it
+	@test -d "results/$(RUN)" || { echo "RUN must name a folder in results/" >&2; exit 2; }
+	mkdir -p runs && cp -R "results/$(RUN)" runs/
+	$(TOOLS) python -I measure/report.py $(RUN)

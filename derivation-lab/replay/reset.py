@@ -1,0 +1,37 @@
+"""Return core.trips to its state after load-history: same rows, same size, same statistics.
+
+October's rows sit after every history page, so deleting them leaves empty pages
+at the end, which VACUUM gives back. The primary key is rebuilt, because its
+emptied pages stay in the file otherwise.
+"""
+
+import sys
+import time
+
+import psycopg
+
+
+def main():
+    t0 = time.perf_counter()
+    with psycopg.connect(autocommit=True) as conn:
+        q = lambda sql, *a: conn.execute(sql, a or None)
+        max_id, rows, heap, pk = q("SELECT max_trip_id, history_rows, heap_bytes, pk_bytes FROM core.load_state").fetchone()
+        gone = q("DELETE FROM core.trips WHERE trip_id > %s", max_id).rowcount
+        q("VACUUM (TRUNCATE ON, INDEX_CLEANUP ON) core.trips")
+        q("REINDEX TABLE core.trips")
+        q("ANALYZE core.trips")
+        q("CHECKPOINT")
+        q("SELECT pg_stat_reset_single_table_counters('core.trips'::regclass)")
+        n, h, p = q("SELECT count(*), pg_relation_size('core.trips'), pg_relation_size('core.trips_pkey') FROM core.trips").fetchone()
+    spare = (h - heap) // 8192
+    print(f"reset: {gone:,} replayed trips deleted, {n:,} history trips left, table {h / 1e6:,.0f} MB, primary key {p / 1e6:,.0f} MB, {time.perf_counter() - t0:.0f} s")
+    if n != rows or p != pk:
+        sys.exit(f"not the loaded state: expected {rows:,} rows and a {pk:,}-byte primary key, got {n:,} and {p:,}")
+    if spare >= 1000 or spare < 0:
+        sys.exit(f"not the loaded state: the table has {spare:+,} pages")
+    if spare:
+        print(f"  {spare} empty pages remain: VACUUM doesn't truncate fewer than 1,000")
+
+
+if __name__ == "__main__":
+    main()

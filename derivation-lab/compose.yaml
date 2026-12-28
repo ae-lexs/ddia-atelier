@@ -9,7 +9,9 @@ services:
     # labs stay comparable. wal_level=logical is set from the start because it
     # changes the WAL volume the baseline is measured in; a later session reads
     # the change stream. synchronous_commit and autovacuum keep their defaults.
-    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "wal_level=logical"]
+    # pg_stat_statements splits WAL bytes between the insert and the update.
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "wal_level=logical",
+              "-c", "shared_preload_libraries=pg_stat_statements"]
     mem_limit: 3g
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}

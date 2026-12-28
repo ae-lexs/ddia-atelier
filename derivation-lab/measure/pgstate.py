@@ -1,0 +1,59 @@
+"""Postgres's own counters around a window: table, WAL, statements, checkpoints, vacuum."""
+
+import time
+
+import psycopg.rows
+
+TABLE = "core.trips"
+
+
+def one(conn, sql, *a):
+    with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
+        return cur.execute(sql, a or None).fetchone()
+
+
+def load_state(conn):
+    return one(conn, "SELECT * FROM core.load_state")
+
+
+def reset(conn):
+    conn.execute("CREATE EXTENSION IF NOT EXISTS pg_stat_statements")
+    conn.execute("SELECT pg_stat_statements_reset()")
+    conn.execute(f"SELECT pg_stat_reset_single_table_counters('{TABLE}'::regclass)")
+
+
+def snapshot(conn):
+    conn.execute("SELECT pg_stat_clear_snapshot()")
+    s = {"lsn": one(conn, "SELECT (pg_current_wal_insert_lsn() - '0/0')::bigint AS b")["b"],
+         "wal": one(conn, "SELECT wal_records, wal_fpi, wal_bytes FROM pg_stat_wal"),
+         "checkpoints": one(conn, "SELECT num_timed, num_requested, num_done, buffers_written FROM pg_stat_checkpointer"),
+         "table": one(conn, "SELECT n_tup_ins, n_tup_upd, n_tup_hot_upd, n_tup_newpage_upd, n_live_tup, n_dead_tup, "
+                            "autovacuum_count, total_autovacuum_time, autoanalyze_count, last_autovacuum::text FROM pg_stat_user_tables WHERE relid = %s::regclass", TABLE),
+         "size": one(conn, f"SELECT pg_relation_size('{TABLE}') AS heap, pg_relation_size('{TABLE}_pkey') AS pk")}
+    with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
+        s["statements"] = {r.pop("kind"): r for r in cur.execute(
+            "SELECT CASE WHEN query ILIKE 'insert into core.trips%%' THEN 'insert' ELSE 'update' END AS kind, sum(calls)::bigint AS calls, "
+            "sum(wal_records)::bigint AS wal_records, sum(wal_fpi)::bigint AS wal_fpi, sum(wal_bytes)::bigint AS wal_bytes "
+            "FROM pg_stat_statements WHERE query ILIKE 'insert into core.trips%%' OR query ILIKE 'update core.trips%%' GROUP BY 1".replace("%%", "%")).fetchall()}
+    return s
+
+
+def diff(a, b):
+    """Table counters and statements were reset at the start; the shared ones are subtracted."""
+    sub = lambda k: {x: int(b[k][x]) - int(a[k][x]) for x in b[k]}
+    return {"wal_bytes": b["lsn"] - a["lsn"], "wal": sub("wal"), "checkpoints": sub("checkpoints"),
+            "table": b["table"], "size_before": a["size"], "size_after": b["size"],
+            "statements": {k: {x: int(y) for x, y in v.items()} for k, v in b["statements"].items()}}
+
+
+def vacuum(conn):
+    """The deferred work: a manual VACUUM, with its time and its WAL."""
+    notes = []
+    handler = lambda d: notes.append(d.message_primary)
+    conn.add_notice_handler(handler)
+    lsn, t = one(conn, "SELECT pg_current_wal_insert_lsn()::text AS l")["l"], time.perf_counter()
+    conn.execute(f"VACUUM (VERBOSE) {TABLE}")
+    took = time.perf_counter() - t
+    conn.remove_notice_handler(handler)
+    r = one(conn, f"SELECT (pg_current_wal_insert_lsn() - %s::pg_lsn)::bigint AS wal, pg_relation_size('{TABLE}') AS heap, pg_relation_size('{TABLE}_pkey') AS pk", lsn)
+    return {"seconds": round(took, 2), "wal_bytes": r["wal"], "heap": r["heap"], "pk": r["pk"], "verbose": notes}

@@ -1,0 +1,291 @@
+"""Replay October into core.trips as live traffic, open loop, and measure the write side.
+
+    replay.py --rate R --minutes M [--start '2026-10-01 18:00'] [--read] [--name NAME]
+    replay.py --rate R --full          the whole month from its first trip, nothing seeded
+    replay.py --rate 0 --minutes M     as fast as the connections go, for M minutes (calibration only)
+
+RATE is a multiple of real time. An event due d replayed seconds after the
+start is sent d / RATE wall seconds after the clock starts, whether or not
+Postgres kept up. Nothing is dropped: late events are sent late, and the lag is
+reported. A trip's INSERT and UPDATE go through the same connection, in order,
+so the update can never overtake its insert. One statement per commit.
+
+Before the clock starts, October's trips picked up before the start are bulk
+loaded: finished ones whole, the ones in progress with their start columns only.
+
+Output: results/<name>/window.json, plus one line of progress per step.
+"""
+
+import argparse
+import datetime as dt
+import json
+import multiprocessing as mp
+import pathlib
+import shutil
+import sys
+import time
+from array import array
+
+sys.path.append("/lab/ingest")
+sys.path.append("/lab/measure")
+
+START_COLS = ["pickup_at", "vendor_id", "pickup_zone", "passenger_count", "request_source"]
+END_COLS = ["dropoff_at", "dropoff_zone", "rate_code", "payment_type", "store_and_fwd", "trip_distance",
+            "fare_amount", "extra", "mta_tax", "tip_amount", "tolls_amount", "improvement_surcharge",
+            "total_amount", "congestion_surcharge", "airport_fee", "cbd_congestion_fee"]
+INSERT = f"INSERT INTO core.trips (trip_id, {', '.join(START_COLS)}) VALUES (%s{', %s' * len(START_COLS)})"
+UPDATE = f"UPDATE core.trips SET {', '.join(f'{c} = %s' for c in END_COLS)}, written_at = now() WHERE trip_id = %s"
+SPOOL = pathlib.Path("/tmp/replay")
+# Upper edges of the latency histogram, in ms: 20 buckets per factor of ten, 0.01 ms to 100 s.
+EDGES = [10 ** (k / 20 - 2) for k in range(141)]
+
+
+CHUNK = 10_000      # events a worker reads ahead at a time
+
+
+def chunks(path):
+    """The rows of a spool file, read ahead by a thread, so that neither the
+    whole month in memory nor a disk read stands between two events."""
+    import queue
+    import threading
+
+    import polars as pl
+    q, n = queue.Queue(maxsize=3), pl.scan_parquet(path).select(pl.len()).collect().item()
+
+    def fill():
+        try:
+            for at in range(0, n, CHUNK):
+                q.put(pl.scan_parquet(path).slice(at, CHUNK).collect())
+            q.put(None)
+        except Exception as e:      # raised in the worker, not lost with the thread
+            q.put(e)
+    threading.Thread(target=fill, daemon=True).start()
+    while (part := q.get()) is not None:
+        if isinstance(part, Exception):
+            raise part
+        for small in part.iter_slices(256):
+            yield from small.rows()
+
+
+def worker(k, ready, go, t0, done, deadline):
+    import gc
+
+    import polars as pl
+    import psycopg
+    kind, due, sent, took = array("b"), array("d"), array("d"), array("f")
+    with psycopg.connect(autocommit=True, prepare_threshold=0, application_name=f"replay-{k}") as conn:
+        cur = conn.cursor()
+        gc.disable()
+        events = chunks(SPOOL / f"{k}.parquet")
+        ready.wait()
+        go.wait()
+        zero, clock = t0.value, time.monotonic
+        n_start = 3 + len(START_COLS)
+        for row in events:
+            wait = zero + row[0] - clock()
+            if wait > 0:
+                time.sleep(wait)
+            a = clock()
+            if deadline and a - zero > deadline:
+                break
+            if row[1] == 0:
+                cur.execute(INSERT, row[2:n_start])
+            else:
+                cur.execute(UPDATE, (*row[n_start:], row[2]))
+                if cur.rowcount != 1:
+                    raise RuntimeError(f"trip {row[2]} ended but isn't in the table")
+            b = clock()
+            done[k] += 1
+            kind.append(row[1]), due.append(row[0]), sent.append(a - zero), took.append((b - a) * 1000)
+    pl.DataFrame({"kind": kind, "due": due, "sent": sent, "ms": took},
+                 schema={"kind": pl.Int8, "due": pl.Float64, "sent": pl.Float64, "ms": pl.Float32}).write_parquet(SPOOL / f"{k}.out.parquet")
+
+
+def reader(ready, go, t0, done, args, start, limit):
+    """Q1 to Q3 in rounds while the replay runs: Q1 100 times, Q2 and Q3 10 times, one untimed run each first."""
+    import polars as pl
+    import reads
+    due = pl.read_parquet(SPOOL / "due.parquet")["due"]
+    out = {q: [] for q in reads.QUERIES}
+    ready.wait()
+    go.wait()
+    time.sleep(max(0, t0.value - time.monotonic()))
+    clock = lambda: time.monotonic() - t0.value
+    now = lambda: start + dt.timedelta(seconds=clock() * args.rate)
+    for q in reads.QUERIES:
+        reads.run(q, now())
+    for _ in range(10):
+        for q, times in (("q1", 10), ("q2", 1), ("q3", 1)):
+            for _ in range(times):
+                if clock() > limit:
+                    break
+                committed, sent = sum(done), clock()
+                ms, n = reads.run(q, now())
+                # Events due when the answer arrives, less those surely in its snapshot.
+                behind = int(due.search_sorted(clock(), side="right")) - committed
+                out[q].append({"at": round(sent, 3), "ms": ms, "rows": n, "events_behind": behind})
+    explains = {q: reads.explain(q, now()) for q in reads.QUERIES} if clock() < limit else {}
+    (SPOOL / "reads.json").write_text(json.dumps({"runs": out, "explain": explains, "ended_at": clock()}))
+
+
+def quantiles(s):
+    if s.is_empty():
+        return None
+    r = {"n": s.len(), "p50": s.quantile(.5), "max": s.max()}
+    if s.len() >= 100:
+        r |= {"p95": s.quantile(.95), "p99": s.quantile(.99)}
+    return {k: round(v, 3) for k, v in r.items()}
+
+
+def summarize(ev, minutes):
+    import polars as pl
+    ev = ev.with_columns(((pl.col("sent") - pl.col("due")) * 1000).alias("lag"))
+    out = {}
+    for name, k in (("insert", 0), ("update", 1)):
+        e = ev.filter(pl.col("kind") == k)
+        hist = e["ms"].hist(bins=[0.0, *EDGES, 1e9])["count"].to_list() if e.height else []
+        out[name] = {"commit_ms": quantiles(e["ms"]), "commit_ms_histogram": hist}
+    out["lag_ms"] = quantiles(ev["lag"].clip(0))
+    last = ev.filter(pl.col("due") >= ev["due"].max() - 60)
+    out["lag_ms_last_minute"] = quantiles(last["lag"].clip(0))
+    out["finished_after_schedule_s"] = round((ev["sent"] + ev["ms"] / 1000).max() - ev["due"].max(), 2)
+    out["per_10s"] = (ev.group_by((pl.col("sent") // 10 * 10).cast(pl.Int64).alias("t"))
+                      .agg(pl.len().alias("events"), pl.col("ms").median().round(3).alias("commit_p50"),
+                           pl.col("ms").quantile(.99).round(3).alias("commit_p99"), pl.col("lag").max().round(1).alias("lag_max"))
+                      .sort("t").to_dicts())
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--rate", type=float, required=True)
+    p.add_argument("--minutes", type=float, default=10)
+    p.add_argument("--start", default="2026-10-01 18:00:00")
+    p.add_argument("--full", action="store_true")
+    p.add_argument("--seed-only", action="store_true", help="load the state at --start and stop: the idle reads run on it")
+    p.add_argument("--read", action="store_true")
+    p.add_argument("--workers", type=int, default=16)
+    p.add_argument("--name", required=True)
+    args = p.parse_args()
+
+    import polars as pl
+    import psycopg
+    import machine
+    import pgstate
+    import trips
+
+    C = pl.col
+    conn = psycopg.connect(autocommit=True)
+    state = pgstate.load_state(conn)
+    if conn.execute("SELECT max(trip_id) FROM core.trips").fetchone()[0] != state["max_trip_id"]:
+        sys.exit("core.trips holds replayed trips: run make reset-replay first")
+
+    # Text columns are read only for the seeds and one worker's share at a time.
+    month = pl.scan_parquet(trips.prepared_file(trips.LIVE)).with_columns(C("trip_id") + state["max_trip_id"])
+    live = month.select("trip_id", "_pu", "_do", (C("fare_amount").cast(pl.Decimal(10, 2)) * 100).cast(pl.Int64).alias("cents")).collect()
+    start = live["_pu"].min() if args.full else dt.datetime.fromisoformat(args.start)
+    # Calibration is unpaced: take ten replayed days of events and stop on the clock.
+    span = None if args.full else dt.timedelta(minutes=args.minutes * args.rate) if args.rate else dt.timedelta(days=10)
+    end = live["_do"].max() + dt.timedelta(seconds=1) if args.full else start + span
+    if not args.full and end > trips.bounds(trips.LIVE)[1]:
+        sys.exit(f"the window would end at {end}, after the replayed month")
+
+    running = C("_do") > start
+    seeds = month.filter(C("_pu") < start).with_columns([pl.when(running).then(None).otherwise(C(c)).alias(c) for c in END_COLS]).collect()
+    in_progress = live.filter((C("_pu") < start) & running).height
+    speed = args.rate or 1e12       # unpaced: everything is due at once, still in order
+    since = lambda c: ((C(c) - start).dt.total_microseconds() / 1e6 / speed).alias("due")
+    starts, ends = (C("_pu") >= start) & (C("_pu") < end), (C("_pu") < end) & (C("_do") > start) & (C("_do") < end)
+    over = (C("_pu") < end) & (C("_do") < end)      # finished when the replay ends, seeds included
+    expect = {"rows": live.filter(C("_pu") < end).height, "ended": live.filter(over).height,
+              "fare_cents": live.filter(over)["cents"].sum()}
+    with conn.transaction(), conn.cursor() as cur:
+        trips.copy_rows(cur, seeds)
+    n_seeds = seeds.height
+    del seeds
+    if args.seed_only:
+        conn.execute("ANALYZE core.trips")
+        conn.execute("CHECKPOINT")
+        print(f"seeded October up to {start}: {n_seeds:,} trips, {in_progress:,} of them in progress")
+        return
+    shutil.rmtree(SPOOL, ignore_errors=True)
+    SPOOL.mkdir()
+    nulls = lambda cols: [pl.lit(None, pl.String).alias(c) for c in cols]
+    n_workers = args.workers
+    for k in range(n_workers):
+        mine = month.filter(C("trip_id") % n_workers == k).collect()
+        pl.concat([
+            mine.filter(starts).select(since("_pu"), pl.lit(0, pl.Int8).alias("kind"), "trip_id", *START_COLS, *nulls(END_COLS)),
+            mine.filter(ends).select(since("_do"), pl.lit(1, pl.Int8).alias("kind"), "trip_id", *nulls(START_COLS), *END_COLS),
+        ]).sort("due", "kind", "trip_id").write_parquet(SPOOL / f"{k}.parquet", row_group_size=CHUNK)
+        del mine
+    pl.concat([live.filter(starts).select(since("_pu")), live.filter(ends).select(since("_do"))]).sort("due").write_parquet(SPOOL / "due.parquet")
+    n_ins, n_upd = live.filter(starts).height, live.filter(ends).height
+    n_events = n_ins + n_upd
+    del live
+    print(f"{args.name}: from {start}, {in_progress:,} trips in progress; {n_ins:,} starts and {n_upd:,} ends to send", flush=True)
+
+    ctx = mp.get_context("spawn")
+    go, t0 = ctx.Event(), ctx.Value("d", 0.0)
+    done = ctx.RawArray("q", n_workers)
+    ready = ctx.Barrier(n_workers + 1 + args.read)
+    deadline = 0 if args.rate else args.minutes * 60
+    mem = lambda f: int(pathlib.Path(f"/sys/fs/cgroup/{f}").read_text())
+    procs = [ctx.Process(target=worker, args=(k, ready, go, t0, done, deadline)) for k in range(n_workers)]
+    if args.read:
+        procs.append(ctx.Process(target=reader, args=(ready, go, t0, done, args, start, args.minutes * 60)))
+    for x in procs:
+        x.start()
+    while ready.n_waiting < len(procs):
+        if any(x.exitcode is not None for x in procs):
+            sys.exit("a replay process failed before the start")
+        time.sleep(.05)
+
+    conn.execute("CHECKPOINT")
+    pgstate.reset(conn)
+    before, box0 = pgstate.snapshot(conn), machine.sample(conn)
+    wall0 = time.time()
+    t0.value = time.monotonic() + 0.5
+    ready.wait()
+    go.set()
+    for x in procs:
+        while x.is_alive():
+            x.join(1)
+            if any(y.exitcode not in (None, 0) for y in procs):
+                for y in procs:
+                    y.kill()
+                sys.exit("a replay process failed: the run is void")
+    wall1 = time.time()
+    box1 = machine.sample(conn)
+    time.sleep(1.5)     # backends flush their counters when they exit
+    after = pgstate.snapshot(conn)
+
+    ev = pl.concat([pl.read_parquet(f) for f in sorted(SPOOL.glob("*.out.parquet"))])
+    out = {"name": args.name, "rate": args.rate, "minutes": args.minutes, "full": args.full, "workers": n_workers, "with_reads": args.read,
+           "replay_from": str(start), "replay_to": str(end), "seeded_in_progress": in_progress, "load_state": {k: str(v) for k, v in state.items()},
+           "wall_from": wall0, "wall_to": wall1, "wall_s": round(wall1 - wall0, 1),
+           "events": {"scheduled": n_events, "sent": ev.height, "inserts": n_ins, "updates": n_upd, "offered_per_s": round(n_events / args.minutes / 60, 1) if args.rate and not args.full else None},
+           "events_per_s": round(ev.height / (wall1 - wall0), 1),
+           "client": {"in_statements_s": round(ev["ms"].sum() / 1000, 1), "available_s": round(n_workers * (wall1 - wall0), 1)},
+           "replayer_memory_mb": {"at_the_end": mem("memory.current") // 10**6, "peak": mem("memory.peak") // 10**6},
+           "timing": summarize(ev, args.minutes), "postgres": pgstate.diff(before, after), "machine": machine.diff(box0, box1)}
+    if args.read:
+        out["reads"] = json.loads((SPOOL / "reads.json").read_text())
+    out["vacuum"] = pgstate.vacuum(conn)
+    if args.rate:
+        rows, ended, cents = conn.execute(
+            "SELECT count(*), count(dropoff_at), coalesce((sum(fare_amount) * 100)::bigint, 0) FROM core.trips WHERE trip_id > %s", (state["max_trip_id"],)).fetchone()
+        got = {"rows": rows, "ended": ended, "fare_cents": cents}
+        out["check"] = {"expected": expect, "got": got, "ok": got == expect and ev.height == n_events}
+    dest = pathlib.Path("/lab/results") / args.name
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "window.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
+    t = out["timing"]
+    print(f"{args.name}: {ev.height:,} events in {out['wall_s']} s ({out['events_per_s']:,}/s), finished {t['finished_after_schedule_s']} s after the schedule; "
+          f"commit p50 insert {t['insert']['commit_ms']['p50']} ms, update {t['update']['commit_ms']['p50']} ms; wrote results/{args.name}/window.json")
+    if args.rate and not out["check"]["ok"]:
+        sys.exit(f"the table doesn't match the source: {out['check']}")
+
+
+if __name__ == "__main__":
+    main()

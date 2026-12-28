@@ -6,7 +6,7 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). The loading rules are decided (see Data). The table, the replayer and the baseline are not built yet.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). The table, the replayer and the baseline harness are built and tested. The baseline has not run.
 
 ## Working agreement
 
@@ -15,8 +15,10 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 | The lab's concept (data derivation) and the seconds and minutes budgets | Alexis |
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | Brief 01 | Claude |
+| Brief 01b (addendum) | carried over by Alexis; who drafted it is not recorded |
 | Loading rules and measurement windows (Data, Method) | proposed by Claude, accepted by Alexis with conditions |
-| Compose file, fetch and profile scripts, `PROFILE.md`, this README | Claude |
+| Schema, queries, loader, replayer, measurement harness, `PROFILE.md`, this README | Claude |
+| Predictions ([`docs/predictions.md`](docs/predictions.md)) | Alexis, after discussing the mechanism with Claude |
 
 ## Method
 
@@ -27,7 +29,14 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 - **Deviation from profile B, windows:** every rate is measured over a window that starts at the same October timestamp, with the trips already in progress at that moment seeded first. A window lasts at least 10 wall-clock minutes, so it includes a checkpoint (`checkpoint_timeout` is 5 min).
 - **Deferred cost:** autovacuum stays at its defaults, and each window reports whether it ran. `VACUUM (VERBOSE)` runs after each window, and its time and WAL are reported separately.
 - **Q3 reports buffers hit and read:** the table is close to the container's memory limit and may be partly cached.
-- One full replay of October checks row count and total fare against the source.
+- **Every replay is checked:** rows, finished trips and total fare must equal the source's. One full replay of October does the same for the month.
+- **Replayer:** a fixed number of connections (`WORKERS`), one statement per commit. A trip's `INSERT` and `UPDATE` use the same connection, in order. Late events are sent late, never dropped, and the lag is reported. The highest sustained rate belongs to that number of connections.
+- **Sustained** means the last event finished within 5 s of its schedule and the median lag in the last minute was at most 1 s.
+- **Offered load follows the city's day.** A window at `RATE=1000` covers 7 replayed days, so its write rate rises and falls 7 times.
+- **WAL per statement** comes from `pg_stat_statements`, commit records excluded; WAL per trip counts everything written during the window.
+- **History is loaded with `COPY … FREEZE`,** so VACUUM skips its pages. Otherwise VACUUM would list the few free bytes at the end of each history page, and October's inserts would go there instead of to new pages.
+- **Quiet machine (proposed limits):** a window is invalid if the 1-minute load at its start is over 2 in the Docker VM or over 4 on the host, if anything but the lab used more than 0.5 cores of the VM on average, if another container was running, or if the host slept. The load at the end is recorded but includes the window's own work.
+- **Commits are as durable as Docker Desktop's virtual disk.** Whether its `fsync` reaches the physical disk is not checked, so commit latency compares windows, not machines.
 
 ## Environment and baseline
 
@@ -38,6 +47,7 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 | Container limits | Postgres 3 GiB memory, no CPU limit; tools: none | `compose.yaml` |
 | Engine memory | `shared_buffers` 1 GB; `work_mem` 4 MB (default) | `pg_settings` |
 | WAL | `wal_level=logical`, `synchronous_commit=on`, `fsync=on`, `full_page_writes=on`, `checkpoint_timeout` 5 min, `max_wal_size` 1 GB; all but `wal_level` are defaults | `pg_settings` |
+| Extensions | `pg_stat_statements` (preloaded), `pageinspect` (only for `make row-sizes`) | `compose.yaml` |
 | Autovacuum | on, all defaults (`autovacuum_vacuum_scale_factor` 0.2) | `pg_settings` |
 | Measured | 2026-12-28 | |
 
@@ -48,7 +58,13 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 | Postgres | 19.0 |
 | Tools image | Python 3.15.3, uv 0.14.0; `polars` 2.2.0, `psycopg` 3.3.11, locked in `tools/uv.lock` |
 
-**Host dependencies:** none beyond Docker and `make`. No port is published.
+**Host dependencies (declared),** all shipped with macOS, beyond Docker and `make`:
+
+- `uptime` reads the host's load at the start and end of a window.
+- `pmset` (power log) records host sleeps, which invalidate a window; elsewhere `scripts/host-sleeps.sh` prints "unchecked".
+- `caffeinate` keeps the host awake through a baseline session, when present.
+
+No port is published.
 
 ## Run it
 
@@ -56,12 +72,21 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 make up          # Postgres healthy; builds the tools image
 make fetch-data  # six months of trips and the zone lookup into data/raw/ (about 400 MB)
 make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
+make load-history FILLFACTOR=100   # May to September into core.trips, checked against the source
+make replay RATE=1000              # one 10-minute measured window -> results/replay-r1000/
 ```
 
 | Command | What it does |
 |---|---|
 | `make down` / `make reset` | Stop, keeping the volume / stop and delete it |
 | `make ps`, `make logs`, `make psql` | Services and their health; the Postgres log; a shell in the database |
+| `make reset-replay` | Return `core.trips` to its state after `load-history` (`make replay` does it first) |
+| `make replay-full RATE=…` | Replay all of October and check it against the source |
+| `make calibrate [WORKERS=…]` | Unpaced events for one minute, to choose the rates |
+| `make row-sizes` | The size of an in-progress and a finished row, and the fillfactor they imply |
+| `make query FILE=queries/… [NOW=…]` | Run one query file in `psql` |
+| `make baseline RUN=… SESSION=… RATES="a b c" MIDDLE=b LOWER=…` | One baseline session |
+| `make baseline-report RUN=…` | Copy the run to `runs/` and write `reports/BASELINE.md` |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Data
@@ -94,10 +119,15 @@ make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
 .
 ├── compose.yaml, Makefile, .env.example   # Postgres and a tools container
 ├── tools/          # the tools image: Dockerfile, pyproject.toml, uv.lock
-├── ingest/         # fetch.py, its pinned sources.json, profile.py
+├── ingest/         # fetch.py, its pinned sources.json, profile.py; trips.py (loading rules), load_history.py
+├── postgres/       # schema.sql: core.trips
+├── replay/         # replay.py (October as live traffic), reset.py
+├── queries/        # Q1 to Q3, one file per reader
+├── measure/        # counters, machine load, idle reads, row sizes, the report
+├── scripts/        # one window, one read set, one baseline session, host sleeps
 ├── reports/        # PROFILE.md
-├── docs/briefs/    # brief 01
-└── data/raw/, logs/   # downloads and scratch output (git-ignored)
+├── docs/           # predictions.md, briefs/
+└── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
 
 ## Results
@@ -107,7 +137,9 @@ make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
-- Next: brief 01 step 4, once its addendum is in `docs/briefs/`. The baseline needs a quiet machine.
+- `make load-history` rebuilds the table from `data/raw/`.
+- Next: Alexis's predictions, then the baseline on a quiet machine.
+- `docs/UPDATE-PATH.md` (brief 01b, item 1) is not in the repo yet.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -115,9 +147,10 @@ make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., O'Reilly, chapter 4.
 - NYC TLC, trip record data: <https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page>; yellow trips data dictionary, 2026-11-05: <https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf>
 - NYC.gov, terms of use: <https://www.nyc.gov/main/terms-of-use>
-- PostgreSQL, `wal_level`: <https://www.postgresql.org/docs/current/runtime-config-wal.html>
+- PostgreSQL: [WAL settings](https://www.postgresql.org/docs/current/runtime-config-wal.html), [`fillfactor`](https://www.postgresql.org/docs/current/sql-createtable.html), [`COPY … FREEZE`](https://www.postgresql.org/docs/current/sql-copy.html), [`pg_stat_statements`](https://www.postgresql.org/docs/current/pgstatstatements.html), [table statistics](https://www.postgresql.org/docs/current/monitoring-stats.html)
 
 ## Changelog
 
+- **2026-12-28**: `core.trips`, loader, replayer and baseline harness; brief 01b.
 - **2026-12-28**: Loading rules and measurement windows decided.
 - **2026-12-28**: Created: Postgres and tools containers, six pinned months of yellow taxi trips, `PROFILE.md`.
