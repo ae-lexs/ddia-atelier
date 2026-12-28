@@ -6,7 +6,7 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). The table, the replayer and the baseline wait for Alexis's decisions on the profile.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). The loading rules are decided (see Data). The table, the replayer and the baseline are not built yet.
 
 ## Working agreement
 
@@ -15,7 +15,19 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 | The lab's concept (data derivation) and the seconds and minutes budgets | Alexis |
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | Brief 01 | Claude |
+| Loading rules and measurement windows (Data, Method) | proposed by Claude, accepted by Alexis with conditions |
 | Compose file, fetch and profile scripts, `PROFILE.md`, this README | Claude |
+
+## Method
+
+Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the replay is open loop, profile B.
+
+- **`RATE` compresses time.** It is a multiple of real time: it raises the write rate, but not the number of trips in progress.
+- **Freshness is in wall-clock seconds,** never in replayed time. For Q1, the number of events the answer is behind is reported too.
+- **Deviation from profile B, windows:** every rate is measured over a window that starts at the same October timestamp, with the trips already in progress at that moment seeded first. A window lasts at least 10 wall-clock minutes, so it includes a checkpoint (`checkpoint_timeout` is 5 min).
+- **Deferred cost:** autovacuum stays at its defaults, and each window reports whether it ran. `VACUUM (VERBOSE)` runs after each window, and its time and WAL are reported separately.
+- **Q3 reports buffers hit and read:** the table is close to the container's memory limit and may be partly cached.
+- One full replay of October checks row count and total fare against the source.
 
 ## Environment and baseline
 
@@ -62,6 +74,20 @@ make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
 - **Pinned:** [`ingest/sources.json`](ingest/sources.json) holds each file's URL, size, sha256 and download date. `make fetch-data` fails if a published file no longer matches, because the TLC republishes past months.
 - **Terms, read on 2026-12-28:** the trip data page names no data license. It says the data was collected by technology providers, was not created by the TLC, and that the TLC "makes no representations as to the accuracy of these data". The [NYC.gov terms of use](https://www.nyc.gov/main/terms-of-use) provide the site's content "as is" and reserve all rights to the City. The files are therefore downloaded, never committed; the repo holds only counts and a few sample rows.
 
+**Loading rules.** May to September are history, October is replayed. Rows are excluded in this order; the evidence is in [`PROFILE.md`](reports/PROFILE.md) §3 and §4.1.
+
+| Rule | May–Sep | Oct | Total |
+|---|---|---|---|
+| Drop-off at or before pickup (this removes vendor 7) | 235,573 | 53,808 | 289,381 |
+| Pickup outside the file's month | 114 | 34 | 148 |
+| Longer than 6 h | 3,845 | 698 | 4,543 |
+| Negative fare or total | 73,103 | 16,445 | 89,548 |
+| Second copy: same vendor, times and zones. The row with `payment_type` 0 stays, then the lower `total_amount` | 273,392 | 129,889 | 403,281 |
+| **Kept** | **18,084,926** | **4,165,220** | **22,250,146** |
+
+- **Refunds:** only the negative row of a refunded trip is dropped, because the trip happened. Fare revenue is therefore overstated by about 0.4% (79,575 trips, $1.87M).
+- **Assumption:** `passenger_count` is known when the trip starts. The TLC's dictionary doesn't say when it is entered.
+
 ## Layout
 
 ```
@@ -81,7 +107,7 @@ make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
-- Next: Alexis's decisions on the profile (columns, excluded rows, months of history), then brief 01 step 4.
+- Next: brief 01 step 4, once its addendum is in `docs/briefs/`. The baseline needs a quiet machine.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -93,4 +119,5 @@ make profile     # data/raw/ -> reports/PROFILE.md (about 1 min)
 
 ## Changelog
 
+- **2026-12-28**: Loading rules and measurement windows decided.
 - **2026-12-28**: Created: Postgres and tools containers, six pinned months of yellow taxi trips, `PROFILE.md`.
