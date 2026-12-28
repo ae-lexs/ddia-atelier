@@ -1,0 +1,40 @@
+# One Postgres (the source of truth) and a tools container. Credentials come
+# from .env (copied from .env.example by `make up` when missing). Nothing is
+# published to the host.
+
+services:
+  postgres:
+    image: postgres:19.0
+    # Version, memory limit and shared_buffers are data-models-lab's, so the
+    # labs stay comparable. wal_level=logical is set from the start because it
+    # changes the WAL volume the baseline is measured in; a later session reads
+    # the change stream. synchronous_commit and autovacuum keep their defaults.
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "wal_level=logical"]
+    mem_limit: 3g
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    volumes:
+      # Since the 18 image, PGDATA is a versioned folder under /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Not started by `make up`: `docker compose run --rm tools ...` runs one command.
+  tools:
+    build: tools
+    profiles: [tools]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - .:/lab
+
+volumes:
+  pgdata:
