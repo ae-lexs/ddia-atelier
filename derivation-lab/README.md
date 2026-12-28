@@ -6,7 +6,7 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). The table, the replayer and the baseline harness are built and tested. The baseline has not run.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2.
 
 ## Working agreement
 
@@ -132,7 +132,8 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, row sizes, the report
 ├── scripts/        # one window, one read set, one baseline session, host sleeps
-├── reports/        # PROFILE.md
+├── reports/        # PROFILE.md, BASELINE.md
+├── runs/           # raw results of the baseline sessions
 ├── docs/           # UPDATE-PATH.md, predictions.md, briefs/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
@@ -140,6 +141,13 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ## Results
 
 - From July on, vendor 1 records its app-dispatched trips twice, and in one week of May it did the same with a doubled total; vendor 7 never records a duration: [`reports/PROFILE.md`](reports/PROFILE.md), §3 and §4.1.
+
+**Baseline, session 1 only** (2026-12-28, one run per window, no ranges yet; [`reports/BASELINE.md`](reports/BASELINE.md)):
+
+- **HOT share of trip-end updates, primary key only:** 45.8% at fillfactor 100 (`RATE` 1000) and 99.8% with live trips at 47 (`RATE` 2000). The prediction for 100 was near zero; none was made for 47.
+- **WAL per trip end:** 310 B at fillfactor 100, 236 B at 47. The two windows ran at different rates.
+- **Table growth per replayed trip:** 148 B at fillfactor 100, 156 B at 47.
+- **One reader slowed the writes.** While Q1 to Q3 ran one after another at `RATE` 2000, commits took 0.41 to 0.51 ms at the median and the replay fell up to 9.3 s behind (§4). The cause is not known.
 
 ## If I came back
 
@@ -157,6 +165,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 ## Changelog
 
+- **2026-12-28**: Baseline session 1; two of five windows invalid.
 - **2026-12-28**: `core.trips`, loader, replayer and baseline harness; brief 01b.
 - **2026-12-28**: Loading rules and measurement windows decided.
 - **2026-12-28**: Created: Postgres and tools containers, six pinned months of yellow taxi trips, `PROFILE.md`.

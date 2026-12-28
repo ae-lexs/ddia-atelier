@@ -1,0 +1,96 @@
+2026-12-28 22:16:25.122 UTC [1532] LOG:  automatic vacuum of table "trips.core.trips": index scans: 0
+	pages: 0 removed, 320176 remain, 3310 scanned (1.03% of total), 0 eagerly scanned
+	tuples: 2569 removed, 18252154 remain, 95 are dead but not yet removable
+	removable cutoff: 17242653, which was 1922 XIDs old when operation ended
+	new relfrozenxid: 17040397, which is 3 XIDs ahead of previous value
+	frozen: 618 pages from table (0.19% of total) had 35351 tuples frozen
+	visibility map: 669 pages set all-visible, 618 pages set all-frozen (0 were all-visible)
+	index scan bypassed: 2641 pages from table (0.82% of total) have 55190 dead item identifiers
+	avg read rate: 0.000 MB/s, avg write rate: 17.020 MB/s
+	buffer usage: 4134 hits, 0 reads, 624 dirtied
+	WAL usage: 3834 records, 624 full page images, 5386098 bytes, 5090488 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.27 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.04 s, system: 0.01 s, elapsed: 0.28 s
+2026-12-28 22:17:26.346 UTC [1630] LOG:  automatic vacuum of table "trips.core.trips": index scans: 1
+	pages: 0 removed, 324318 remain, 7445 scanned (2.30% of total), 0 eagerly scanned
+	tuples: 4146 removed, 18476494 remain, 129 are dead but not yet removable
+	removable cutoff: 17697848, which was 16113 XIDs old when operation ended
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 6631 pages set all-visible, 0 pages set all-frozen (0 were all-visible)
+	index scan needed: 6782 pages from table (2.09% of total) had 176382 dead item identifiers removed
+	index "trips_pkey": pages: 50782 in total, 0 newly deleted, 0 currently deleted, 0 reusable
+	avg read rate: 0.902 MB/s, avg write rate: 0.000 MB/s
+	buffer usage: 72448 hits, 172 reads, 0 dirtied
+	WAL usage: 11891 records, 0 full page images, 1163587 bytes, 0 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.45 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.38 s, system: 0.04 s, elapsed: 1.48 s
+2026-12-28 22:18:26.490 UTC [1731] LOG:  automatic vacuum of table "trips.core.trips": index scans: 1
+	pages: 0 removed, 327048 remain, 9721 scanned (2.97% of total), 0 eagerly scanned
+	tuples: 6770 removed, 18616450 remain, 89 are dead but not yet removable
+	removable cutoff: 18002389, which was 9911 XIDs old when operation ended
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 8285 pages set all-visible, 0 pages set all-frozen (0 were all-visible)
+	index scan needed: 6813 pages from table (2.08% of total) had 82196 dead item identifiers removed
+	index "trips_pkey": pages: 51237 in total, 0 newly deleted, 0 currently deleted, 0 reusable
+	avg read rate: 0.000 MB/s, avg write rate: 0.005 MB/s
+	buffer usage: 77657 hits, 0 reads, 1 dirtied
+	WAL usage: 15614 records, 1 full page images, 1167706 bytes, 8192 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.33 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.43 s, system: 0.03 s, elapsed: 1.61 s
+2026-12-28 22:19:26.500 UTC [1829] LOG:  automatic vacuum of table "trips.core.trips": index scans: 1
+	pages: 0 removed, 330086 remain, 11919 scanned (3.61% of total), 0 eagerly scanned
+	tuples: 6901 removed, 18769958 remain, 184 are dead but not yet removable
+	removable cutoff: 18338202, which was 16548 XIDs old when operation ended
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 8251 pages set all-visible, 0 pages set all-frozen (0 were all-visible)
+	index scan needed: 7062 pages from table (2.14% of total) had 92741 dead item identifiers removed
+	index "trips_pkey": pages: 51764 in total, 0 newly deleted, 0 currently deleted, 0 reusable
+	avg read rate: 0.000 MB/s, avg write rate: 0.000 MB/s
+	buffer usage: 82833 hits, 0 reads, 0 dirtied
+	WAL usage: 15880 records, 0 full page images, 1199321 bytes, 0 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.33 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.38 s, system: 0.03 s, elapsed: 1.61 s
+2026-12-28 22:20:27.460 UTC [1921] LOG:  automatic vacuum of table "trips.core.trips": index scans: 1
+	pages: 0 removed, 333547 remain, 15362 scanned (4.61% of total), 0 eagerly scanned
+	tuples: 7704 removed, 18940534 remain, 12 are dead but not yet removable
+	removable cutoff: 18718573, which was 1281 XIDs old when operation ended
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 8998 pages set all-visible, 0 pages set all-frozen (0 were all-visible)
+	index scan needed: 7693 pages from table (2.31% of total) had 104861 dead item identifiers removed
+	index "trips_pkey": pages: 52344 in total, 0 newly deleted, 0 currently deleted, 0 reusable
+	avg read rate: 0.000 MB/s, avg write rate: 0.000 MB/s
+	buffer usage: 90933 hits, 0 reads, 0 dirtied
+	WAL usage: 17330 records, 0 full page images, 1327165 bytes, 0 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.33 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.84 s, system: 0.08 s, elapsed: 2.56 s
+2026-12-28 22:21:26.762 UTC [2020] LOG:  automatic analyze of table "trips.core.trips"
+	avg read rate: 115.075 MB/s, avg write rate: 0.444 MB/s
+	buffer usage: 3473 hits, 27235 reads, 105 dirtied
+	WAL usage: 156 records, 79 full page images, 625006 bytes, 601268 full page image bytes, 0 buffers full
+	system usage: CPU: user: 0.24 s, system: 0.06 s, elapsed: 1.84 s
+2026-12-28 22:22:28.894 UTC [2125] LOG:  automatic vacuum of table "trips.core.trips": index scans: 1
+	pages: 0 removed, 340642 remain, 23769 scanned (6.98% of total), 0 eagerly scanned
+	tuples: 16352 removed, 19362837 remain, 235 are dead but not yet removable
+	removable cutoff: 19496659, which was 37515 XIDs old when operation ended
+	frozen: 4288 pages from table (1.26% of total) had 235943 tuples frozen
+	visibility map: 16300 pages set all-visible, 4282 pages set all-frozen (0 were all-visible)
+	index scan needed: 14708 pages from table (4.32% of total) had 215353 dead item identifiers removed
+	index "trips_pkey": pages: 53614 in total, 0 newly deleted, 0 currently deleted, 0 reusable
+	avg read rate: 0.000 MB/s, avg write rate: 7.788 MB/s
+	buffer usage: 116034 hits, 0 reads, 3950 dirtied
+	WAL usage: 33041 records, 4462 full page images, 38490411 bytes, 35846392 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.58 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.76 s, system: 0.08 s, elapsed: 3.96 s
+2026-12-28 22:24:27.872 UTC [2323] LOG:  automatic vacuum of table "trips.core.trips": index scans: 1
+	pages: 0 removed, 346241 remain, 26690 scanned (7.71% of total), 0 eagerly scanned
+	tuples: 13410 removed, 19638010 remain, 249 are dead but not yet removable
+	removable cutoff: 20123247, which was 24420 XIDs old when operation ended
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 15859 pages set all-visible, 1559 pages set all-frozen (0 were all-visible)
+	index scan needed: 13511 pages from table (3.90% of total) had 169699 dead item identifiers removed
+	index "trips_pkey": pages: 54572 in total, 0 newly deleted, 0 currently deleted, 0 reusable
+	avg read rate: 0.000 MB/s, avg write rate: 3.023 MB/s
+	buffer usage: 121637 hits, 0 reads, 1132 dirtied
+	WAL usage: 30398 records, 6 full page images, 2328931 bytes, 49152 full page image bytes, 0 buffers full
+	memory usage: dead item storage 0.58 MB accumulated across 1 reset (limit 64.00 MB each)
+	system usage: CPU: user: 0.57 s, system: 0.07 s, elapsed: 2.92 s

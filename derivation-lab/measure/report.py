@@ -166,6 +166,20 @@ def main():
                     b = [x["events_behind"] for x in rs]
                     rows.append((q, d["session"], d["ff"], f"RATE {d['rate']:g}", None, *cells([x["ms"] for x in rs], d["reads"]["explain"].get(q, {})), int(st.median(b)), max(b)))
     table(["Query", "Session", "Fillfactor", "During", "Cold ms", "Warm runs", "Median ms", "p95 ms", "Max ms", "Buffers hit", "read", "Events behind, median", "max"], sorted(rows, key=lambda r: tuple(map(str, r[:4]))))
+    with_reads = [d for d in good if d["with_reads"]]
+    if with_reads:
+        w("**What the reader did to the writes.** The queries run one after another on one extra connection and finish early in the window, so the window splits into 10 s buckets with the reader and buckets after it. "
+          "The bucket in which the reader stopped is left out. Events behind in the table above therefore includes how late the replay itself was running, not only the time the query took.")
+        w()
+        rows = []
+        for d in with_reads:
+            stop = d["reads"]["ended_at"]
+            for when, bs in ((f"reader running (first {stop:.0f} s)", [b for b in d["timing"]["per_10s"] if b["t"] + 10 <= stop]),
+                             ("after it", [b for b in d["timing"]["per_10s"] if b["t"] >= stop])):
+                if bs:
+                    p50, p99 = [b["commit_p50"] for b in bs], [b["commit_p99"] for b in bs]
+                    rows.append(label(d) + [when, len(bs), f"{max(b['events'] for b in bs) / 10:,.0f}", f"{min(p50):.2f} to {max(p50):.2f}", f"{min(p99):.2f} to {max(p99):.2f}", max(b["lag_max"] for b in bs)])
+        table(head + ["When", "Buckets", "Most events/s in a bucket", "Commit p50 ms, by bucket", "Commit p99 ms, by bucket", "Lag max ms"], rows)
     w("## 5. The machine during each window")
     w()
     w(f"Invalid when: VM load at the start over {MAX_VM_LOAD_START:g}, host load at the start over {MAX_HOST_LOAD_START:g}, more than {MAX_OTHER_CORES:g} cores used by anything but the lab, "
