@@ -10,8 +10,11 @@ services:
     # changes the WAL volume the baseline is measured in; a later session reads
     # the change stream. synchronous_commit and autovacuum keep their defaults.
     # pg_stat_statements splits WAL bytes between the insert and the update.
+    # The last two only log each autovacuum run, with its time and WAL; when it
+    # runs is left at the defaults.
     command: ["postgres", "-c", "shared_buffers=1GB", "-c", "wal_level=logical",
-              "-c", "shared_preload_libraries=pg_stat_statements"]
+              "-c", "shared_preload_libraries=pg_stat_statements",
+              "-c", "log_autovacuum_min_duration=0", "-c", "log_autoanalyze_min_duration=0"]
     mem_limit: 3g
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}

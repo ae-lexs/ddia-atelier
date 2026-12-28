@@ -20,6 +20,10 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 | Schema, queries, loader, replayer, measurement harness, `PROFILE.md`, this README | Claude |
 | Predictions ([`docs/predictions.md`](docs/predictions.md)) | Alexis, after discussing the mechanism with Claude |
 
+## Concepts and readings
+
+[`docs/UPDATE-PATH.md`](docs/UPDATE-PATH.md): when an update has to touch the indexes, and who pays for it.
+
 ## Method
 
 Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the replay is open loop, profile B.
@@ -27,15 +31,17 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 - **`RATE` compresses time.** It is a multiple of real time: it raises the write rate, but not the number of trips in progress.
 - **Freshness is in wall-clock seconds,** never in replayed time. For Q1, the number of events the answer is behind is reported too.
 - **Deviation from profile B, windows:** every rate is measured over a window that starts at the same October timestamp, with the trips already in progress at that moment seeded first. A window lasts at least 10 wall-clock minutes, so it includes a checkpoint (`checkpoint_timeout` is 5 min).
-- **Deferred cost:** autovacuum stays at its defaults, and each window reports whether it ran. `VACUUM (VERBOSE)` runs after each window, and its time and WAL are reported separately.
+- **Deferred cost** is autovacuum's work during the window plus a manual `VACUUM (VERBOSE)` after it: time and WAL for both, and their sum. Autovacuum stays at its defaults.
+- **What triggers autovacuum here is inserted rows,** not dead rows or analyze. The insert threshold scales with the part of the table that isn't frozen, and the history is loaded frozen, so a few thousand new trips are enough. Each window records the scores (`pg_stat_autovacuum_scores`).
+- **Fillfactor 47 applies to live trips only.** The table is altered after the history is loaded at 100 and before seeding, so the history keeps its size. A lower fillfactor also makes Postgres prune a page earlier, not only leave room on it; the comparison measures the two together.
 - **Q3 reports buffers hit and read:** the table is close to the container's memory limit and may be partly cached.
 - **Every replay is checked:** rows, finished trips and total fare must equal the source's. One full replay of October does the same for the month.
-- **Replayer:** a fixed number of connections (`WORKERS`), one statement per commit. A trip's `INSERT` and `UPDATE` use the same connection, in order. Late events are sent late, never dropped, and the lag is reported. The highest sustained rate belongs to that number of connections.
+- **Replayer:** a fixed number of connections (`WORKERS`), one statement per commit. A trip's `INSERT` and `UPDATE` use the same connection, in order. Late events are sent late, never dropped, and the lag is reported. Windows use 4. The highest sustained rate describes this setup with 4 connections, not Postgres's own limit.
 - **Sustained** means the last event finished within 5 s of its schedule and the median lag in the last minute was at most 1 s.
 - **Offered load follows the city's day.** A window at `RATE=1000` covers 7 replayed days, so its write rate rises and falls 7 times.
 - **WAL per statement** comes from `pg_stat_statements`, commit records excluded; WAL per trip counts everything written during the window.
 - **History is loaded with `COPY … FREEZE`,** so VACUUM skips its pages. Otherwise VACUUM would list the few free bytes at the end of each history page, and October's inserts would go there instead of to new pages.
-- **Quiet machine (proposed limits):** a window is invalid if the 1-minute load at its start is over 2 in the Docker VM or over 4 on the host, if anything but the lab used more than 0.5 cores of the VM on average, if another container was running, or if the host slept. The load at the end is recorded but includes the window's own work.
+- **Quiet machine:** a window is invalid if the 1-minute load at its start is over 2 in the Docker VM or over 4 on the host, if anything but the lab used more than 0.5 cores of the VM on average, if another container was running, or if the host slept. The load at the end is recorded but includes the window's own work.
 - **Commits are as durable as Docker Desktop's virtual disk.** Whether its `fsync` reaches the physical disk is not checked, so commit latency compares windows, not machines.
 
 ## Environment and baseline
@@ -47,6 +53,7 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 | Container limits | Postgres 3 GiB memory, no CPU limit; tools: none | `compose.yaml` |
 | Engine memory | `shared_buffers` 1 GB; `work_mem` 4 MB (default) | `pg_settings` |
 | WAL | `wal_level=logical`, `synchronous_commit=on`, `fsync=on`, `full_page_writes=on`, `checkpoint_timeout` 5 min, `max_wal_size` 1 GB; all but `wal_level` are defaults | `pg_settings` |
+| Logging | `log_autovacuum_min_duration=0`, `log_autoanalyze_min_duration=0`: every run is logged with its time and WAL; when it runs is unchanged | `compose.yaml` |
 | Extensions | `pg_stat_statements` (preloaded), `pageinspect` (only for `make row-sizes`) | `compose.yaml` |
 | Autovacuum | on, all defaults (`autovacuum_vacuum_scale_factor` 0.2) | `pg_settings` |
 | Measured | 2026-12-28 | |
@@ -126,7 +133,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── measure/        # counters, machine load, idle reads, row sizes, the report
 ├── scripts/        # one window, one read set, one baseline session, host sleeps
 ├── reports/        # PROFILE.md
-├── docs/           # predictions.md, briefs/
+├── docs/           # UPDATE-PATH.md, predictions.md, briefs/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
 
@@ -138,8 +145,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - `make load-history` rebuilds the table from `data/raw/`.
-- Next: Alexis's predictions, then the baseline on a quiet machine.
-- `docs/UPDATE-PATH.md` (brief 01b, item 1) is not in the repo yet.
+- Next: baseline session 2, on another day; then Alexis sets the read targets and freshness budgets.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References

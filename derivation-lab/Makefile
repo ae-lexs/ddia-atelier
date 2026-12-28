@@ -6,7 +6,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 FILLFACTOR ?= 100
 MINUTES ?= 10
 # Replay connections: part of the system being measured, the same for every window.
-export WORKERS ?= 16
+export WORKERS ?= 4
 NAME ?= replay-r$(RATE)
 
 .DEFAULT_GOAL := help
@@ -56,9 +56,9 @@ load-history: .env ## Create core.trips and bulk-load May to September: FILLFACT
 reset-replay: .env ## Return core.trips to its state after load-history
 	$(TOOLS) python -I replay/reset.py
 
-replay: .env ## One measured window from 2026-10-01 18:00: RATE=1000 [MINUTES=10] [READS=1] [NAME=...]; writes results/<NAME>/
+replay: .env ## One measured window from 2026-10-01 18:00: RATE=1000 [MINUTES=10] [READS=1] [LIVE_FILLFACTOR=47] [NAME=...]; writes results/<NAME>/
 	@test -n "$(RATE)" || { echo "RATE is required, e.g. make replay RATE=1000" >&2; exit 2; }
-	scripts/window.sh $(NAME) $(RATE) $(MINUTES) $(if $(READS),--read)
+	scripts/window.sh $(NAME) $(RATE) $(MINUTES) $(if $(READS),--read) $(if $(LIVE_FILLFACTOR),--live-fillfactor $(LIVE_FILLFACTOR))
 
 replay-full: .env ## Replay the whole of October at RATE and check row count and total fare against the source
 	@test -n "$(RATE)" || { echo "RATE is required" >&2; exit 2; }
@@ -72,7 +72,7 @@ query: .env ## Run one query file in psql: make query FILE=queries/q1_in_progres
 	@test -f "$(FILE)" || { echo "FILE must name a file in queries/" >&2; exit 2; }
 	$(COMPOSE) exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -v now="$(or $(NOW),2026-10-01 18:00)" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
 
-baseline: .env ## One baseline session, about 70 min on a quiet machine: RUN=baseline-YYYYMMDD SESSION=1 RATES="a b c" MIDDLE=b LOWER=47
+baseline: .env ## One baseline session, about 65 min on a quiet machine: RUN=baseline-YYYYMMDD SESSION=1 RATES="a b c" MIDDLE=b LOWER=47
 	@test -n "$(RUN)" -a -n "$(SESSION)" -a -n "$(RATES)" -a -n "$(MIDDLE)" -a -n "$(LOWER)" || { echo "RUN, SESSION, RATES, MIDDLE and LOWER are required" >&2; exit 2; }
 	scripts/baseline.sh $(RUN) $(SESSION) "$(RATES)" $(MIDDLE) $(LOWER) $(MINUTES)
 

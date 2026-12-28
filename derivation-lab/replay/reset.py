@@ -16,6 +16,8 @@ def main():
     with psycopg.connect(autocommit=True) as conn:
         q = lambda sql, *a: conn.execute(sql, a or None)
         max_id, rows, heap, pk = q("SELECT max_trip_id, history_rows, heap_bytes, pk_bytes FROM core.load_state").fetchone()
+        ff = q("SELECT fillfactor FROM core.load_state").fetchone()[0]
+        q(f"ALTER TABLE core.trips SET (fillfactor = {ff})")      # a window may have lowered it for live trips
         gone = q("DELETE FROM core.trips WHERE trip_id > %s", max_id).rowcount
         q("VACUUM (TRUNCATE ON, INDEX_CLEANUP ON) core.trips")
         q("REINDEX TABLE core.trips")

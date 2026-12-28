@@ -46,6 +46,21 @@ def diff(a, b):
             "statements": {k: {x: int(y) for x, y in v.items()} for k, v in b["statements"].items()}}
 
 
+def scores(conn):
+    """Postgres's own measure of each reason to vacuum or analyze: at 1 or more, the next autovacuum round acts on it."""
+    return one(conn, """SELECT round(s.vacuum_score::numeric, 3)::float8 AS dead_rows, round(s.vacuum_insert_score::numeric, 3)::float8 AS inserted_rows,
+                               round(s.analyze_score::numeric, 3)::float8 AS analyze, t.n_dead_tup, t.n_ins_since_vacuum, t.n_mod_since_analyze,
+                               t.autovacuum_count, t.autoanalyze_count
+                        FROM pg_stat_autovacuum_scores s JOIN pg_stat_user_tables t USING (relid) WHERE relid = %s::regclass""", TABLE)
+
+
+def wait_for_autovacuum(conn):
+    t = time.monotonic()
+    while one(conn, "SELECT count(*) AS n FROM pg_stat_activity WHERE backend_type = 'autovacuum worker' AND query LIKE %s", f"%{TABLE}%")["n"]:
+        time.sleep(.5)
+    return round(time.monotonic() - t, 1)
+
+
 def vacuum(conn):
     """The deferred work: a manual VACUUM, with its time and its WAL."""
     notes = []

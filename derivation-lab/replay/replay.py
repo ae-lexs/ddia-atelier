@@ -164,7 +164,8 @@ def main():
     p.add_argument("--full", action="store_true")
     p.add_argument("--seed-only", action="store_true", help="load the state at --start and stop: the idle reads run on it")
     p.add_argument("--read", action="store_true")
-    p.add_argument("--workers", type=int, default=16)
+    p.add_argument("--live-fillfactor", type=int, help="set core.trips to this before seeding: history pages keep theirs")
+    p.add_argument("--workers", type=int, default=4)
     p.add_argument("--name", required=True)
     args = p.parse_args()
 
@@ -199,6 +200,9 @@ def main():
     over = (C("_pu") < end) & (C("_do") < end)      # finished when the replay ends, seeds included
     expect = {"rows": live.filter(C("_pu") < end).height, "ended": live.filter(over).height,
               "fare_cents": live.filter(over)["cents"].sum()}
+    if args.live_fillfactor:
+        conn.execute(f"ALTER TABLE core.trips SET (fillfactor = {args.live_fillfactor:d})")
+    heap_before_seeds = pgstate.snapshot(conn)["size"]["heap"]
     with conn.transaction(), conn.cursor() as cur:
         trips.copy_rows(cur, seeds)
     n_seeds = seeds.height
@@ -248,9 +252,13 @@ def main():
     t0.value = time.monotonic() + 0.5
     ready.wait()
     go.set()
+    scores, sampled = [], 0.0
     for x in procs:
         while x.is_alive():
             x.join(1)
+            if time.monotonic() - sampled >= 5:
+                sampled = time.monotonic()
+                scores.append({"at": round(sampled - t0.value, 1), **pgstate.scores(conn)})
             if any(y.exitcode not in (None, 0) for y in procs):
                 for y in procs:
                     y.kill()
@@ -269,8 +277,14 @@ def main():
            "client": {"in_statements_s": round(ev["ms"].sum() / 1000, 1), "available_s": round(n_workers * (wall1 - wall0), 1)},
            "replayer_memory_mb": {"at_the_end": mem("memory.current") // 10**6, "peak": mem("memory.peak") // 10**6},
            "timing": summarize(ev, args.minutes), "postgres": pgstate.diff(before, after), "machine": machine.diff(box0, box1)}
+    out["live_fillfactor"] = args.live_fillfactor or state["fillfactor"]
+    out["heap_before_seeds"], out["seeds"] = heap_before_seeds, n_seeds
+    out["autovacuum_scores"] = scores
     if args.read:
         out["reads"] = json.loads((SPOOL / "reads.json").read_text())
+    # An autovacuum still at work would be cancelled by the manual VACUUM, and its cost lost.
+    out["waited_for_autovacuum_s"] = pgstate.wait_for_autovacuum(conn)
+    out["vacuum_from"] = time.time()
     out["vacuum"] = pgstate.vacuum(conn)
     if args.rate:
         rows, ended, cents = conn.execute(

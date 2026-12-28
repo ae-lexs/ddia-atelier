@@ -30,10 +30,17 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | 11 | **Results** | R | One line per result: a claim and a link to the report that holds its numbers. No result tables |
 | 12 | Decisions | R once an ADR exists | One line per ADR |
 | 13 | **Findings** | R | A link to `docs/findings/README.md` |
-| 14 | Lectures | O | One line per page, with its PDF |
-| 15 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
-| 16 | **References** | R | Primary sources |
-| 17 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
+| 14 | **What transfers** | R to close a lab | How can I apply this to other systems? See below |
+| 15 | Lectures | O | One line per page, with its PDF |
+| 16 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
+| 17 | **References** | R | Primary sources |
+| 18 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
+
+**What transfers** has three parts. A lab can't be closed without them; until they can be written, the section is left out, not left empty. It applies from `derivation-lab` on; earlier labs keep their text.
+
+- **The portable tool:** a checklist, rule or measurement with nothing specific to the lab in it.
+- **Where it applies, and where it breaks down.**
+- **Tried on:** one other system, and what it showed.
 
 ## 3. Folder layout
 
@@ -119,4 +126,5 @@ Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` fo
 
 ## Changelog
 
+- **2026-12-28**: "What transfers" added after Findings, required to close a lab, from `derivation-lab` on.
 - **2026-12-26**: Created from the audit, with the decisions on O1–O10.
