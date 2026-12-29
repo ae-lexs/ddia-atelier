@@ -144,7 +144,7 @@ def main():
     parts = [("No reader", free), ("Reader, disk reading", [x for x in busy if x["mb"] / x["s"] >= 100]), ("Reader, from memory", [x for x in busy if x["mb"] / x["s"] < 100])]
     table(["Steps", "Number", "Read, MB/s", "Postgres cores", "Mean flush, ms", "Commit median by step, ms"], [step_row(n, x) for n, x in parts if x])
     if (root / "flush-probe.json").exists():
-        w("**A flush on its own** (`measure/flush_probe.py`, after the windows): one process writes 8 kB and flushes, back to back, with no replayer, beside different loads. Two rounds of 5 s each, exploratory; the load limits were not applied.")
+        w("**A flush on its own** (`make flush-probe`, after the windows): one process writes 8 kB and flushes, back to back, with no replayer, beside different loads. Two rounds of 5 s each, exploratory; the load limits were not applied.")
         w()
         table(["Beside", "Round", "Flush, median ms", "p95 ms", "Disk read, MB/s"], [[x["beside"], x["round"], ms(x["p50_ms"]), ms(x["p95_ms"]), float(x["disk_read_mb_s"])]
               for x in sorted(json.loads((root / "flush-probe.json").read_text()), key=lambda x: ("nothing else", "5 processes computing", "5 processes copying memory", "Q3 in a loop").index(x["beside"]))])

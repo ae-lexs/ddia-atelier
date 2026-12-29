@@ -105,7 +105,7 @@ CPU-seconds per query are Postgres's whole container, on the idle table the wind
 
 Option 5 also takes Q3's two runs off Postgres; option 4 leaves them there.
 
-**The dashboard's bill for 10 minutes,** by the definition in the README: 10 refreshes or exports and 20 reads, from the single-run ranges below. The export's index is charged as the writers' extra CPU against option 3, one window each.
+**The dashboard's bill for 10 minutes,** by the definition in [`docs/method.md`](../docs/method.md): 10 refreshes or exports and 20 reads, from the single-run ranges below. The export's index is charged as the writers' extra CPU against option 3, one window each.
 
 | Copy | Each refresh or export, CPU-s | Each read of Q2, CPU-s | Index, CPU-s per window | Bill, CPU-s: median (range) |
 |---|---|---|---|---|

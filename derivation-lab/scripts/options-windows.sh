@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Brief 02, part A: what the cheapest changes do, before any copy is added.
-#   scripts/part-a.sh RUN      about 50 min, RATE 2000, fillfactor 100
+#   scripts/options-windows.sh RUN      about 50 min, RATE 2000, fillfactor 100
 # Every window has the paced readers. After each one, CPU per query on the idle
 # table it left.
 set -euo pipefail
@@ -15,4 +15,4 @@ scripts/window.sh "$run/index" 2000 10 --watch --paced --dispatcher-index
 cpu "$run/index"
 # Only for the HOT share and the WAL per trip end.
 scripts/window.sh "$run/index-ff47" 2000 2 --watch --paced --dispatcher-index --live-fillfactor 47
-echo "part A done: results/$run"
+echo "options done: results/$run"

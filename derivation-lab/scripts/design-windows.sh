@@ -2,7 +2,7 @@
 # Baseline session 2, on the design ADR-001 chose: restart the containers, then
 # three 10-minute windows, without readers, with the paced ones, and with one
 # connection that never stops asking.
-#   scripts/session2.sh RUN [replay.py options of the design]
+#   scripts/design-windows.sh RUN [replay.py options of the design]
 # A machine that isn't quiet is retried, for three hours at most. The limit stays.
 set -euo pipefail
 run=$1; shift

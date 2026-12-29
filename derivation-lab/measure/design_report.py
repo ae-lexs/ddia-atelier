@@ -81,20 +81,22 @@ def main():
     w()
     w("## 2. Both sessions")
     w()
-    differs = {"no-reader": "primary key only, no indexes, no view", "paced": "no pickup index, refreshed every minute, Q1 asked every 5 s", "non-stop": "primary key only, no view: the reader scans for Q1 and Q2 too"}
+    differs = {"no-reader": "primary key only, no indexes, no view", "paced": "no pickup index, refreshed every minute, Q1 asked every 5 s", "non-stop": "primary key only, no view, so the reader scans for Q1 and Q2 too"}
     rows = []
     for k in one:
         for name, f in (("Commit median ms", lambda d: f"{c(d, 'p50'):.3f}"), ("Commit p95 ms", lambda d: f"{c(d, 'p95'):.3f}"), ("Events sent in the window", lambda d: f"{sent(d):.1f}%"), ("WAL B per trip end", lambda d: f"{wal(d):.0f}"), ("Total CPU-s", lambda d: f"{total(d):.0f}")):
-            rows.append([k, name, f(one[k]), f(two[k]), differs[k]])
+            rows.append([k, name, f(one[k]), f(two[k])])
         if k == "paced":
             for q in ("q1", "q2", "q3"):
                 f = lambda d: "{1:,.0f} ({0})".format(*o.answer(d["paced"]["runs"][q]))
-                rows.append([k, f"{q.upper()} ms", f(one[k]), f(two[k]), differs[k]])
+                rows.append([k, f"{q.upper()} ms", f(one[k]), f(two[k])])
         if k == "non-stop":
             for q in ("q1", "q2", "q3"):
                 f = lambda d: f"{st.median(r['ms'] for r in d['reads']['runs'][q]):,.0f} ({len(d['reads']['runs'][q])} runs)"
-                rows.append([k, f"{q.upper()} ms, median", f(one[k]), f(two[k]), differs[k]])
-    table(["Window", "", "Session 1", "Session 2", "What differed in session 1"], rows)
+                rows.append([k, f"{q.upper()} ms, median", f(one[k]), f(two[k])])
+    table(["Window", "", "Session 1", "Session 2"], rows)
+    w("**What differed in session 1:** " + "; ".join(f"{k}: {v}" for k, v in differs.items()) + ".")
+    w()
     w("## 3. The refresh")
     w()
     kept = [(k, d["copy"]["runs"]) for k, d in two.items()]

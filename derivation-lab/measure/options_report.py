@@ -74,7 +74,7 @@ def copies_section(w, table, ds):
     reads = len(v["paced"]["runs"]["q2"])
     bill = lambda f, keep, read, more: n * f(keep) + reads * f(read) + more
     lo, hi = (lambda r: ends(r)[0]), (lambda r: ends(r)[1])
-    w(f"**The dashboard's bill for 10 minutes,** by the definition in the README: {n} refreshes or exports and {reads} reads, from the single-run ranges below. The export's index is charged as the writers' extra CPU against option 3, one window each.")
+    w(f"**The dashboard's bill for 10 minutes,** by the definition in [`docs/method.md`](../docs/method.md): {n} refreshes or exports and {reads} reads, from the single-run ranges below. The export's index is charged as the writers' extra CPU against option 3, one window each.")
     w()
     table(["Copy", "Each refresh or export, CPU-s", "Each read of Q2, CPU-s", "Index, CPU-s per window", "Bill, CPU-s: median (range)"],
           [["View", f"{lo(keep_v):.2f} to {hi(keep_v):.2f}", f"{lo(read_v):.3f} to {hi(read_v):.3f}", 0, f"**{bill(mid, keep_v, read_v, 0):.1f}** ({bill(lo, keep_v, read_v, 0):.1f} to {bill(hi, keep_v, read_v, 0):.1f})"],

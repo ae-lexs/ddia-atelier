@@ -30,29 +30,31 @@ On the screen: the age on arrival plus the time until the next question, when th
 
 ## 2. Both sessions
 
-| Window |  | Session 1 | Session 2 | What differed in session 1 |
-|---|---|---|---|---|
-| no-reader | Commit median ms | 0.189 | 0.188 | primary key only, no indexes, no view |
-| no-reader | Commit p95 ms | 0.493 | 1.874 | primary key only, no indexes, no view |
-| no-reader | Events sent in the window | 100.0% | 100.0% | primary key only, no indexes, no view |
-| no-reader | WAL B per trip end | 311 | 337 | primary key only, no indexes, no view |
-| no-reader | Total CPU-s | 421 | 421 | primary key only, no indexes, no view |
-| paced | Commit median ms | 0.177 | 0.164 | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | Commit p95 ms | 0.463 | 0.645 | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | Events sent in the window | 100.0% | 100.0% | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | WAL B per trip end | 341 | 339 | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | Total CPU-s | 565 | 397 | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | Q1 ms | 30 (p95) | 10 (p95) | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | Q2 ms | 176 (median) | 112 (median) | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| paced | Q3 ms | 3,167 (median) | 3,039 (median) | no pickup index, refreshed every minute, Q1 asked every 5 s |
-| non-stop | Commit median ms | 0.599 | 0.442 | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | Commit p95 ms | 3.193 | 3.269 | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | Events sent in the window | 66.4% | 73.7% | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | WAL B per trip end | 296 | 316 | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | Total CPU-s | 3677 | 2675 | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | Q1 ms, median | 1,323 (318 runs) | 2 (2800 runs) | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | Q2 ms, median | 2,287 (31 runs) | 105 (280 runs) | primary key only, no view: the reader scans for Q1 and Q2 too |
-| non-stop | Q3 ms, median | 1,737 (31 runs) | 1,587 (280 runs) | primary key only, no view: the reader scans for Q1 and Q2 too |
+| Window |  | Session 1 | Session 2 |
+|---|---|---|---|
+| no-reader | Commit median ms | 0.189 | 0.188 |
+| no-reader | Commit p95 ms | 0.493 | 1.874 |
+| no-reader | Events sent in the window | 100.0% | 100.0% |
+| no-reader | WAL B per trip end | 311 | 337 |
+| no-reader | Total CPU-s | 421 | 421 |
+| paced | Commit median ms | 0.177 | 0.164 |
+| paced | Commit p95 ms | 0.463 | 0.645 |
+| paced | Events sent in the window | 100.0% | 100.0% |
+| paced | WAL B per trip end | 341 | 339 |
+| paced | Total CPU-s | 565 | 397 |
+| paced | Q1 ms | 30 (p95) | 10 (p95) |
+| paced | Q2 ms | 176 (median) | 112 (median) |
+| paced | Q3 ms | 3,167 (median) | 3,039 (median) |
+| non-stop | Commit median ms | 0.599 | 0.442 |
+| non-stop | Commit p95 ms | 3.193 | 3.269 |
+| non-stop | Events sent in the window | 66.4% | 73.7% |
+| non-stop | WAL B per trip end | 296 | 316 |
+| non-stop | Total CPU-s | 3677 | 2675 |
+| non-stop | Q1 ms, median | 1,323 (318 runs) | 2 (2800 runs) |
+| non-stop | Q2 ms, median | 2,287 (31 runs) | 105 (280 runs) |
+| non-stop | Q3 ms, median | 1,737 (31 runs) | 1,587 (280 runs) |
+
+**What differed in session 1:** no-reader: primary key only, no indexes, no view; paced: no pickup index, refreshed every minute, Q1 asked every 5 s; non-stop: primary key only, no view, so the reader scans for Q1 and Q2 too.
 
 ## 3. The refresh
 

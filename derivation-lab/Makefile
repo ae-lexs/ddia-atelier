@@ -12,7 +12,7 @@ NAME ?= replay-r$(RATE)
 DESIGN ?= --dispatcher-index --pickup-index --view --keep-every 240
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows reader-report part-a part-b pickup-index session-2 design-report options-report
+.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows flush-probe reader-report options-windows copies-windows pickup-windows options-report work-mem-windows design-windows design-report
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-18s %s\n", $$1, $$2}'
@@ -88,31 +88,39 @@ reader-windows: .env ## The reader effect, about 25 min: two watched windows at 
 	scripts/window.sh $(RUN)/no-reader 2000 10 --watch
 	scripts/window.sh $(RUN)/reader 2000 10 --watch --read --read-all
 
+flush-probe: .env ## How long a flush takes beside other loads, about 1 min: writes results/<RUN>/flush-probe.json, which reader-report reads
+	@test -d "results/$(RUN)" || { echo "RUN must name a folder in results/" >&2; exit 2; }
+	$(TOOLS) python -I measure/flush_probe.py results/$(RUN)/flush-probe.json
+
 reader-report: .env ## Copy results/<RUN>/ to runs/<RUN>/ and write reports/READER.md from it
 	@test -d "results/$(RUN)" || { echo "RUN must name a folder in results/" >&2; exit 2; }
 	mkdir -p runs && cp -R "results/$(RUN)" runs/
 	$(TOOLS) python -I measure/reader_report.py $(RUN)
 
-part-a: .env ## Brief 02, part A, about 50 min: paced readers alone, without parallel query, and with the dispatcher index: RUN=options-YYYYMMDD
+options-windows: .env ## Brief 02, part A, about 50 min: paced readers alone, without parallel query, and with the dispatcher index: RUN=options-YYYYMMDD
 	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=options-YYYYMMDD" >&2; exit 2; }
-	scripts/part-a.sh $(RUN)
+	scripts/options-windows.sh $(RUN)
+
+copies-windows: .env ## Brief 02, part B, about 30 min: the view and the Parquet copy, with the dispatcher index: RUN=copies-YYYYMMDD
+	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=copies-YYYYMMDD" >&2; exit 2; }
+	scripts/copies-windows.sh $(RUN)
+
+pickup-windows: .env ## Two indexes and no copy: RUN=pickup-YYYYMMDD WINDOW=explore MINUTES=3, or WINDOW=confirm MINUTES=10
+	@test -n "$(RUN)" -a -n "$(WINDOW)" || { echo "RUN and WINDOW are required" >&2; exit 2; }
+	scripts/pickup-windows.sh $(RUN) $(WINDOW) $(MINUTES)
 
 options-report: .env ## RUN=<part A> COPIES=<part B> PICKUP=<two indexes>: copy them from results/ to runs/ and write reports/OPTIONS.md from it
 	@test -d "results/$(RUN)" -a -d "results/$(COPIES)" -a -d "results/$(PICKUP)" || { echo "RUN (part A), COPIES (part B) and PICKUP (two indexes) must name folders in results/" >&2; exit 2; }
 	mkdir -p runs && cp -R "results/$(RUN)" "results/$(COPIES)" "results/$(PICKUP)" runs/
 	$(TOOLS) python -I measure/options_report.py $(RUN) $(COPIES) $(PICKUP)
 
-part-b: .env ## Brief 02, part B, about 30 min: the view and the Parquet copy, with the dispatcher index: RUN=copies-YYYYMMDD
-	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=copies-YYYYMMDD" >&2; exit 2; }
-	scripts/part-b.sh $(RUN)
+work-mem-windows: .env ## More work_mem for the dashboard, two indexes and no view, about 15 min: RUN=workmem-YYYYMMDD
+	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=workmem-YYYYMMDD" >&2; exit 2; }
+	scripts/work-mem-windows.sh $(RUN)
 
-pickup-index: .env ## Two indexes and no copy: RUN=pickup-YYYYMMDD WINDOW=explore MINUTES=3, or WINDOW=confirm MINUTES=10
-	@test -n "$(RUN)" -a -n "$(WINDOW)" || { echo "RUN and WINDOW are required" >&2; exit 2; }
-	scripts/pickup-index.sh $(RUN) $(WINDOW) $(MINUTES)
-
-session-2: .env ## Baseline session 2 on ADR-001's design, about 45 min: restarts the containers, then no reader, paced, non-stop: RUN=session2-YYYYMMDD
+design-windows: .env ## Session 2 on ADR-001's design, about 45 min: restarts the containers, then no reader, paced, non-stop: RUN=session2-YYYYMMDD
 	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=session2-YYYYMMDD" >&2; exit 2; }
-	scripts/session2.sh $(RUN) $(DESIGN)
+	scripts/design-windows.sh $(RUN) $(DESIGN)
 
 design-report: .env ## RUN=<session 2> WORKMEM=<work_mem test>: copy both from results/ to runs/ and write reports/DESIGN.md
 	@test -d "results/$(RUN)" -a -d "results/$(WORKMEM)" || { echo "RUN and WORKMEM must name folders in results/" >&2; exit 2; }

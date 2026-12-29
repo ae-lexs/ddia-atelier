@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Brief 02, part B (reduced): the two copies for the dashboard, each kept up to
 # date every minute, with the dispatcher index and the paced readers.
-#   scripts/part-b.sh RUN      about 30 min, RATE 2000, fillfactor 100
+#   scripts/copies-windows.sh RUN      about 30 min, RATE 2000, fillfactor 100
 set -euo pipefail
 run=$1
 cd "$(dirname "$0")/.."
@@ -18,4 +18,4 @@ for months in 1 3 5; do
   tools measure/refresh_growth.py "$run" "$months"
 done
 tools replay/reset.py
-echo "part B done: results/$run"
+echo "copies done: results/$run"

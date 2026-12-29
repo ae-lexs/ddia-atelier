@@ -17,7 +17,7 @@ import shutil
 
 ROOT = pathlib.Path("/copy")
 THREADS = 3     # what a Postgres scan gets here: one process and two parallel workers
-# The export finds its rows by written_at. Candidates; the choice is in the README.
+# The export finds its rows by written_at. Candidates; the choice is in docs/method.md.
 INDEXES = {"none": None,
            "brin": "CREATE INDEX trips_written_at ON core.trips USING brin (written_at) WITH (autosummarize = on)",
            "btree": "CREATE INDEX trips_written_at ON core.trips (written_at) WHERE dropoff_at IS NOT NULL",

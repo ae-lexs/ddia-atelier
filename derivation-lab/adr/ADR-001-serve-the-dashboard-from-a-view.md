@@ -101,11 +101,11 @@ A bad refresh is repaired by the next one. That, and running nothing outside Pos
 2. **Restarts.** The slow start came with many small disk reads and slow WAL flushes. Seen once, cause not proven.
 3. **One laptop.** The designs are compared by work done, not by isolation. Flushes here don't reach stable storage, so the slowdown ratios belong to this machine.
 4. **BRIN depends on physical order.** A backfill or a rewrite in another order could silently make the refresh read the whole table again. Watch its duration.
-5. The chosen design has one full paced run, and both sessions ran on the same night. A repeat on another day is pending; the write p95 (0.65 ms against 0.99 ms) is the only margin close enough for it to matter.
+5. The chosen design has one full paced run, and both sessions ran on the same night. A repeat on another day is pending; the write p95 (0.65 ms against 0.99 ms) is the margin most likely to move with the day.
 
 ## References
 
-- Manos Athanassoulis et al., "Designing Access Methods: The RUM Conjecture", *EDBT 2016*. <https://openproceedings.org/2016/conf/edbt/paper-12.pdf>
+- Manos Athanassoulis et al., "Designing Access Methods: The RUM Conjecture", *EDBT 2016*. <https://doi.org/10.5441/002/edbt.2016.42>
 - José A. Blakeley, Per-Åke Larson, Frank Wm. Tompa, "Efficiently Updating Materialized Views", *SIGMOD 1986*. DOI [10.1145/16894.16861](https://doi.org/10.1145/16894.16861)
 - Guido Moerkotte, "Small Materialized Aggregates: A Light Weight Index Structure for Data Warehousing", *VLDB 1998*. <https://madoc.bib.uni-mannheim.de/14129/>
 - Mike Stonebraker et al., "C-Store: A Column-oriented DBMS", *VLDB 2005*, 553–564.

@@ -95,7 +95,7 @@ The VM's disk (`/proc/diskstats`). A flush is what makes a commit durable. Its m
 | Reader, disk reading | 18 | 841.49 | 3.71 | 0.173 | 0.58 to 1.11 |
 | Reader, from memory | 42 | 11.33 | 6.15 | 0.134 | 0.47 to 0.73 |
 
-**A flush on its own** (`measure/flush_probe.py`, after the windows): one process writes 8 kB and flushes, back to back, with no replayer, beside different loads. Two rounds of 5 s each, exploratory; the load limits were not applied.
+**A flush on its own** (`make flush-probe`, after the windows): one process writes 8 kB and flushes, back to back, with no replayer, beside different loads. Two rounds of 5 s each, exploratory; the load limits were not applied.
 
 | Beside | Round | Flush, median ms | p95 ms | Disk read, MB/s |
 |---|---|---|---|---|

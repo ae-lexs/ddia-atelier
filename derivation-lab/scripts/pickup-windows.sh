@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Brief 02's last option: two indexes and no copy, with the paced readers.
-#   scripts/pickup-index.sh RUN WINDOW MINUTES      WINDOW: explore (3 min) or confirm (10)
+#   scripts/pickup-windows.sh RUN WINDOW MINUTES      WINDOW: explore (3 min) or confirm (10)
 set -euo pipefail
 run=$1 window=$2 minutes=$3
 cd "$(dirname "$0")/.."
