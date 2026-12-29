@@ -76,7 +76,7 @@ A bad refresh repairs itself, because the next one starts again from the table. 
 ## 7. Alternatives considered
 
 - **Parquet copy with DuckDB.** Meets every target, and is the fastest for Q3. Against the view as first measured it used a seventh of the CPU; with the pickup index and a 4-minute refresh that gap closes. It adds an export, reconciliation, 1,440 files a day at one a minute, and merging, whose cost wasn't measured. Not now; section 1 says when. **Its known trap:** an export "up to now" by timestamp lost a trip for good when a slow transaction committed behind it. Any copy fed by timestamp has this risk. Ours stops at the oldest open transaction.
-- **Two indexes, no copy.** The simplest design, and it misses only Q2, by 0.3 s. Most of that query is a sort that spills to disk at the default `work_mem`. Raising it for the dashboard's connection might remove the need for the view. Not measured, because tuning Postgres was outside the brief.
+- **Two indexes, no copy.** The simplest design, and it misses only Q2, by 0.3 s. The scan is now about a quarter of that query; the rest is a sort, which spills to disk at the default `work_mem`, and the grouping. Raising `work_mem` for the dashboard's connection might remove the need for the view. Not measured, because tuning Postgres was outside the brief.
 - **Read replica. Not measured.** Its benefit is separate hardware, which one laptop can't show. The query would do the same work there, so a replica might protect the writers, but wouldn't be expected to bring Q2 under 1 second.
 - **Turning off parallel query for the readers.** Nothing to keep in sync, but Q1 and Q2 still miss.
 - **A change stream (Debezium).** More to run than these budgets need.
