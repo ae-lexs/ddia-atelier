@@ -31,6 +31,10 @@ def snapshot(conn):
                             "autovacuum_count, total_autovacuum_time, autoanalyze_count, last_autovacuum::text FROM pg_stat_user_tables WHERE relid = %s::regclass", TABLE),
          "size": one(conn, f"SELECT pg_relation_size('{TABLE}') AS heap, pg_relation_size('{TABLE}_pkey') AS pk")}
     s["size"]["dispatcher_index"] = one(conn, "SELECT pg_relation_size(to_regclass('core.trips_in_progress')) AS b")["b"]
+    s["size"] |= one(conn, """SELECT pg_relation_size(to_regclass('core.trips_written_at')) AS written_at_index,
+                                     pg_total_relation_size(to_regclass('core.q2_by_hour_zone')) AS q2_view""")
+    s["refreshes"] = one(conn, "SELECT coalesce(sum(calls), 0)::bigint AS calls, coalesce(sum(wal_bytes), 0)::bigint AS wal_bytes, coalesce(round(sum(total_exec_time)), 0)::bigint AS exec_ms "
+                               "FROM pg_stat_statements WHERE query ILIKE 'refresh materialized view%'")
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
         s["statements"] = {r.pop("kind"): r for r in cur.execute(
             "SELECT CASE WHEN query ILIKE 'insert into core.trips%%' THEN 'insert' ELSE 'update' END AS kind, sum(calls)::bigint AS calls, "
@@ -44,6 +48,7 @@ def diff(a, b):
     sub = lambda k: {x: int(b[k][x]) - int(a[k][x]) for x in b[k]}
     return {"wal_bytes": b["lsn"] - a["lsn"], "wal": sub("wal"), "checkpoints": sub("checkpoints"),
             "table": b["table"], "size_before": a["size"], "size_after": b["size"],
+            "refreshes": {k: int(v) for k, v in b["refreshes"].items()},
             "statements": {k: {x: int(y) for x, y in v.items()} for k, v in b["statements"].items()}}
 
 

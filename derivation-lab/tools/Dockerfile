@@ -10,5 +10,7 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
 WORKDIR /opt/tools
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-install-project
+# DuckDB's Postgres reader, fetched at build time so that no run needs the network.
+RUN python -c "import duckdb; duckdb.connect().execute('INSTALL postgres')"
 
 WORKDIR /lab

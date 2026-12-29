@@ -40,6 +40,10 @@ services:
       PGDATABASE: ${POSTGRES_DB}
     volumes:
       - .:/lab
+      # The Parquet copy sits on the VM's disk, like Postgres's data, not on the
+      # Mac's file system behind a bind mount.
+      - copy:/copy
 
 volumes:
+  copy:
   pgdata:

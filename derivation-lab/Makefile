@@ -10,7 +10,7 @@ export WORKERS ?= 4
 NAME ?= replay-r$(RATE)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows reader-report part-a options-report
+.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows reader-report part-a part-b options-report
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-18s %s\n", $$1, $$2}'
@@ -99,3 +99,7 @@ options-report: .env ## Copy results/<RUN>/ to runs/<RUN>/ and write reports/OPT
 	@test -d "results/$(RUN)" || { echo "RUN must name a folder in results/" >&2; exit 2; }
 	mkdir -p runs && cp -R "results/$(RUN)" runs/
 	$(TOOLS) python -I measure/options_report.py $(RUN)
+
+part-b: .env ## Brief 02, part B, about 30 min: the view and the Parquet copy, with the dispatcher index: RUN=copies-YYYYMMDD
+	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=copies-YYYYMMDD" >&2; exit 2; }
+	scripts/part-b.sh $(RUN)

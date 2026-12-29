@@ -16,7 +16,7 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | Brief 01 | Claude |
 | The write target and the analyst's 1 hour | proposed by Claude, accepted by Alexis on 2026-12-28 |
-| The other targets: the three response times, and 5 seconds and 5 minutes of staleness | proposed by Claude; working targets until Alexis reviews them after part A of brief 02 |
+| The other targets: the three response times, and 5 seconds and 5 minutes of staleness | proposed by Claude, accepted by Alexis after part A of brief 02 |
 | Brief 01b (addendum) | carried over by Alexis; who drafted it is not recorded |
 | Loading rules and measurement windows (Data, Method) | proposed by Claude, accepted by Alexis with conditions |
 | Schema, queries, loader, replayer, measurement harness, `PROFILE.md`, this README | Claude |
@@ -48,6 +48,9 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 - **Deferred cost** is autovacuum's work during the window plus a manual `VACUUM (VERBOSE)` after it: time and WAL for both, and their sum. Autovacuum stays at its defaults.
 - **What triggers autovacuum here is inserted rows,** not dead rows or analyze. The insert threshold scales with the part of the table that isn't frozen, and the history is loaded frozen, so a few thousand new trips are enough. Each window records the scores (`pg_stat_autovacuum_scores`).
 - **Fillfactor 47 applies to live trips only.** The table is altered after the history is loaded at 100 and before seeding, so the history keeps its size. A lower fillfactor also makes Postgres prune a page earlier, not only leave room on it; the comparison measures the two together.
+- **"More efficient", for the dashboard's two copies** (Claude's definition, written on 2026-12-28 before the windows): fewer CPU-seconds, server and client together, to keep the copy up to date for 10 minutes and answer the dashboard's 20 reads. For the Parquet copy that includes the index its export needs. If the ranges overlap, neither is more efficient. Commit times, WAL and bytes held are reported beside it, not mixed in.
+- **The Parquet copy's index is BRIN on `written_at`.** Three candidates were tried in short windows that aren't results. It held 0.1 MB and wrote 365 B of WAL per trip end; a B-tree on the finished trips (128 MB) or on those finished since the copy was built (2 MB) both wrote 424 B; with the dispatcher index alone it is 340 B. It relies on new row versions landing near each other in the table.
+- **DuckDB uses 3 threads,** as many processes as a Postgres scan gets here.
 - **Q3 reports buffers hit and read:** the table is close to the container's memory limit and may be partly cached.
 - **Every replay is checked:** rows, finished trips and total fare must equal the source's. One full replay of October does the same for the month.
 - **Replayer:** a fixed number of connections (`WORKERS`), one statement per commit. A trip's `INSERT` and `UPDATE` use the same connection, in order. Late events are sent late, never dropped, and the lag is reported. Windows use 4. The highest sustained rate describes this setup with 4 connections, not Postgres's own limit.
@@ -144,6 +147,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── tools/          # the tools image: Dockerfile, pyproject.toml, uv.lock
 ├── ingest/         # fetch.py, its pinned sources.json, profile.py; trips.py (loading rules), load_history.py
 ├── postgres/       # schema.sql: core.trips
+├── copies/         # the materialized view and the Parquet copy, and the slow-commit check
 ├── replay/         # replay.py (October as live traffic), reset.py
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, row sizes, the report

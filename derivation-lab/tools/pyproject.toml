@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Fetching, profiling, loading and replaying for the derivation lab"
 requires-python = ">=3.15"
 dependencies = [
+    "duckdb",
     "polars",
     "psycopg[binary]",
 ]

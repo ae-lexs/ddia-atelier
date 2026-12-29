@@ -28,6 +28,7 @@ from array import array
 
 sys.path.append("/lab/ingest")
 sys.path.append("/lab/measure")
+sys.path.append("/lab/copies")
 
 START_COLS = ["pickup_at", "vendor_id", "pickup_zone", "passenger_count", "request_source"]
 END_COLS = ["dropoff_at", "dropoff_zone", "rate_code", "payment_type", "store_and_fwd", "trip_distance",
@@ -146,7 +147,53 @@ def reader(ready, go, t0, done, args, start, limit):
 PACE = {"q1": (5, 0), "q2": (30, 0), "q3": (300, 150)}
 
 
-def paced(q, ready, go, t0, done, args, start, limit):
+# Brief 02, part B: a copy is brought up to date every minute. The first time is
+# two seconds before a dashboard read, so that one read in two meets that work.
+KEEP = (60, 28)
+
+
+def cpu_s():
+    """This process's CPU so far, all its threads: DuckDB's work happens here, Postgres's doesn't."""
+    import resource
+    r = resource.getrusage(resource.RUSAGE_SELF)
+    return r.ru_utime + r.ru_stime
+
+
+def keeper(ready, go, t0, done, args, start, limit, as_of):
+    """Refreshes the view or exports the new trips, on a schedule. as_of is the due
+    time of the first event the published copy may lack."""
+    import polars as pl
+    import psycopg
+
+    import parquet
+    import view
+    due = pl.read_parquet(SPOOL / "due.parquet")["due"]
+    (every, at), out = KEEP, []
+    with psycopg.connect(autocommit=True, application_name="keeper") as conn:
+        duck = parquet.connect() if args.parquet else None
+        ready.wait()
+        go.wait()
+        clock = lambda: time.monotonic() - t0.value
+        while at < limit:
+            time.sleep(max(0, at - clock()))
+            committed, began, c0 = sum(done), clock(), cpu_s()
+            run = {"at": round(began, 4)}
+            if args.view:
+                view.refresh(conn, start + dt.timedelta(seconds=began * args.rate))
+                behind = 0
+            else:
+                naive, snap = conn.execute("SELECT now()::text, pg_current_snapshot()::text").fetchone()
+                now = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+                rows, size, until = parquet.export(conn, duck, args.name)
+                behind = (now - until).total_seconds()
+                run |= {"rows": rows, "bytes": size, "position_behind_s": round(behind, 3), "naive": [naive, snap]}
+            as_of.value = (due[committed] if committed < len(due) else began) - behind
+            out.append(run | {"until": round(clock(), 4), "ms": round((clock() - began) * 1000, 1), "client_cpu_s": round(cpu_s() - c0, 4)})
+            at += every
+    (SPOOL / "keeper.json").write_text(json.dumps(out))
+
+
+def paced(q, ready, go, t0, done, args, start, limit, as_of):
     """One reader that asks on a schedule, whether or not the last answer was quick."""
     import polars as pl
     import reads
@@ -154,18 +201,28 @@ def paced(q, ready, go, t0, done, args, start, limit):
     every, at = PACE[q]
     options = reads.SERIAL if args.serial_reader else ""
     out = []
+    copied = args.view and q == "q2" or args.parquet and q in ("q2", "q3")
+    if args.parquet and copied:
+        import parquet
+        duck = parquet.connect()
     ready.wait()
     go.wait()
     clock = lambda: time.monotonic() - t0.value
     while at < limit:
         time.sleep(max(0, at - clock()))
-        committed, asked = sum(done), clock()
-        ms, n = reads.run(q, start + dt.timedelta(seconds=asked * args.rate), options)
+        committed, asked, c0, copy_as_of = sum(done), clock(), cpu_s(), as_of.value
+        now = start + dt.timedelta(seconds=asked * args.rate)
+        if copied and args.parquet:
+            t = time.perf_counter()
+            n = len(duck.execute(parquet.text(q, now, args.name)).fetchall())
+            ms = round((time.perf_counter() - t) * 1000, 2)
+        else:
+            ms, n = reads.run(q, now, options, view=bool(copied))
         got = clock()
         # The first event the snapshot may lack: the answer is as old as the moment it was due.
-        missing = due[committed] if committed < len(due) else got
+        missing = copy_as_of if copied else due[committed] if committed < len(due) else got
         out.append({"at": round(asked, 4), "until": round(got, 4), "late_s": round(asked - at, 3), "ms": ms, "rows": n,
-                    "events_behind": int(due.search_sorted(got, side="right")) - committed, "stale_s": round(max(0, got - missing), 3)})
+                    "events_behind": int(due.search_sorted(got, side="right")) - committed, "stale_s": round(max(0, got - missing), 3), "client_cpu_s": round(cpu_s() - c0, 4)})
         at += every
     (SPOOL / f"reads-{q}.json").write_text(json.dumps(out))
 
@@ -238,6 +295,8 @@ def main():
     p.add_argument("--paced", action="store_true", help="three readers on their own schedules (PACE), instead of --read")
     p.add_argument("--serial-reader", action="store_true", help="with --paced: no parallel query on the readers' connections")
     p.add_argument("--dispatcher-index", action="store_true", help="create the partial index of trips in progress before seeding; reset-replay drops it")
+    p.add_argument("--view", action="store_true", help="with --paced: Q2 reads a materialized view, refreshed every minute")
+    p.add_argument("--parquet", metavar="INDEX", choices=["none", "brin", "btree", "recent"], help="with --paced: Q2 and Q3 read a Parquet copy, exported every minute with this index on written_at")
     p.add_argument("--watch", action="store_true", help="sample what the writers wait on, CPU and disk (measure/watch.py)")
     p.add_argument("--wait-for-go", metavar="TOKEN", help="when prepared, wait for scripts/window.sh to find the machine quiet")
     p.add_argument("--live-fillfactor", type=int, help="set core.trips to this before seeding: history pages keep theirs")
@@ -292,6 +351,21 @@ def main():
         trips.copy_rows(cur, seeds)
     n_seeds = seeds.height
     del seeds
+    built = {}
+    if args.view or args.parquet:
+        import parquet
+        import view
+        t = time.perf_counter()
+        if args.view:
+            view.create(conn, start)
+        else:
+            index_from = conn.execute("SELECT now()::text").fetchone()[0]
+            if parquet.INDEXES[args.parquet]:
+                conn.execute(parquet.INDEXES[args.parquet].replace("{since}", index_from))
+            built["index_s"], t = round(time.perf_counter() - t, 2), time.perf_counter()
+            duck = parquet.connect()
+            built["rows"], built["bytes"], _ = parquet.create(conn, duck, args.name)
+        built["rebuild_s"] = round(time.perf_counter() - t, 2)
     if args.seed_only:
         conn.execute("ANALYZE core.trips")
         conn.execute("CHECKPOINT")
@@ -317,14 +391,17 @@ def main():
     ctx = mp.get_context("spawn")
     go, t0 = ctx.Event(), ctx.Value("d", 0.0)
     done = ctx.RawArray("q", n_workers)
-    ready = ctx.Barrier(n_workers + 1 + args.read + args.watch + len(PACE) * args.paced)
+    ready = ctx.Barrier(n_workers + 1 + args.read + args.watch + len(PACE) * args.paced + bool(built))
+    as_of = ctx.Value("d", 0.0)     # the copy is built from the state at the window's start
     deadline = 0 if args.rate else args.minutes * 60
     mem = lambda f: int(pathlib.Path(f"/sys/fs/cgroup/{f}").read_text())
     procs = [ctx.Process(target=worker, args=(k, ready, go, t0, done, deadline)) for k in range(n_workers)]
     if args.read:
         procs.append(ctx.Process(target=reader, args=(ready, go, t0, done, args, start, args.minutes * 60)))
     if args.paced:
-        procs += [ctx.Process(target=paced, args=(q, ready, go, t0, done, args, start, args.minutes * 60)) for q in PACE]
+        procs += [ctx.Process(target=paced, args=(q, ready, go, t0, done, args, start, args.minutes * 60, as_of)) for q in PACE]
+    if built:
+        procs.append(ctx.Process(target=keeper, args=(ready, go, t0, done, args, start, args.minutes * 60, as_of)))
     if args.watch:
         procs.append(ctx.Process(target=watch.watch, args=(ready, go, t0, args.minutes * 60, SPOOL / "watch.json")))
     for x in procs:
@@ -393,6 +470,17 @@ def main():
             "SELECT count(*), count(dropoff_at), coalesce((sum(fare_amount) * 100)::bigint, 0) FROM core.trips WHERE trip_id > %s", (state["max_trip_id"],)).fetchone()
         got = {"rows": rows, "ended": ended, "fare_cents": cents}
         out["check"] = {"expected": expect, "got": got, "ok": got == expect and ev.height == n_events}
+    if built:
+        kept = json.loads((SPOOL / "keeper.json").read_text())
+        out["copy"] = {"kind": "view" if args.view else "parquet", "index": args.parquet, "built": built, "runs": kept}
+        if args.parquet:        # the last trips, then the table and the copy side by side
+            out["copy"]["skipped_by_now"] = parquet.skipped(conn, [r["naive"] for r in kept])
+            out["copy"]["before_the_last_export"] = parquet.reconcile(conn, duck, args.name)
+            time.sleep(.3)
+            out["copy"]["last_export"] = parquet.export(conn, duck, args.name)[:2]
+            out["copy"]["reconciled"] = parquet.reconcile(conn, duck, args.name)
+            sizes = sorted(p.stat().st_size for p in parquet.folder(args.name).glob("trips-*.parquet"))
+            out["copy"]["files"] = {"count": len(sizes), "bytes": sum(sizes), "sizes": sizes}
     if args.paced:      # the plans, on the idle table the window left
         out["paced"]["explain"] = {q: reads.explain(q, end, reads.SERIAL if args.serial_reader else "") for q in PACE}
     dest = pathlib.Path("/lab/results") / args.name

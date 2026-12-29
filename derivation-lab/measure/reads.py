@@ -16,18 +16,19 @@ import time
 import psycopg
 
 QUERIES = {"q1": "q1_in_progress", "q2": "q2_last_30_days", "q3": "q3_full_history"}
+FROM_VIEW = {"q2": "q2_from_view"}
 START = dt.datetime(2026, 10, 1, 18)
 
 
-def text(q, now):
-    return pathlib.Path(f"/lab/queries/{QUERIES[q]}.sql").read_text().replace(":'now'", f"'{now:%Y-%m-%d %H:%M:%S}'").rstrip().rstrip(";")
+def text(q, now, view=False):
+    return pathlib.Path(f"/lab/queries/{(FROM_VIEW if view else QUERIES)[q]}.sql").read_text().replace(":'now'", f"'{now:%Y-%m-%d %H:%M:%S}'").rstrip().rstrip(";")
 
 
 SERIAL = "-c max_parallel_workers_per_gather=0"     # a setting of the reader's connection only
 
 
-def run(q, now, options=""):
-    sql = text(q, now)
+def run(q, now, options="", view=False):
+    sql = text(q, now, view)
     with psycopg.connect(autocommit=True, options=options) as conn:
         t = time.perf_counter()
         rows = conn.execute(sql).fetchall()
