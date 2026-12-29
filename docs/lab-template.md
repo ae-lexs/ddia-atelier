@@ -10,6 +10,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 - Every documented step is a `make` target.
 - Work is committed straight to `main`, with the subject prefixed by the lab's folder name (`metastable-lab: …`), or `docs:` for the root.
 - Numbers are measured under [`measurement-protocol.md`](measurement-protocol.md) and cite it by version.
+- Explore with windows of 2 to 3 minutes, labeled exploratory. Then run the full-length windows on the chosen design only, in two sessions. Protocol §1.4 says what an exploratory number can decide.
 - Labs don't use the realtime messaging platform, including for "Tried on". derivation-lab's existing text stays.
 - The code inside a lab is free. Only where it lives is fixed.
 
@@ -72,7 +73,7 @@ The first section of every README, for a reader who doesn't know the chapter. It
 
 - **Interactive page:** from the first lab after `derivation-lab` on, every lab also has an interactive page that includes the walkthrough, in `docs/lectures/`. `docs/WALKTHROUGH.md` stays required, and is the source for its steps.
 - **Who makes them:** Claude makes the pages and their PDFs in the chat, Alexis downloads them, and Claude Code only adds and pushes them. No lab generates a PDF.
-- **Names:** `docs/pdf/<slug>.pdf` has the same name as `docs/lectures/<slug>.html`.
+- **Names:** `docs/pdf/<slug>.pdf` has the same name as `docs/lectures/<slug>.html`. Every page has one, the interactive page too.
 
 ## 3. Folder layout
 
@@ -169,14 +170,13 @@ Every target with a `##` description appears in the README's "Run it".
 
 `make check-labs`, from the repo root, checks every lab against this document, and GitHub Actions runs it on every push. It reads the sections, their order and the "Start here" rows from the tables above, so a change here changes the check. It also checks the walkthrough's parts, the `make` targets, the ADR, lecture and findings links, the root README's row, and every internal link.
 
-For new labs it also checks the setup, the folders, the ADRs and the reports against sections 3 and 5, and reads the folder names and ADR sections from there. These labs came before those rules. They are exempt from that part only, and their files are not moved or renamed:
+For `derivation-lab` and every later lab it also checks the setup, the folders, the ADRs and the reports against sections 3 and 5, and reads the folder names and ADR sections from there. Three labs came before those rules. They are exempt from that part only, and their files are not moved or renamed:
 
 | Exempt lab | Reason |
 |---|---|
 | `snowset-lab` | Its tools image's files are at the root, not in `tools/`, and it has no `.env.example` |
 | `metastable-lab` | No `.env.example`; Postgres pinned to a major version only; a comparison file directly in `runs/`; ADR-001 predates the ADR format |
 | `data-models-lab` | Both ADRs predate the ADR format; three data files in `reports/`; some generated reports don't name their command under the title |
-| `derivation-lab` | It meets these rules today; exempt because it predates them |
 
 It can't tell whether a walkthrough still works or whether the text is clear. Run a changed walkthrough from a clean clone before committing it. On `main` the check reports a problem after the push; it doesn't block it.
 
@@ -188,6 +188,7 @@ It can't tell whether a walkthrough still works or whether the text is clear. Ru
 
 ## Changelog
 
+- **2026-12-29**: Exploratory and full-length windows (protocol §1.4); `derivation-lab` no longer exempt from the structure checks.
 - **2026-12-29**: Setup, folders, ADRs and reports checked in new labs; interactive page; no generated PDFs; new artifacts.
 - **2026-12-29**: "Start here" required, first; working agreement after "Run it"; `make check-labs` checks this document's rules.
 - **2026-12-29**: `docs/WALKTHROUGH.md` required in every lab.

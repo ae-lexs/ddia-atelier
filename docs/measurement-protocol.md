@@ -11,6 +11,9 @@ Every lab that reports a number cites this protocol by version and section, for 
 2. **Medians always.** Every reported latency has a median.
 3. **Tails only with 100 or more samples.** A p95 or p99 from fewer samples is not reported as a tail. With 10 runs, the p95 sits between the 9th and the 10th value: report the max instead, labeled as the max.
 4. **Ranges across sessions.** A number that a decision depends on is reported as the range over at least two sessions, never as one run. On a laptop, run-to-run variance can exceed the gap being measured.
+   - **Explore short, confirm long.** Explore the options with windows of 2 to 3 minutes, and label their numbers exploratory. Then run the full-length windows on the chosen design only, in two sessions.
+   - **What an exploratory number can decide.** It may rule an option out only when the option loses by clearly more than the variation between runs. Close options stay open, or are decided for another stated reason.
+   - **An ADR's targets rest on the full-length runs.**
 5. **Raw output is committed.** The runs a report or ADR cites are copied to `runs/<run-id>/` and committed. Scratch output stays in the git-ignored `results/` or `logs/`.
 6. **Units are named.** Time is client wall time unless the cell says otherwise. Work is in the store's own unit (rows, documents and keys, db hits) and compared only within one store.
 
@@ -51,5 +54,6 @@ For a service under offered load: metastable-lab, derivation-lab's replay.
 
 ## Changelog
 
+- **2026-12-29**: §1.4: short exploratory windows, what they can decide, and full-length windows in two sessions on the chosen design only. For results from this date; published results keep their wording.
 - **2026-12-29**: `derivation-lab` named under both profiles; no rule changed.
 - **2026-12-26**: v1. Profile A from data-models-lab's protocol, profile B from metastable-lab's phase report; 100-sample rule for tails.
