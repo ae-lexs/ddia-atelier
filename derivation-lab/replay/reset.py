@@ -20,6 +20,7 @@ def main():
         q(f"ALTER TABLE core.trips SET (fillfactor = {ff})")      # a window may have lowered it for live trips
         q("DROP INDEX IF EXISTS core.trips_in_progress")          # brief 02's dispatcher index
         q("DROP INDEX IF EXISTS core.trips_written_at")           # the Parquet copy's index
+        q("DROP INDEX IF EXISTS core.trips_pickup_at")            # Q2's index
         q("DROP MATERIALIZED VIEW IF EXISTS core.q2_by_hour_zone")
         q("DROP TABLE IF EXISTS core.replay_clock")
         gone = q("DELETE FROM core.trips WHERE trip_id > %s", max_id).rowcount

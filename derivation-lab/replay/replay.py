@@ -295,6 +295,7 @@ def main():
     p.add_argument("--paced", action="store_true", help="three readers on their own schedules (PACE), instead of --read")
     p.add_argument("--serial-reader", action="store_true", help="with --paced: no parallel query on the readers' connections")
     p.add_argument("--dispatcher-index", action="store_true", help="create the partial index of trips in progress before seeding; reset-replay drops it")
+    p.add_argument("--pickup-index", action="store_true", help="create a BRIN index on pickup_at before seeding, so that Q2 skips older months; reset-replay drops it")
     p.add_argument("--view", action="store_true", help="with --paced: Q2 reads a materialized view, refreshed every minute")
     p.add_argument("--parquet", metavar="INDEX", choices=["none", "brin", "btree", "recent"], help="with --paced: Q2 and Q3 read a Parquet copy, exported every minute with this index on written_at")
     p.add_argument("--watch", action="store_true", help="sample what the writers wait on, CPU and disk (measure/watch.py)")
@@ -346,6 +347,11 @@ def main():
         t = time.perf_counter()
         conn.execute("CREATE INDEX trips_in_progress ON core.trips (pickup_zone) WHERE dropoff_at IS NULL")
         index_s = round(time.perf_counter() - t, 2)
+    pickup_s = None
+    if args.pickup_index:
+        t = time.perf_counter()
+        conn.execute("CREATE INDEX trips_pickup_at ON core.trips USING brin (pickup_at)")
+        pickup_s = round(time.perf_counter() - t, 2)
     heap_before_seeds = pgstate.snapshot(conn)["size"]["heap"]
     with conn.transaction(), conn.cursor() as cur:
         trips.copy_rows(cur, seeds)
@@ -459,6 +465,8 @@ def main():
         out["timing"]["by_query"] = by_query(ev, [[r["at"], r["until"], q] for q, rs in runs.items() for r in rs], args.minutes * 60)
     if args.dispatcher_index:
         out["dispatcher_index"] = {"create_s": index_s}
+    if args.pickup_index:
+        out["pickup_index"] = {"create_s": pickup_s}
     if args.watch:
         out["watch"] = json.loads((SPOOL / "watch.json").read_text())
     # An autovacuum still at work would be cancelled by the manual VACUUM, and its cost lost.

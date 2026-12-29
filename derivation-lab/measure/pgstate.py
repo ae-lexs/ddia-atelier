@@ -32,6 +32,7 @@ def snapshot(conn):
          "size": one(conn, f"SELECT pg_relation_size('{TABLE}') AS heap, pg_relation_size('{TABLE}_pkey') AS pk")}
     s["size"]["dispatcher_index"] = one(conn, "SELECT pg_relation_size(to_regclass('core.trips_in_progress')) AS b")["b"]
     s["size"] |= one(conn, """SELECT pg_relation_size(to_regclass('core.trips_written_at')) AS written_at_index,
+                                     pg_relation_size(to_regclass('core.trips_pickup_at')) AS pickup_index,
                                      pg_total_relation_size(to_regclass('core.q2_by_hour_zone')) AS q2_view""")
     s["refreshes"] = one(conn, "SELECT coalesce(sum(calls), 0)::bigint AS calls, coalesce(sum(wal_bytes), 0)::bigint AS wal_bytes, coalesce(round(sum(total_exec_time)), 0)::bigint AS exec_ms "
                                "FROM pg_stat_statements WHERE query ILIKE 'refresh materialized view%'")
