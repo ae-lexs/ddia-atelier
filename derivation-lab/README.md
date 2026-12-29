@@ -6,15 +6,17 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md).
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02, part A, is done: [`reports/OPTIONS.md`](reports/OPTIONS.md). Part B waits for Alexis's review of the targets.
 
 ## Working agreement
 
 | Artifact | Written by |
 |---|---|
-| The lab's concept (data derivation) and the seconds, minutes and 1-hour budgets | Alexis |
+| The lab's concept (data derivation) and the first budgets, seconds and minutes | Alexis |
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | Brief 01 | Claude |
+| The write target and the analyst's 1 hour | proposed by Claude, accepted by Alexis on 2026-12-28 |
+| The other targets: the three response times, and 5 seconds and 5 minutes of staleness | proposed by Claude; working targets until Alexis reviews them after part A of brief 02 |
 | Brief 01b (addendum) | carried over by Alexis; who drafted it is not recorded |
 | Loading rules and measurement windows (Data, Method) | proposed by Claude, accepted by Alexis with conditions |
 | Schema, queries, loader, replayer, measurement harness, `PROFILE.md`, this README | Claude |
@@ -24,13 +26,17 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 
 [`docs/UPDATE-PATH.md`](docs/UPDATE-PATH.md): when an update has to touch the indexes, and who pays for it.
 
-## Readers
+## Readers and targets
 
-| Query | Reader | Freshness budget |
-|---|---|---|
-| Q1: trips in progress now, by pickup zone | dispatcher | seconds |
-| Q2: trips, revenue and average duration by pickup hour and zone, last 30 replayed days | operations dashboard | minutes |
-| Q3: tipping by month over the full history, filtered on fields nobody would index | analyst | 1 hour |
+| Query | Reader | Answer within | Can be stale by |
+|---|---|---|---|
+| Q1: trips in progress now, by pickup zone | dispatcher | 100 ms | 5 seconds |
+| Q2: trips, revenue and average duration by pickup hour and zone, last 30 replayed days | operations dashboard | 1 second | 5 minutes |
+| Q3: tipping by month over the full history, filtered on fields nobody would index | analyst | 5 seconds | 1 hour |
+
+**Writes, with readers on:** the replay stays on schedule, and p95 commit time is at most twice its no-reader value.
+
+Who set which target is in the working agreement.
 
 ## Method
 
@@ -103,6 +109,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 | `make baseline RUN=… SESSION=… RATES="a b c" MIDDLE=b LOWER=…` | One baseline session |
 | `make baseline-report RUN=…` | Copy the run to `runs/` and write `reports/BASELINE.md` |
 | `make reader-windows RUN=…`, `make reader-report RUN=…` | Two watched windows, without and with a reader, and their report |
+| `make part-a RUN=…`, `make options-report RUN=…` | Brief 02, part A: the four runs, and their report |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Data
@@ -141,7 +148,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, row sizes, the report
 ├── scripts/        # one window, one read set, one baseline session, host sleeps
-├── reports/        # PROFILE.md, BASELINE.md, READER.md
+├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md
 ├── runs/           # raw results of the measured windows
 ├── docs/           # UPDATE-PATH.md, predictions.md, briefs/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
@@ -163,11 +170,19 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 - **Disk reads aren't the main cause.** The flush stayed about three times slower after the scans came from memory. In a separate probe, five processes copying memory slowed a plain flush 3 to 4 times with no disk reads at all. So the likely cause is the CPU and memory traffic of the scans, on this virtual machine.
 - **The HOT share fell from 45.4% to 31.0%.** Likely because an open query keeps old row versions from being pruned; not tested.
 
+**The price of each change** (brief 02, part A; one session, one run per option; [`reports/OPTIONS.md`](reports/OPTIONS.md)). Readers ask at a plausible pace: Q1 every 5 s, Q2 every 30 s, Q3 every 5 min.
+
+- **No copy:** commit p95 is 2.24 ms against a target of 0.99, and the replay falls behind schedule. Q1 and Q2 miss their response times.
+- **No parallel query for the readers:** the replay stays on schedule and commit p95 is 1.02 ms, just over the target. Q1 and Q2 still miss.
+- **Dispatcher index:** commit p95 is 0.64 ms and Q1 answers in 32 ms (p95). Every target is met but one: Q2 takes 2.4 s against 1 s.
+- **HOT share with the index:** 0 of 1,795,055 updates; the prediction was close to 0%. At fillfactor 47 it is also 0, so the free space no longer helps. WAL per trip end goes from 311 to 340 B at fillfactor 100, and from 236 to 304 B at 47.
+- **Flushes here don't reach stable storage** (0.043 ms, against 4.1 ms to force data to the same Mac's drive), so the slowdown ratios are specific to this machine.
+
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - `make load-history` rebuilds the table from `data/raw/`.
-- Next: baseline session 2, on another day; then Alexis sets the read targets and freshness budgets.
+- Next: Alexis reviews the targets, then brief 02, part B. Baseline session 2 runs on another day, only for the numbers the ADR will cite.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -179,6 +194,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 ## Changelog
 
+- **2026-12-28**: Brief 02, part A: paced readers, no parallel query, dispatcher index; read and write targets.
 - **2026-12-28**: The reader effect, two windows; the load check moved after the preparation; the analyst's freshness budget is 1 hour.
 - **2026-12-28**: Baseline session 1; two of five windows invalid.
 - **2026-12-28**: `core.trips`, loader, replayer and baseline harness; brief 01b.

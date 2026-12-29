@@ -23,16 +23,19 @@ def text(q, now):
     return pathlib.Path(f"/lab/queries/{QUERIES[q]}.sql").read_text().replace(":'now'", f"'{now:%Y-%m-%d %H:%M:%S}'").rstrip().rstrip(";")
 
 
-def run(q, now):
+SERIAL = "-c max_parallel_workers_per_gather=0"     # a setting of the reader's connection only
+
+
+def run(q, now, options=""):
     sql = text(q, now)
-    with psycopg.connect(autocommit=True) as conn:
+    with psycopg.connect(autocommit=True, options=options) as conn:
         t = time.perf_counter()
         rows = conn.execute(sql).fetchall()
         return round((time.perf_counter() - t) * 1000, 2), len(rows)
 
 
-def explain(q, now):
-    with psycopg.connect(autocommit=True) as conn:
+def explain(q, now, options=""):
+    with psycopg.connect(autocommit=True, options=options) as conn:
         sql = text(q, now)
         plan = conn.execute(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {sql}").fetchone()[0][0]
     top = plan["Plan"]

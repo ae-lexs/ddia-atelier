@@ -141,6 +141,35 @@ def reader(ready, go, t0, done, args, start, limit):
     (SPOOL / "reads.json").write_text(json.dumps({"runs": out, "explain": explains, "spans": spans, "ended_at": clock()}))
 
 
+# Brief 02's paced readers: seconds between questions, and when the first is asked.
+# Each reader has its own schedule; Q3's meets the other two, the worst moment.
+PACE = {"q1": (5, 0), "q2": (30, 0), "q3": (300, 150)}
+
+
+def paced(q, ready, go, t0, done, args, start, limit):
+    """One reader that asks on a schedule, whether or not the last answer was quick."""
+    import polars as pl
+    import reads
+    due = pl.read_parquet(SPOOL / "due.parquet")["due"]
+    every, at = PACE[q]
+    options = reads.SERIAL if args.serial_reader else ""
+    out = []
+    ready.wait()
+    go.wait()
+    clock = lambda: time.monotonic() - t0.value
+    while at < limit:
+        time.sleep(max(0, at - clock()))
+        committed, asked = sum(done), clock()
+        ms, n = reads.run(q, start + dt.timedelta(seconds=asked * args.rate), options)
+        got = clock()
+        # The first event the snapshot may lack: the answer is as old as the moment it was due.
+        missing = due[committed] if committed < len(due) else got
+        out.append({"at": round(asked, 4), "until": round(got, 4), "late_s": round(asked - at, 3), "ms": ms, "rows": n,
+                    "events_behind": int(due.search_sorted(got, side="right")) - committed, "stale_s": round(max(0, got - missing), 3)})
+        at += every
+    (SPOOL / f"reads-{q}.json").write_text(json.dumps(out))
+
+
 def quantiles(s):
     if s.is_empty():
         return None
@@ -173,12 +202,15 @@ def summarize(ev, minutes):
 
 
 def by_query(ev, spans, limit):
-    """Commit times by the query that was running when the event was sent; "none" is the gap between two queries."""
+    """Commit times by the queries that were running when the event was sent ("q1+q2" if both); "none" if no query was."""
     import polars as pl
-    runs = pl.DataFrame(spans, schema=["at", "until", "q"], orient="row").sort("at")
-    e = ev.filter(pl.col("sent") < limit).sort("sent").join_asof(runs, left_on="sent", right_on="at").with_columns(
-        pl.when(pl.col("sent") < pl.col("until")).then(pl.col("q")).otherwise(pl.lit("none")).alias("q"))
-    return {q: quantiles(e.filter(pl.col("q") == q)["ms"]) for q in ("q1", "q2", "q3", "none")}
+    e = ev.filter(pl.col("sent") < limit).sort("sent")
+    for q in ("q1", "q2", "q3"):
+        runs = pl.DataFrame([s[:2] for s in spans if s[2] == q], schema={"at": pl.Float64, "until": pl.Float64}, orient="row").sort("at")
+        e = e.join_asof(runs, left_on="sent", right_on="at").with_columns(
+            pl.when(pl.col("sent") < pl.col("until")).then(pl.lit(q)).alias(q)).drop("at", "until", strict=False)
+    e = e.with_columns(pl.concat_str("q1", "q2", "q3", separator="+", ignore_nulls=True).alias("q"))
+    return {(q or "none"): quantiles(e.filter(pl.col("q") == q)["ms"]) for q in sorted(e["q"].unique().to_list())}
 
 
 def wait_for_go(token):
@@ -203,6 +235,9 @@ def main():
     p.add_argument("--seed-only", action="store_true", help="load the state at --start and stop: the idle reads run on it")
     p.add_argument("--read", action="store_true")
     p.add_argument("--read-all", action="store_true", help="with --read: repeat the queries until the window ends")
+    p.add_argument("--paced", action="store_true", help="three readers on their own schedules (PACE), instead of --read")
+    p.add_argument("--serial-reader", action="store_true", help="with --paced: no parallel query on the readers' connections")
+    p.add_argument("--dispatcher-index", action="store_true", help="create the partial index of trips in progress before seeding; reset-replay drops it")
     p.add_argument("--watch", action="store_true", help="sample what the writers wait on, CPU and disk (measure/watch.py)")
     p.add_argument("--wait-for-go", metavar="TOKEN", help="when prepared, wait for scripts/window.sh to find the machine quiet")
     p.add_argument("--live-fillfactor", type=int, help="set core.trips to this before seeding: history pages keep theirs")
@@ -214,6 +249,7 @@ def main():
     import psycopg
     import machine
     import pgstate
+    import reads
     import trips
     import watch
 
@@ -246,6 +282,11 @@ def main():
               "fare_cents": live.filter(over)["cents"].sum()}
     if args.live_fillfactor:
         conn.execute(f"ALTER TABLE core.trips SET (fillfactor = {args.live_fillfactor:d})")
+    index_s = None
+    if args.dispatcher_index:
+        t = time.perf_counter()
+        conn.execute("CREATE INDEX trips_in_progress ON core.trips (pickup_zone) WHERE dropoff_at IS NULL")
+        index_s = round(time.perf_counter() - t, 2)
     heap_before_seeds = pgstate.snapshot(conn)["size"]["heap"]
     with conn.transaction(), conn.cursor() as cur:
         trips.copy_rows(cur, seeds)
@@ -276,12 +317,14 @@ def main():
     ctx = mp.get_context("spawn")
     go, t0 = ctx.Event(), ctx.Value("d", 0.0)
     done = ctx.RawArray("q", n_workers)
-    ready = ctx.Barrier(n_workers + 1 + args.read + args.watch)
+    ready = ctx.Barrier(n_workers + 1 + args.read + args.watch + len(PACE) * args.paced)
     deadline = 0 if args.rate else args.minutes * 60
     mem = lambda f: int(pathlib.Path(f"/sys/fs/cgroup/{f}").read_text())
     procs = [ctx.Process(target=worker, args=(k, ready, go, t0, done, deadline)) for k in range(n_workers)]
     if args.read:
         procs.append(ctx.Process(target=reader, args=(ready, go, t0, done, args, start, args.minutes * 60)))
+    if args.paced:
+        procs += [ctx.Process(target=paced, args=(q, ready, go, t0, done, args, start, args.minutes * 60)) for q in PACE]
     if args.watch:
         procs.append(ctx.Process(target=watch.watch, args=(ready, go, t0, args.minutes * 60, SPOOL / "watch.json")))
     for x in procs:
@@ -333,6 +376,12 @@ def main():
         out["reads"] = json.loads((SPOOL / "reads.json").read_text())
         out["reads"]["whole_window"] = args.read_all
         out["timing"]["by_query"] = by_query(ev, out["reads"]["spans"], args.minutes * 60)
+    if args.paced:
+        runs = {q: json.loads((SPOOL / f"reads-{q}.json").read_text()) for q in PACE}
+        out["paced"] = {"serial": args.serial_reader, "pace": PACE, "runs": runs}
+        out["timing"]["by_query"] = by_query(ev, [[r["at"], r["until"], q] for q, rs in runs.items() for r in rs], args.minutes * 60)
+    if args.dispatcher_index:
+        out["dispatcher_index"] = {"create_s": index_s}
     if args.watch:
         out["watch"] = json.loads((SPOOL / "watch.json").read_text())
     # An autovacuum still at work would be cancelled by the manual VACUUM, and its cost lost.
@@ -344,6 +393,8 @@ def main():
             "SELECT count(*), count(dropoff_at), coalesce((sum(fare_amount) * 100)::bigint, 0) FROM core.trips WHERE trip_id > %s", (state["max_trip_id"],)).fetchone()
         got = {"rows": rows, "ended": ended, "fare_cents": cents}
         out["check"] = {"expected": expect, "got": got, "ok": got == expect and ev.height == n_events}
+    if args.paced:      # the plans, on the idle table the window left
+        out["paced"]["explain"] = {q: reads.explain(q, end, reads.SERIAL if args.serial_reader else "") for q in PACE}
     dest = pathlib.Path("/lab/results") / args.name
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "window.json").write_text(json.dumps(out, indent=1, default=str) + "\n")

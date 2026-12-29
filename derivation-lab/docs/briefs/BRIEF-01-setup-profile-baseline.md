@@ -93,7 +93,7 @@ Fill the template's required sections. Working agreement so far:
 
 | Artifact | Written by |
 |---|---|
-| The lab's concept (data derivation) and the seconds, minutes and 1-hour budgets | Alexis |
+| The lab's concept (data derivation) and the seconds and minutes budgets | Alexis |
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | This brief | Claude |
 

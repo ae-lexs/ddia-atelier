@@ -30,6 +30,7 @@ def snapshot(conn):
          "table": one(conn, "SELECT n_tup_ins, n_tup_upd, n_tup_hot_upd, n_tup_newpage_upd, n_live_tup, n_dead_tup, "
                             "autovacuum_count, total_autovacuum_time, autoanalyze_count, last_autovacuum::text FROM pg_stat_user_tables WHERE relid = %s::regclass", TABLE),
          "size": one(conn, f"SELECT pg_relation_size('{TABLE}') AS heap, pg_relation_size('{TABLE}_pkey') AS pk")}
+    s["size"]["dispatcher_index"] = one(conn, "SELECT pg_relation_size(to_regclass('core.trips_in_progress')) AS b")["b"]
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
         s["statements"] = {r.pop("kind"): r for r in cur.execute(
             "SELECT CASE WHEN query ILIKE 'insert into core.trips%%' THEN 'insert' ELSE 'update' END AS kind, sum(calls)::bigint AS calls, "
