@@ -82,25 +82,25 @@ All at `RATE` 2000 with paced readers. Limits: commit p95 0.99 ms, Q2 1 s, Q3 5 
 |---|---|
 | Every trip that ends | 340 B of WAL instead of 311, and no HOT updates |
 | The dashboard's users | Answers up to 3 minutes 33 seconds old on arrival in session 2. The worst possible is about 4 minutes 40, on a screen that asks every 30 s (calculated; the budget is 5 minutes) |
-| Whoever runs it | A schedule, and an alert on the view's age: a refresh that stops raises no error in the dashboard |
+| The operator | A schedule, and an alert on the view's age: a refresh that stops raises no error in the dashboard |
 | The analyst | Response times that grow with history, until trigger 1 |
 
 A bad refresh is repaired by the next one. That, and running nothing outside Postgres, is the view's advantage over the Parquet copy.
 
 ## 7. Alternatives considered
 
-- **Parquet copy with DuckDB.** Meets every target, and is the fastest for Q3. Against the view as first measured it used a seventh of the CPU; the pickup index and a 4-minute refresh closed that gap. It adds an export, reconciliation, and 1,440 files a day to merge, at a cost not measured. Section 1 says when to move. **Its known trap:** an export "up to now" by timestamp lost a trip for good when a slow transaction committed behind it. Any copy fed by timestamp has this risk. Ours stops at the oldest open transaction.
+- **Parquet copy with DuckDB.** Meets every target, and is the fastest for Q3. Against the view as first measured it used a seventh of the CPU; the pickup index and a 4-minute refresh closed that gap. It adds an export, reconciliation, and 1,440 files a day to merge, at a cost not measured. Section 1 says when to move. **Its known trap:** an export "up to now" by timestamp lost a trip for good when a slow transaction committed behind it. Any copy fed by timestamp risks this. Ours stops at the oldest open transaction.
 - **Two indexes, no copy.** Misses only Q2, and more `work_mem` on the dashboard's connection didn't fix it. At 512 MB, Q2 groups in memory (about 92 MB per connection) for half the CPU, but without parallel workers: 0.93 to 0.97 s idle, 1.50 s under traffic. Postgres overestimates the groups sixteenfold, so statistics on the hour might help. Not tested.
 - **Read replica. Not measured.** Its benefit is separate hardware, which one laptop can't show. It might protect the writers, but the query would do the same work, so Q2 wouldn't be expected to get under 1 second.
-- **Turning off parallel query for the readers.** Nothing to keep in sync, but Q1 and Q2 still miss.
-- **A change stream (Debezium).** More to run than these budgets need.
+- **No parallel query for the readers.** Q1 and Q2 still miss.
+- **A change stream (Debezium).** More than these budgets need.
 
 ## 8. Residual risk
 
 1. **The analyst is only paced, not limited.** Nothing stops someone from asking Q3 without a pause.
 2. **Restarts.** The slow start came with many small disk reads and slow WAL flushes. The cause isn't proven, seen once.
 3. **One laptop, one night.** The designs are compared by work done, not by isolation. Flushes here don't reach stable storage, so the slowdown ratios belong to this machine.
-4. **BRIN depends on physical order.** A backfill or a rewrite in another order could silently make the refresh read the whole table again. Watch the refresh's duration.
+4. **BRIN depends on physical order.** A backfill or a rewrite in another order could silently make the refresh read the whole table again. Watch its duration.
 
 ## References
 
