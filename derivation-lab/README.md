@@ -227,7 +227,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 - **Costs that grow with history** need the formula again at next year's size.
 - **When the limit is something else,** such as locks, network or memory, count that instead of CPU-seconds.
 
-**Tried on:** open. The lab can't be closed until it is.
+**Tried on:** The ADRs of my realtime messaging platform (003, 011 and 022), reviewed with Claude on 2026-12-28. A review on paper; nothing was run. It pointed to two places where an event might be lost between the write and Kafka, and that added the question "if an update never arrives, who notices?". Whether other ADRs already cover them was not checked.
 
 ## If I came back
 

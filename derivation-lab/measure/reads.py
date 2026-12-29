@@ -35,9 +35,9 @@ def run(q, now, options="", view=False):
         return round((time.perf_counter() - t) * 1000, 2), len(rows)
 
 
-def explain(q, now, options=""):
+def explain(q, now, options="", view=False):
     with psycopg.connect(autocommit=True, options=options) as conn:
-        sql = text(q, now)
+        sql = text(q, now, view)
         plan = conn.execute(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {sql}").fetchone()[0][0]
     top = plan["Plan"]
     return {"shared_hit": top["Shared Hit Blocks"], "shared_read": top["Shared Read Blocks"],

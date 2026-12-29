@@ -103,6 +103,15 @@ def worker(k, ready, go, t0, done, deadline):
                  schema={"kind": pl.Int8, "due": pl.Float64, "sent": pl.Float64, "ms": pl.Float32}).write_parquet(SPOOL / f"{k}.out.parquet")
 
 
+def asks(args, q):
+    """How this reader's connection asks: its settings, and whether it reads the view."""
+    import reads
+    options = reads.SERIAL if args.serial_reader else ""
+    if q == "q2" and args.dashboard_work_mem:
+        options += f" -c work_mem={args.dashboard_work_mem}MB"
+    return {"options": options.strip(), "view": args.view and q == "q2"}
+
+
 def reader(ready, go, t0, done, args, start, limit):
     """Q1 to Q3 in rounds while the replay runs: Q1 100 times, Q2 and Q3 10 times, one untimed run each first.
     With --read-all the rounds repeat until the window ends."""
@@ -119,7 +128,7 @@ def reader(ready, go, t0, done, args, start, limit):
     spans = []      # every run, untimed ones and EXPLAINs too: [from, to, query]
     def during(q, f):
         at = clock()
-        got = f(q, now())
+        got = f(q, now(), **asks(args, q))
         spans.append([round(at, 4), round(clock(), 4), q])
         return got
     for q in reads.QUERIES:
@@ -142,9 +151,10 @@ def reader(ready, go, t0, done, args, start, limit):
     (SPOOL / "reads.json").write_text(json.dumps({"runs": out, "explain": explains, "spans": spans, "ended_at": clock()}))
 
 
-# Brief 02's paced readers: seconds between questions, and when the first is asked.
+# The paced readers: seconds between questions, and when the first is asked. Q1 asked
+# every 5 s until ADR-001 was drafted; its limit counts what is on the screen.
 # Each reader has its own schedule; Q3's meets the other two, the worst moment.
-PACE = {"q1": (5, 0), "q2": (30, 0), "q3": (300, 150)}
+PACE = {"q1": (2, 0), "q2": (30, 0), "q3": (300, 150)}
 
 
 # Brief 02, part B: a copy is brought up to date every --keep-every seconds. The first
@@ -199,7 +209,6 @@ def paced(q, ready, go, t0, done, args, start, limit, as_of):
     import reads
     due = pl.read_parquet(SPOOL / "due.parquet")["due"]
     every, at = PACE[q]
-    options = reads.SERIAL if args.serial_reader else ""
     out = []
     copied = args.view and q == "q2" or args.parquet and q in ("q2", "q3")
     if args.parquet and copied:
@@ -217,7 +226,7 @@ def paced(q, ready, go, t0, done, args, start, limit, as_of):
             n = len(duck.execute(parquet.text(q, now, args.name)).fetchall())
             ms = round((time.perf_counter() - t) * 1000, 2)
         else:
-            ms, n = reads.run(q, now, options, view=bool(copied))
+            ms, n = reads.run(q, now, **asks(args, q))
         got = clock()
         # The first event the snapshot may lack: the answer is as old as the moment it was due.
         missing = copy_as_of if copied else due[committed] if committed < len(due) else got
@@ -294,9 +303,10 @@ def main():
     p.add_argument("--read-all", action="store_true", help="with --read: repeat the queries until the window ends")
     p.add_argument("--paced", action="store_true", help="three readers on their own schedules (PACE), instead of --read")
     p.add_argument("--serial-reader", action="store_true", help="with --paced: no parallel query on the readers' connections")
+    p.add_argument("--dashboard-work-mem", type=int, metavar="MB", help="work_mem of the dashboard's connection only")
     p.add_argument("--dispatcher-index", action="store_true", help="create the partial index of trips in progress before seeding; reset-replay drops it")
     p.add_argument("--pickup-index", action="store_true", help="create a BRIN index on pickup_at before seeding, so that Q2 skips older months; reset-replay drops it")
-    p.add_argument("--view", action="store_true", help="with --paced: Q2 reads a materialized view, refreshed every --keep-every seconds")
+    p.add_argument("--view", action="store_true", help="Q2 reads a materialized view, refreshed every --keep-every seconds")
     p.add_argument("--keep-every", type=int, default=60, help="seconds between refreshes or exports")
     p.add_argument("--parquet", metavar="INDEX", choices=["none", "brin", "btree", "recent"], help="with --paced: Q2 and Q3 read a Parquet copy, exported every minute with this index on written_at")
     p.add_argument("--watch", action="store_true", help="sample what the writers wait on, CPU and disk (measure/watch.py)")
@@ -464,6 +474,7 @@ def main():
         runs = {q: json.loads((SPOOL / f"reads-{q}.json").read_text()) for q in PACE}
         out["paced"] = {"serial": args.serial_reader, "pace": PACE, "runs": runs}
         out["timing"]["by_query"] = by_query(ev, [[r["at"], r["until"], q] for q, rs in runs.items() for r in rs], args.minutes * 60)
+    out["dashboard_work_mem_mb"] = args.dashboard_work_mem
     if args.dispatcher_index:
         out["dispatcher_index"] = {"create_s": index_s}
     if args.pickup_index:
@@ -491,7 +502,7 @@ def main():
             sizes = sorted(p.stat().st_size for p in parquet.folder(args.name).glob("trips-*.parquet"))
             out["copy"]["files"] = {"count": len(sizes), "bytes": sum(sizes), "sizes": sizes}
     if args.paced:      # the plans, on the idle table the window left
-        out["paced"]["explain"] = {q: reads.explain(q, end, reads.SERIAL if args.serial_reader else "") for q in PACE}
+        out["paced"]["explain"] = {q: reads.explain(q, end, **asks(args, q)) for q in PACE}
     dest = pathlib.Path("/lab/results") / args.name
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "window.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
