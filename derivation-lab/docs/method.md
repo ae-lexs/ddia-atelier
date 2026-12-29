@@ -48,8 +48,8 @@ What differs from, or adds to, [protocol v1](../../docs/measurement-protocol.md)
   | B-tree, trips finished since the copy was built | 2 MB | 424 B |
   | B-tree, all finished trips | 128 MB | 424 B |
 
-- **Two indexes or the view** (rule set by Alexis; the margins are Claude's, written on 2026-12-28 before the windows): two indexes and no copy if Q2's median is at most 1 s and commit p95 at most 0.99 ms. It is too close to call if either is within 10% of its limit, or if Q2's median in the window and idle fall on different sides of 1 s.
-- **More `work_mem` for the dashboard** (rule set by Alexis on 2026-12-28): no copy if Q2's median is at most 0.9 s, idle and in a 3-minute window, and commit p95 is within its limit.
+- **Two indexes or the view** (proposed by Claude, accepted by Alexis; written on 2026-12-28 before the windows): two indexes and no copy if Q2's median is at most 1 s and commit p95 at most 0.99 ms. It is too close to call if either is within 10% of its limit, or if Q2's median in the window and idle fall on different sides of 1 s.
+- **More `work_mem` for the dashboard** (proposed by Claude, accepted by Alexis on 2026-12-28): no copy if Q2's median is at most 0.9 s, idle and in a 3-minute window, and commit p95 is within its limit.
 
 ## References
 
@@ -58,4 +58,5 @@ What differs from, or adds to, [protocol v1](../../docs/measurement-protocol.md)
 
 ## Changelog
 
+- **2026-12-29**: The two rules' authorship corrected: proposed by Claude, accepted by Alexis.
 - **2026-12-29**: Moved here from the README's Method.

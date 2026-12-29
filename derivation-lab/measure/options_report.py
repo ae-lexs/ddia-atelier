@@ -157,7 +157,7 @@ def pickup_section(w, table, d, i, copies, limit):
     per = lambda x: writer_cpu(x) / x["events"]["sent"] * 1e6
     w(f"- **The index's cost:** {d['postgres']['size_after']['pickup_index'] / 1e6:.2f} MB, built in {d['pickup_index']['create_s']:.1f} s; {wal(d):.0f} B of WAL per trip end against {wal(i):.0f} with the dispatcher index alone, so no visible extra. "
       f"The writers used {per(d):.1f} µs of CPU per event against {per(i):.1f}; option 4, which has the same indexes as option 3, used {per(copies['view']):.1f}, so the difference is within what two windows differ by.")
-    w("- **So, by the rule set beforehand:** the dispatcher index and the view, refreshed every 4 minutes, and the pickup index stays because it makes the refresh cheaper.")
+    w("- **So, by the rule set beforehand:** the dispatcher index and the view, refreshed every 4 minutes, and the pickup index stays because it makes the refresh cheaper. ADR-001 was then accepted with a refresh every 2 minutes ([`DESIGN.md`](DESIGN.md), section 3).")
     w()
     keep, read_v, read_p = st.median(cpu(runs["refresh with"])), mid(cv["q2 on the copy"]), mid(cp["copy_cpu"]["q2 on the copy"])
     export = mid(cp["copy_cpu"]["export of one minute"])

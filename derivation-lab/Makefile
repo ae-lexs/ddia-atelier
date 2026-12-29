@@ -9,7 +9,7 @@ MINUTES ?= 10
 export WORKERS ?= 4
 NAME ?= replay-r$(RATE)
 # ADR-001's design, as replay.py options.
-DESIGN ?= --dispatcher-index --pickup-index --view --keep-every 240
+DESIGN ?= --dispatcher-index --pickup-index --view --keep-every 120
 
 .DEFAULT_GOAL := help
 .PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows flush-probe reader-report options-windows copies-windows pickup-windows options-report work-mem-windows design-windows design-report

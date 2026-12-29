@@ -6,7 +6,7 @@
 
 ## Status
 
-Both baseline sessions and the three derived copies are measured. [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is proposed: two indexes, and a materialized view for the dashboard. With paced readers its design meets every target; it misses the write target with a non-stop reader and right after a restart ([`reports/DESIGN.md`](reports/DESIGN.md)).
+Both baseline sessions and the three derived copies are measured. [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is accepted: two indexes, and a materialized view for the dashboard, refreshed every 2 minutes. With a 4-minute refresh, paced readers met every target and a non-stop one missed the write target ([`reports/DESIGN.md`](reports/DESIGN.md)); 2 minutes has not run yet.
 
 ## Working agreement
 
@@ -19,9 +19,10 @@ Both baseline sessions and the three derived copies are measured. [ADR-001](adr/
 | Brief 01 | Claude |
 | Briefs 01b and 02 | carried over by Alexis; who drafted them is not recorded |
 | [Predictions](docs/predictions.md) | Alexis, after discussing the mechanism with Claude |
-| The rules that chose between two indexes and the view | Alexis; the margins for "too close to call" are Claude's |
+| The rules that chose between two indexes and the view | proposed by Claude, accepted by Alexis |
 | Schema, queries, loader, replayer, measurement harness, reports, this README | Claude |
-| ADR-001 and "What transfers" (drafts) | Claude, from Alexis's outline |
+| ADR-001 | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-29, with changes |
+| "What transfers" (draft) | Claude, from Alexis's outline |
 
 ## Concepts and readings
 
@@ -149,18 +150,18 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 - **The dispatcher index takes that share to 0,** as predicted, even with room on the page ([`OPTIONS.md`](reports/OPTIONS.md), section 3).
 - **One non-stop reader slows every commit:** p95 goes from 0.49 to 3.19 ms, because the writers wait longer for the WAL flush. Disk reads aren't the main cause ([`READER.md`](reports/READER.md)).
 - **With paced readers, the dispatcher index alone meets every target but Q2's 1 second;** at 5 seconds it would meet them all ([`OPTIONS.md`](reports/OPTIONS.md), section 1).
-- **Either copy brings Q2 under 1 second.** Refreshed every minute, the Parquet copy with DuckDB costs a seventh of the view's CPU, as predicted. With the pickup index and a 4-minute refresh, the two cost about the same (calculated; [`OPTIONS.md`](reports/OPTIONS.md), sections 5 and 6).
+- **Either copy brings Q2 under 1 second.** Refreshed every minute, the Parquet copy with DuckDB costs a seventh of the view's CPU, as predicted. With the pickup index and a slower refresh, the two cost about the same (calculated; [`OPTIONS.md`](reports/OPTIONS.md), sections 5 and 6, and [`DESIGN.md`](reports/DESIGN.md), section 3).
 - **Two indexes and no copy miss Q2's target,** also with more `work_mem` ([`DESIGN.md`](reports/DESIGN.md), section 4).
-- **The chosen design meets every target with paced readers.** With a non-stop one the write target is still missed, because Q3 stays on the table ([`DESIGN.md`](reports/DESIGN.md)).
+- **The chosen design, run with a 4-minute refresh, meets every target with paced readers.** With a non-stop one the write target is still missed, because Q3 stays on the table ([`DESIGN.md`](reports/DESIGN.md)).
 - **Flushes here don't reach stable storage,** so the slowdown ratios belong to this machine ([`OPTIONS.md`](reports/OPTIONS.md), section 7).
 
 ## Decisions
 
-- [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) (proposed): two indexes on the table, a materialized view for the dashboard, and when to move to a columnar copy.
+- [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) (accepted): two indexes on the table, a materialized view for the dashboard refreshed every 2 minutes, and when to move Q3 or Q2 to a columnar copy.
 
 ## Findings
 
-[`docs/findings/README.md`](docs/findings/README.md).
+[`docs/findings/README.md`](docs/findings/README.md): commits are slow for the first minutes after a restart.
 
 ## What transfers
 
@@ -177,7 +178,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
    `reads per minute > (A's refresh cost per minute − B's refresh cost per minute) ÷ (B's read − A's read)`
 
-   Refresh cost per minute includes the indexes the refresh needs. **The interval and the refresh's input decide as much as the kind of copy:** here, going from every minute to every 4 took the break-even from 42 reads per minute to 8, and an index that narrows the refresh took it to 2 or fewer (calculated).
+   Refresh cost per minute includes the indexes the refresh needs. **The interval and the refresh's input decide as much as the kind of copy:** here, going from every minute to every 2 takes the break-even from 42 reads per minute to 19, and an index that narrows the refresh takes it to 4 or fewer (calculated).
 5. **Ask what happens to a lost update:** what detects it, and what repairs it. A copy rebuilt in full repairs itself. One fed only with changes doesn't, and needs a reconciliation.
 6. **If the copy is fed by timestamp, test it with a slow commit.** The timestamp is set before the commit, so "everything up to now" can skip a row for good.
 
@@ -196,7 +197,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - `make load-history` rebuilds the table from `data/raw/`.
-- Next: Alexis accepts ADR-001 or not. Then a repeat of `make design-windows` on another day, and why the first minutes after a restart are slow.
+- Next: `make design-windows` on another day, now with the 2-minute refresh. Open: limiting the analyst's connection (ADR-001, trigger 3), and why the first minutes after a restart are slow.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -218,6 +219,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 ## Changelog
 
+- **2026-12-29**: ADR-001 accepted: refresh every 2 minutes, revised triggers; the slow start after a restart as a finding.
 - **2026-12-29**: README to the lab template; `docs/method.md`, findings index, Readings; scripts and targets named for what they measure.
 - **2026-12-29**: Session 2 on the chosen design; `work_mem` tested; ADR-001 updated (5e8cb75, dcaebbd).
 - **2026-12-28**: Pickup index for Q2; ADR-001 proposed; "What transfers" drafted (698f809, 9ff0805).

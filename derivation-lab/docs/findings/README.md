@@ -2,7 +2,13 @@
 
 One file per finding, named `<scope>-<topic>.md`. Findings are append-only: a later finding or a resolution line is added, and the original text isn't rewritten. Add the index row in the same commit as the finding.
 
-No finding has its own file yet: what the lab found is in its [reports](../../reports/).
+The lab's other results are in its [reports](../../reports/).
+
+## Index
+
+| File | Date | Scope | What it found | Status |
+|---|---|---|---|---|
+| [`postgres-slow-after-restart.md`](postgres-slow-after-restart.md) | 2026-12-29 | `postgres` | Commits are slow for about 4 minutes after a restart, with no reader | open: cause not proven, seen once |
 
 ## References
 
@@ -10,4 +16,4 @@ No finding has its own file yet: what the lab found is in its [reports](../../re
 
 ## Changelog
 
-- **2026-12-29**: Created, without entries.
+- **2026-12-29**: Created; indexes the slow start after a restart.

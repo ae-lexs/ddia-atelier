@@ -163,7 +163,7 @@ Q2 needs 30 days but read the whole table. A BRIN index on `pickup_at`, beside t
 - **Q2 misses 1 s:** 1,295 ms in the window, 1,152 ms idle. Both are more than 10% over, the margin set beforehand for "too close to call". In the plan taken after the window, the scan is done after 312 of 1,346 ms. The rest is sorting and grouping 3.8 million trips, and the sort spills to disk (external merge) at the default `work_mem` of 4 MB. An index on `pickup_at` can't shorten that. More `work_mem` was tried afterwards and wasn't enough: [`DESIGN.md`](DESIGN.md), section 4. Idle runs in later windows were faster, around 0.92 s, so the idle figure varies; the windows with traffic missed 1 s both times.
 - **Writes:** commit p95 0.503 ms (limit 0.986), on schedule: yes.
 - **The index's cost:** 0.10 MB, built in 1.3 s; 336 B of WAL per trip end against 340 with the dispatcher index alone, so no visible extra. The writers used 62.3 µs of CPU per event against 60.6; option 4, which has the same indexes as option 3, used 59.4, so the difference is within what two windows differ by.
-- **So, by the rule set beforehand:** the dispatcher index and the view, refreshed every 4 minutes, and the pickup index stays because it makes the refresh cheaper.
+- **So, by the rule set beforehand:** the dispatcher index and the view, refreshed every 4 minutes, and the pickup index stays because it makes the refresh cheaper. ADR-001 was then accepted with a refresh every 2 minutes ([`DESIGN.md`](DESIGN.md), section 3).
 
 ### What this changes in section 5
 
