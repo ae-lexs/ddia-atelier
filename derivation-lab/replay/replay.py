@@ -147,9 +147,9 @@ def reader(ready, go, t0, done, args, start, limit):
 PACE = {"q1": (5, 0), "q2": (30, 0), "q3": (300, 150)}
 
 
-# Brief 02, part B: a copy is brought up to date every minute. The first time is
-# two seconds before a dashboard read, so that one read in two meets that work.
-KEEP = (60, 28)
+# Brief 02, part B: a copy is brought up to date every --keep-every seconds. The first
+# time is two seconds before a dashboard read, so that a read meets that work each time.
+KEEP_FROM = 28
 
 
 def cpu_s():
@@ -168,7 +168,7 @@ def keeper(ready, go, t0, done, args, start, limit, as_of):
     import parquet
     import view
     due = pl.read_parquet(SPOOL / "due.parquet")["due"]
-    (every, at), out = KEEP, []
+    every, at, out = args.keep_every, KEEP_FROM, []
     with psycopg.connect(autocommit=True, application_name="keeper") as conn:
         duck = parquet.connect() if args.parquet else None
         ready.wait()
@@ -296,7 +296,8 @@ def main():
     p.add_argument("--serial-reader", action="store_true", help="with --paced: no parallel query on the readers' connections")
     p.add_argument("--dispatcher-index", action="store_true", help="create the partial index of trips in progress before seeding; reset-replay drops it")
     p.add_argument("--pickup-index", action="store_true", help="create a BRIN index on pickup_at before seeding, so that Q2 skips older months; reset-replay drops it")
-    p.add_argument("--view", action="store_true", help="with --paced: Q2 reads a materialized view, refreshed every minute")
+    p.add_argument("--view", action="store_true", help="with --paced: Q2 reads a materialized view, refreshed every --keep-every seconds")
+    p.add_argument("--keep-every", type=int, default=60, help="seconds between refreshes or exports")
     p.add_argument("--parquet", metavar="INDEX", choices=["none", "brin", "btree", "recent"], help="with --paced: Q2 and Q3 read a Parquet copy, exported every minute with this index on written_at")
     p.add_argument("--watch", action="store_true", help="sample what the writers wait on, CPU and disk (measure/watch.py)")
     p.add_argument("--wait-for-go", metavar="TOKEN", help="when prepared, wait for scripts/window.sh to find the machine quiet")
@@ -480,7 +481,7 @@ def main():
         out["check"] = {"expected": expect, "got": got, "ok": got == expect and ev.height == n_events}
     if built:
         kept = json.loads((SPOOL / "keeper.json").read_text())
-        out["copy"] = {"kind": "view" if args.view else "parquet", "index": args.parquet, "built": built, "runs": kept}
+        out["copy"] = {"kind": "view" if args.view else "parquet", "index": args.parquet, "every_s": args.keep_every, "built": built, "runs": kept}
         if args.parquet:        # the last trips, then the table and the copy side by side
             out["copy"]["skipped_by_now"] = parquet.skipped(conn, [r["naive"] for r in kept])
             out["copy"]["before_the_last_export"] = parquet.reconcile(conn, duck, args.name)

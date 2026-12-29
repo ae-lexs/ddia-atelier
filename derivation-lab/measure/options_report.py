@@ -1,6 +1,6 @@
 """runs/<run>/ -> reports/OPTIONS.md: brief 02, one row per option, each value next to the baseline's.
 
-    options_report.py RUN COPIES [ROOT] [OUT]     RUN: part A, COPIES: part B
+    options_report.py RUN COPIES PICKUP [ROOT] [OUT]     RUN: part A, COPIES: part B, PICKUP: two indexes
 """
 
 import json
@@ -28,6 +28,7 @@ def load(p):
     d = json.loads((p / "window.json").read_text())
     d["host"] = json.loads((p / "host.json").read_text())
     d["cpu"] = json.loads((p / "query-cpu.json").read_text()) if (p / "query-cpu.json").exists() else None
+    d["pickup_cpu"] = json.loads((p / "pickup-cpu.json").read_text()) if (p / "pickup-cpu.json").exists() else None
     d["copy_cpu"] = json.loads((p / "copy-cpu.json").read_text()) if (p / "copy-cpu.json").exists() else None
     return d
 
@@ -56,10 +57,7 @@ def copies_section(w, table, ds):
     v, p, i = ds["view"], ds["parquet"], ds["index"]
     cv, cp = v["copy_cpu"], p["copy_cpu"]
     total = lambda d: (d["machine"]["cores_postgres"] + d["machine"]["cores_tools"]) * d["wall_s"]
-
-    def writers(d):
-        a, b = d["watch"]["marks"][0], d["watch"]["marks"][-1]
-        return sum(b["procs"][x][1] - a["procs"][x][1] for x in b["procs"] if b["procs"][x][0] == "writer" and x in a["procs"]) / 1e9 / (b["t"] - a["t"]) * d["wall_s"]
+    writers = writer_cpu
     n = len(v["copy"]["runs"])
     w("## 5. The dashboard's copies")
     w()
@@ -95,7 +93,7 @@ def copies_section(w, table, ds):
     single = [("View", "q2 on the table"), ("View", "q2 on the copy"), ("View", "refresh concurrently"), ("View", "refresh, blocking readers"),
               ("Parquet", "q2 on the table"), ("Parquet", "q2 on the copy"), ("Parquet", "q2, DuckDB over the Postgres rows"),
               ("Parquet", "q3 on the table"), ("Parquet", "q3 on the copy"), ("Parquet", "q3, DuckDB over the Postgres rows"), ("Parquet", "export of one minute")]
-    w("**Single runs,** idle, after each window. DuckDB over the Postgres rows separates the engine from the file layout: same engine as the copy, same rows as Postgres.")
+    w("**Single runs,** idle, after each window. DuckDB over the Postgres rows cost about as much as Postgres. In that test it still pulled every row out of Postgres, so it shows only that the engine doesn't help when it has to read rows. It doesn't show that the engine adds nothing over the Parquet files: there, layout and engine were not separated.")
     w()
     rows = []
     for k, q in single:
@@ -131,17 +129,72 @@ def copies_section(w, table, ds):
       + f". Revenue differs in {diff['q2_rows_with_other_revenue']} rows, and average durations by at most {diff['q2_largest_duration_difference_ms']} ms (rounding). Q3 is {'the same' if diff['q3_same'] else '**not the same**'}: its filters already leave out trips in progress.")
     w()
 
+def pickup_section(w, table, d, i, copies, limit):
+    """The last option: two indexes and no copy, a 3-minute window and idle runs with and without the new index."""
+    c, runs, cv, cp = d["pickup_cpu"], d["pickup_cpu"]["runs"], copies["view"]["copy_cpu"], copies["parquet"]
+    ms = lambda r: [x["ms"] for x in r]
+    span = lambda v, n=0: f"{st.median(v):,.{n}f} ({min(v):,.{n}f} to {max(v):,.{n}f})"
+    cpu = lambda r: [both(x) for x in r]
+    q2, wal = ms(d["paced"]["runs"]["q2"]), lambda x: x["postgres"]["statements"]["update"]["wal_bytes"] / x["postgres"]["statements"]["update"]["calls"]
+    p95 = d["timing"]["in_window"]["commit_ms"]["p95"]
+    plan, nodes = d["paced"]["explain"]["q2"]["plan"]["Plan"], {}
+    stack = [plan]
+    while stack:
+        n = stack.pop()
+        nodes[n["Node Type"]] = n
+        stack += n.get("Plans", [])
+    scan, sort = nodes["Bitmap Heap Scan"], nodes["Sort"]
+    w("## 6. Two indexes and no copy")
+    w()
+    w(f"Q2 needs 30 days but read the whole table. A BRIN index on `pickup_at`, beside the dispatcher index, lets it skip the older months: {c['plans']['with']['pages']:,} pages read instead of {c['plans']['without']['pages']:,}, "
+      f"{100 * c['plans']['with']['pages'] / c['table_pages']:.0f}% of the table. **Exploration: one window of {d['minutes']:g} minutes,** paced readers, then idle runs on the table it left, in turns with and without the index.")
+    w()
+    table(["", "Q2 ms, median (range)", "Q2 CPU-s", "View refresh ms", "View refresh CPU-s"],
+          [[f"Idle, {k} the index ({len(runs[f'q2 {k}'])} runs of Q2, {len(runs[f'refresh {k}'])} refreshes)", span(ms(runs[f"q2 {k}"])), span(cpu(runs[f"q2 {k}"]), 1), span(ms(runs[f"refresh {k}"])), span(cpu(runs[f"refresh {k}"]), 1)] for k in ("with", "without")]
+          + [[f"In the window, with it ({len(q2)} runs)", span(q2), None, None, None]])
+    w(f"- **Q2 misses 1 s:** {st.median(q2):,.0f} ms in the window, {st.median(ms(runs['q2 with'])):,.0f} ms idle. Both are more than 10% over, the margin set beforehand for \"too close to call\". In the plan taken after the window, the scan is done after {scan['Actual Total Time']:,.0f} of {plan['Actual Total Time']:,.0f} ms. The rest is sorting and grouping {scan['Actual Rows'] * scan['Actual Loops'] / 1e6:.1f} million trips, and the sort spills to disk ({sort['Sort Method']}) at the default `work_mem` of 4 MB. An index on `pickup_at` can't shorten that; more `work_mem` for this connection might. Not tested: tuning Postgres is outside the brief.")
+    w(f"- **Writes:** commit p95 {p95:.3f} ms (limit {limit:.3f}), on schedule: {ok_word(d)}.")
+    per = lambda x: writer_cpu(x) / x["events"]["sent"] * 1e6
+    w(f"- **The index's cost:** {d['postgres']['size_after']['pickup_index'] / 1e6:.2f} MB, built in {d['pickup_index']['create_s']:.1f} s; {wal(d):.0f} B of WAL per trip end against {wal(i):.0f} with the dispatcher index alone, so no visible extra. "
+      f"The writers used {per(d):.1f} µs of CPU per event against {per(i):.1f}; option 4, which has the same indexes as option 3, used {per(copies['view']):.1f}, so the difference is within what two windows differ by.")
+    w("- **So, by the rule set beforehand:** the dispatcher index and the view, refreshed every 4 minutes, and the pickup index stays because it makes the refresh cheaper.")
+    w()
+    keep, read_v, read_p = st.median(cpu(runs["refresh with"])), mid(cv["q2 on the copy"]), mid(cp["copy_cpu"]["q2 on the copy"])
+    export = mid(cp["copy_cpu"]["export of one minute"])
+    extra_v = max(0.0, per(d) - per(i)) * cp["events"]["sent"] / 1e6
+    extra_p = max(0.0, per(cp) - per(i)) * cp["events"]["sent"] / 1e6
+    base_v, base_p = 2.5 * keep + 20 * read_v, 10 * export + 20 * read_p
+    w("### What this changes in section 5")
+    w()
+    w(f"With the pickup index and a refresh every 4 minutes, the view's bill for 10 minutes is about **{base_v:.0f} CPU-seconds**, or {base_v + extra_v:.0f} if the writers' difference above is charged to the index. The Parquet copy's was {base_p:.0f}, or {base_p + extra_p:.0f} with its own index. "
+      "**The two overlap, so at this pace the copy no longer clearly saves CPU for Q2.** Its advantage in section 5 is against a view that reads the full history every minute. Calculated from idle runs.")
+    w()
+    w(f"- **At 2 dashboard reads a minute, the two cost the same with a refresh about every {keep / (export + 2 * (read_p - read_v)):.1f} minutes.** Refreshed more often than that, the copy is cheaper; less often, the view. Neither index is charged here.")
+    w("- **The refresh should no longer grow with history,** because it reads only the pages of the last 30 days. That follows from the pages read; it was not measured at other history lengths.")
+    w("- **The chosen design has not run as a window yet.** Its parts have. Session 2 will be its first run.")
+    w()
+
+
+def ok_word(d):
+    return "yes" if report.verdict(d) == "yes" else "**no**"
+
+
+def writer_cpu(d):
+    a, b = d["watch"]["marks"][0], d["watch"]["marks"][-1]
+    return sum(b["procs"][x][1] - a["procs"][x][1] for x in b["procs"] if b["procs"][x][0] == "writer" and x in a["procs"]) / 1e9 / (b["t"] - a["t"]) * d["wall_s"]
+
 
 def main():
-    run, copies = sys.argv[1:3]
-    root = pathlib.Path(sys.argv[3] if len(sys.argv) > 3 else "runs")
-    dest = pathlib.Path(sys.argv[4] if len(sys.argv) > 4 else "reports/OPTIONS.md")
+    run, copies, pickup = sys.argv[1:4]
+    root = pathlib.Path(sys.argv[4] if len(sys.argv) > 4 else "runs")
+    dest = pathlib.Path(sys.argv[5] if len(sys.argv) > 5 else "reports/OPTIONS.md")
     w, table = report.w, report.table
     base = load(pathlib.Path("runs") / BASE)
     ds = {k: load(root / run / k) for k, _ in OPTIONS}
     extra = load(root / run / "index-ff47")
     side = {"growth": json.loads((root / copies / "refresh-growth.json").read_text()), "slow": json.loads((root / copies / "slow-commit.json").read_text())}
     ds |= {k: load(root / copies / k) for k, _ in COPIES}
+    two = load(root / pickup / "explore")
     names = dict(OPTIONS + COPIES)
     c = lambda d, q: d["timing"]["in_window"]["commit_ms"][q]
     sent = lambda d: c(d, "n") / d["events"]["scheduled"]
@@ -159,7 +212,7 @@ def main():
 
     w("# OPTIONS: the price of each change (brief 02)")
     w()
-    w(f"Generated by `make options-report` (`measure/options_report.py`) from `runs/{run}/` (options 1 to 3) and `runs/{copies}/` (4 and 5). **One session: every number is one run.** "
+    w(f"Generated by `make options-report` (`measure/options_report.py`) from `runs/{run}/` (options 1 to 3), `runs/{copies}/` (4 and 5) and `runs/{pickup}/` (section 6). **One session: every number is one run.** "
       f"`RATE` 2000, fillfactor 100, 10 minutes, 4 writers. The baseline is the window without readers (`runs/{BASE}/`), in brackets. "
       "Readers in every option: Q1 every 5 s, Q2 every 30 s, Q3 every 5 min, each on its own schedule.")
     w()
@@ -178,6 +231,17 @@ def main():
             r.append(f"{ms:,.0f} ms ({what} of {len(d['paced']['runs'][q])}), {ok(ms <= ANSWER_MS[q])}; stale {worst:.1f} s, {ok(worst <= STALE_S[q])}")
         rows.append(r)
     table(["Option", "Commit p95", "On schedule", "Q1: 100 ms, 5 s", "Q2: 1 s, 5 min", "Q3: 5 s, 1 h"], rows)
+    q1 = ds["index"]["paced"]["runs"]["q1"]
+    old = max(q1, key=lambda r: r["stale_s"])
+    lag = max(b["lag_max"] for b in ds["index"]["timing"]["per_10s"] if b["t"] <= old["at"] < b["t"] + 10) / 1000
+    typical = st.median(r["stale_s"] for r in q1)
+    w(f"**Q1's staleness: what the {old['stale_s']:.1f} s in option 3 are.** An answer's age when it arrives: the query's time plus how late the replay was. It is the worst of {len(q1)} reads; the median is {typical:.2f} s, and {sum(r['stale_s'] > 1 for r in q1)} read passed 1 s.")
+    w()
+    w(f"- **It includes the replay running late.** That read took {old['ms']:.0f} ms, while events were being sent up to {lag:.1f} s after their time. The table lacked trips that had happened but were not yet written; no index changes that.")
+    w(f"- **It doesn't include the 5 seconds between two questions.** A screen that asks every 5 s shows an answer until the next one, so what the dispatcher sees gets {5 + typical:.2f} s old in the typical case and {5 + old['stale_s']:.1f} s in the worst. **Counted on the screen, the 5-second target is missed at this pace.** Asking every 2 s would bring that to {2 + typical:.1f} s and {2 + old['stale_s']:.1f} s; the query uses {ds['index']['cpu']['q1']['cpu_s']:.3f} CPU-seconds. Calculated, not measured.")
+    w()
+    w("**If Q2's target were 5 seconds, the dispatcher index alone would meet every target** (option 3), and no copy would be needed. What the copies buy the dashboard is the step from 2.4 s to under 1 s. The Parquet copy was also built for learning, not only because a target asked for it.")
+    w()
 
     w("## 2. The price of each option")
     w()
@@ -229,18 +293,19 @@ def main():
            for n, d in [("Baseline, no reader", base), *((names[k], d) for k, d in ds.items())]])
 
     copies_section(w, table, ds | side)
-    w("## 6. Limits")
+    pickup_section(w, table, two, ds["index"], ds, limit)
+    w("## 7. Limits")
     w()
-    w("- **Everything shares one laptop.** The likely cause of the slowdown is CPU and memory traffic, so moving a reader to another container would not isolate the writers. CPU-seconds per query show how much work an option removes. The benefit of separate hardware is not measured.")
+    w("- **Both copies share the laptop with the writers, so this compares work done, not isolation.** The likely cause of the slowdown is CPU and memory traffic, so moving a reader to another container would not isolate the writers. CPU-seconds per query show how much work an option removes. The benefit of separate hardware is not measured.")
     w("- **A flush here does not reach stable storage, so the slowdown ratios are specific to this machine.** The VM's disk takes 0.043 ms per flush. On the same Mac, outside Docker, 8 kB written and forced to the drive (`F_FULLFSYNC`) takes 4.1 ms at the median (300 runs), and a plain `fsync` 0.015 ms (2,000 runs). "
       "macOS's `fsync(2)` manual says the drive may keep that data in its cache \"for quite some time\"; `F_FULLFSYNC` asks it to write the data out. How Docker Desktop passes a flush on is not documented where I looked, so this rests on the times. "
       "On storage where a flush takes milliseconds, the reader's effect on it would be a smaller share of each commit.")
     w()
-    w("## 7. The machine")
+    w("## 8. The machine")
     w()
     table(["Window", "VM load start", "end", "Host load start", "end", "Cores used by others", "Valid"],
           [[n, d["machine"]["vm_load_start"][0], d["machine"]["vm_load_end"][0], d["host"]["host_load_start"], d["host"]["host_load_end"], d["machine"]["cores_others"], "; ".join(report.problems(d, d["host"])) or "yes"]
-           for n, d in [*ds.items(), ("index-ff47", extra)]])
+           for n, d in [*ds.items(), ("index-ff47", extra), ("pickup, explore", two)]])
     dest.write_text("\n".join(report.out).rstrip() + "\n")
     print(f"wrote {dest}")
 

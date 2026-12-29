@@ -6,7 +6,7 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02, part A, and the reduced part B are done: [`reports/OPTIONS.md`](reports/OPTIONS.md). The decision and the ADR are open.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02 is measured: [`reports/OPTIONS.md`](reports/OPTIONS.md). [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is proposed; it is accepted after session 2.
 
 ## Working agreement
 
@@ -21,6 +21,8 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 | Brief 01b (addendum) | carried over by Alexis; who drafted it is not recorded |
 | Loading rules and measurement windows (Data, Method) | proposed by Claude, accepted by Alexis with conditions |
 | Schema, queries, loader, replayer, measurement harness, `PROFILE.md`, this README | Claude |
+| The rule that chose between two indexes and the view | Alexis; the margins for "too close to call" are Claude's |
+| ADR-001 (draft) and "What transfers" (draft) | Claude, from Alexis's outline |
 | Predictions ([`docs/predictions.md`](docs/predictions.md)) | Alexis, after discussing the mechanism with Claude |
 
 ## Concepts and readings
@@ -114,7 +116,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 | `make baseline RUN=… SESSION=… RATES="a b c" MIDDLE=b LOWER=…` | One baseline session |
 | `make baseline-report RUN=…` | Copy the run to `runs/` and write `reports/BASELINE.md` |
 | `make reader-windows RUN=…`, `make reader-report RUN=…` | Two watched windows, without and with a reader, and their report |
-| `make part-a RUN=…`, `make part-b RUN=…`, `make options-report RUN=… COPIES=…` | Brief 02: part A, part B, and the report on every option |
+| `make part-a RUN=…`, `make part-b RUN=…`, `make pickup-index RUN=… WINDOW=… MINUTES=…`, `make options-report RUN=… COPIES=… PICKUP=…` | Brief 02: part A, part B, two indexes without a copy, and the report on every option |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Data
@@ -152,10 +154,11 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── copies/         # the materialized view and the Parquet copy, and the slow-commit check
 ├── replay/         # replay.py (October as live traffic), reset.py
 ├── queries/        # Q1 to Q3, one file per reader
-├── measure/        # counters, machine load, idle reads, row sizes, the report
+├── measure/        # counters, machine load, idle reads, row sizes, the reports
 ├── scripts/        # one window, one read set, one baseline session, host sleeps
 ├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md
 ├── runs/           # raw results of the measured windows
+├── adr/            # ADR-001
 ├── docs/           # UPDATE-PATH.md, predictions.md, briefs/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
@@ -185,14 +188,52 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 - **The dashboard's two copies,** each kept up to date every minute, with the dispatcher index. Both meet every target. Q2 takes 0.18 s from the materialized view and 0.31 s from the Parquet copy with DuckDB.
 - **Prediction: the DuckDB copy will be more efficient than the view.** It was, by the definition in Method: 14 CPU-seconds per 10 minutes (13 to 17) against 99 (78 to 108). A refresh costs 7.6 to 10.6 CPU-seconds and an export 0.4 to 0.5. The refresh grows with history: 2.0 CPU-seconds with one month, 7.7 with five.
 - **Break-even, calculated:** the view becomes cheaper above about 42 dashboard reads per minute (23 to 52); the dashboard here makes 2.
-- **The gain comes from the file layout, not the engine:** DuckDB over the Postgres rows cost as much as Postgres (9 to 10 CPU-seconds, one run per query).
+- **The engine doesn't help when it reads rows:** DuckDB cost as much as Postgres (9 to 10 CPU-seconds, one run per query) when it still had to pull every row out of Postgres. Over the Parquet files, the layout's share and the engine's were not separated.
+- **Two indexes and no copy:** with a BRIN index on `pickup_at`, Q2 reads 21% of the table and takes 1.30 s in a 3-minute window and 1.15 s idle, so it still misses 1 s. Commit p95 is 0.50 ms.
+- **The same index makes the view's refresh cheaper:** 2.5 CPU-seconds instead of 8.3. Refreshed every 4 minutes, the view then costs about as much CPU as the Parquet copy, or less (8 to 14 against 10 to 14 CPU-seconds per 10 minutes, calculated).
+- **At a 5-second target for Q2, the dispatcher index alone meets every target.**
+- **Q1's answer is typically 0.03 s old when it arrives;** the worst, 2.9 s, came while the replay ran late. Neither includes the 5 s until the next question.
 - **Flushes here don't reach stable storage** (0.043 ms, against 4.1 ms to force data to the same Mac's drive), so the slowdown ratios are specific to this machine.
+
+## Decisions
+
+- [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) (proposed): two indexes on the table, a materialized view for the dashboard, and when to move to a columnar copy.
+
+## What transfers
+
+**The portable tool: price a copy before building it.**
+
+1. **Give each reader two numbers:** how fast, and how stale. A looser target can remove the copy altogether.
+2. **Try the changes with nothing to keep in sync first:** an index for the reader, an index that narrows the scan, a limit on the reader.
+3. **Count reads per refresh.** With `Q` the cost of the query on the source, `r` of a read from the copy and `R` of a refresh, a copy saves work when
+
+   `reads per refresh > R ÷ (Q − r)`
+
+   A full refresh costs about one run of the query, so the answer is often "more than one".
+4. **Between two copies, find the break-even.** One is dear to refresh and cheap to read (A), the other the reverse (B). A wins when
+
+   `reads per minute > (A's refresh cost per minute − B's refresh cost per minute) ÷ (B's read − A's read)`
+
+   Refresh cost per minute includes the indexes the refresh needs. **The interval and the refresh's input decide as much as the kind of copy:** here, going from every minute to every 4 took the break-even from 42 reads per minute to 8, and an index that narrows the refresh took it to 2 or fewer (calculated).
+5. **Ask what happens to a lost update:** what detects it, and what repairs it. A copy rebuilt in full repairs itself. One fed only with changes doesn't, and needs a reconciliation.
+6. **If the copy is fed by timestamp, test it with a slow commit.** The timestamp is set before the commit, so "everything up to now" can skip a row for good.
+
+**Where it applies:** one source, a few known readers, and reads that repeat the same question.
+
+**Where it breaks down:**
+
+- **CPU is only one price.** It says nothing about separate hardware, on-call work or licences.
+- **Ad hoc questions** have no `Q` to price: a copy for them is bought for flexibility.
+- **Costs that grow with history** need the formula again at next year's size.
+- **When the limit is something else,** such as locks, network or memory, count that instead of CPU-seconds.
+
+**Tried on:** open. The lab can't be closed until it is.
 
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - `make load-history` rebuilds the table from `data/raw/`.
-- Next: Alexis decides, then the ADR. Baseline session 2 runs on another day, only for the numbers the ADR will cite.
+- Next: baseline session 2 on another day, only for the numbers ADR-001 cites: no reader, paced readers, and the chosen design (`scripts/window.sh NAME 2000 10 --watch --paced --dispatcher-index --pickup-index --view --keep-every 240`), also with the non-stop reader. The non-stop reader doesn't read the view yet.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -204,6 +245,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 ## Changelog
 
+- **2026-12-28**: Pickup index for Q2, `--keep-every`, ADR-001 proposed, "What transfers" drafted; the engine-or-layout claim corrected.
 - **2026-12-28**: Brief 02, reduced part B: a materialized view and a Parquet copy for the dashboard, and their break-even.
 - **2026-12-28**: Brief 02, part A: paced readers, no parallel query, dispatcher index; read and write targets.
 - **2026-12-28**: The reader effect, two windows; the load check moved after the preparation; the analyst's freshness budget is 1 hour.

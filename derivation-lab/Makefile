@@ -95,10 +95,10 @@ part-a: .env ## Brief 02, part A, about 50 min: paced readers alone, without par
 	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=options-YYYYMMDD" >&2; exit 2; }
 	scripts/part-a.sh $(RUN)
 
-options-report: .env ## RUN=<part A> COPIES=<part B>: copy both from results/ to runs/ and write reports/OPTIONS.md from it
-	@test -d "results/$(RUN)" -a -d "results/$(COPIES)" || { echo "RUN (part A) and COPIES (part B) must name folders in results/" >&2; exit 2; }
-	mkdir -p runs && cp -R "results/$(RUN)" "results/$(COPIES)" runs/
-	$(TOOLS) python -I measure/options_report.py $(RUN) $(COPIES)
+options-report: .env ## RUN=<part A> COPIES=<part B> PICKUP=<two indexes>: copy them from results/ to runs/ and write reports/OPTIONS.md from it
+	@test -d "results/$(RUN)" -a -d "results/$(COPIES)" -a -d "results/$(PICKUP)" || { echo "RUN (part A), COPIES (part B) and PICKUP (two indexes) must name folders in results/" >&2; exit 2; }
+	mkdir -p runs && cp -R "results/$(RUN)" "results/$(COPIES)" "results/$(PICKUP)" runs/
+	$(TOOLS) python -I measure/options_report.py $(RUN) $(COPIES) $(PICKUP)
 
 part-b: .env ## Brief 02, part B, about 30 min: the view and the Parquet copy, with the dispatcher index: RUN=copies-YYYYMMDD
 	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=copies-YYYYMMDD" >&2; exit 2; }
