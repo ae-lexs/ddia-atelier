@@ -2,6 +2,10 @@
 
 Build each option in ADR-001's table yourself, one at a time, and watch the query change. Nothing here is a measured result: it is one session on an idle table.
 
+About 30 minutes, once the trips are loaded. On a clean clone, first run `make up`, `make fetch-data` and `make load-history`.
+
+**What it changes:** `make reset-replay`, in steps 0 and 8, deletes October's replayed trips and drops the lab's indexes and view. May to September stay loaded, and `runs/` and `reports/` aren't touched.
+
 ## What was built
 
 | In the ADR | What it is | Where it is defined |
@@ -183,3 +187,16 @@ make reset-replay
 ```
 
 It drops both indexes and the view, and deletes October's trips. The next measured window rebuilds what it needs. The Parquet files stay in the lab's Docker volume, in `/copy/walkthrough`; running step 7 again replaces them.
+
+## References
+
+- PostgreSQL, partial indexes. <https://www.postgresql.org/docs/current/indexes-partial.html>
+- PostgreSQL, BRIN indexes. <https://www.postgresql.org/docs/current/brin.html>
+- PostgreSQL, `REFRESH MATERIALIZED VIEW`. <https://www.postgresql.org/docs/current/sql-refreshmaterializedview.html>
+- DuckDB, reading Parquet files. <https://duckdb.org/docs/stable/data/parquet/overview>
+
+## Changelog
+
+- **2026-12-29**: Time, first commands and what it changes, at the top; References.
+- **2026-12-29**: Trips in progress corrected to 3,650; a note about the slow `UPDATE`.
+- **2026-12-29**: Added.

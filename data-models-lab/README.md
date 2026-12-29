@@ -2,27 +2,25 @@
 
 **Question:** for one domain, museum collections, what does each data model (relational in Postgres, document in MongoDB, property graph in Neo4j) make easy, painful or impossible to express, and what does a schema change cost in each? Companion to *Designing Data-Intensive Applications* (2nd ed.), chapters 3 and 5.
 
+**Primary source:** not recorded; the papers read are under [Readings](#readings).
+
+## Start here
+
+**In short:** one museum artwork, stored as tables, as a document and as a graph. You'll read it, follow its links, rename its donor and change its schema, and see who pays each time.
+
+| I want to… | Go to | Needs |
+|---|---|---|
+| Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 40 minutes, after 10 to 15 minutes of loading |
+| See the idea in pictures | [Chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) | a browser |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-data-model-selection.md), which model; [ADR-002](adr/ADR-002-schema-evolution.md), how it changes | nothing |
+| Check the numbers | [`RESULTS-all.md`](reports/RESULTS-all.md), [`EVOLUTION-LEDGER.md`](reports/EVOLUTION-LEDGER.md) | nothing |
+| Run the experiments | [Run it](#run-it) | Docker with about 8 GB of memory; 465 MB download |
+
 ## Status
 
 Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by seven measured schema changes. [ADR-001](adr/ADR-001-data-model-selection.md) (data model selection) and [ADR-002](adr/ADR-002-schema-evolution.md) (schema evolution) are accepted.
 
-## Working agreement
-
-| Artifact | Written by |
-|---|---|
-| Briefs (`docs/briefs/`), including phase 2's decisions D1–D7 | Alexis |
-| Relational model v1 (`001_core_schema.sql`, `docs/RELATIONAL-DESIGN.md`) | Alexis (BRIEF-02) |
-| Document and graph designs (`docs/DOCUMENT-DESIGN.md`, `docs/GRAPH-DESIGN.md`) | given to Claude to implement as written (BRIEF-03, BRIEF-04); who drafted them is not recorded |
-| The queries (`queries/`) | Claude |
-| Predictions | 2 partly filled blocks (`q1_one_artwork.sql`, `q2_same_donor.sql`), pending Alexis's confirmation; the rest were never written |
-| Ingest, projections, migrations 002–007, harness, reports, findings | Claude |
-| ADR-001, ADR-002 | not recorded |
-| The chapter 3 lecture | not recorded |
-| The walkthrough | Claude |
-
 ## Concepts and readings
-
-[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) follows one artwork through the three models, in about 40 minutes once the data is loaded.
 
 The [chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
 
@@ -65,7 +63,7 @@ From an empty checkout, run the first six commands in order.
 | `make project` | Rebuild MongoDB, Neo4j and `core.artwork_doc` from `core.*` |
 | `make results-all` | Run every query in all three stores into `reports/RESULTS-all.md` (about 25 min) |
 | `make down` / `make reset` | Stop, keeping the volumes / stop and delete them |
-| `make ps` | Services and their health |
+| `make ps`, `make logs` | Services and their health; the three databases' logs |
 | `make query FILE=queries/<store>/<file>` | Run one query file in its store, chosen by extension |
 | `make psql`, `make mongosh`, `make cypher-shell` | A shell in each database; Neo4j browser at <http://127.0.0.1:7474> |
 | `make profile`, `make profile-aic` | Profile the raw files; profile Chicago against `core.*` |
@@ -74,6 +72,20 @@ From an empty checkout, run the first six commands in order.
 | `make ledger-event EVENT=… READERS=… CMD="…"` | One measured schema change: Q1 readers every 100 ms while `CMD` runs |
 | `make spike-met` | Re-run the Met constituent ID spike from its cache |
 | `make lecture-pdf`, `make lock` | Lecture PDFs; re-resolve `tools/uv.lock` |
+
+## Working agreement
+
+| Artifact | Written by |
+|---|---|
+| Briefs (`docs/briefs/`), including phase 2's decisions D1–D7 | Alexis |
+| Relational model v1 (`001_core_schema.sql`, `docs/RELATIONAL-DESIGN.md`) | Alexis (BRIEF-02) |
+| Document and graph designs (`docs/DOCUMENT-DESIGN.md`, `docs/GRAPH-DESIGN.md`) | given to Claude to implement as written (BRIEF-03, BRIEF-04); who drafted them is not recorded |
+| The queries (`queries/`) | Claude |
+| Predictions | 2 partly filled blocks (`q1_one_artwork.sql`, `q2_same_donor.sql`), pending Alexis's confirmation; the rest were never written |
+| Ingest, projections, migrations 002–007, harness, reports, findings | Claude |
+| ADR-001, ADR-002 | not recorded |
+| The chapter 3 lecture | not recorded |
+| The walkthrough | Claude |
 
 ## Data
 
@@ -153,6 +165,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make logs`.
 - **2026-12-29**: `make ingest` lands Chicago's raw tables if they are missing, so it works from an empty checkout.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings for chapter 3 added, separated from other sources; "Run it" as one table.

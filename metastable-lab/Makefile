@@ -33,7 +33,7 @@ define annotate
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset calibrate-cache lecture-pdf base-latency seed warm service drain sweep sweep-report phases phases-report compare inject-latency clear-faults flush-cache annotate logs config ps
+.PHONY: help up down reset calibrate-cache lecture-pdf lock base-latency seed warm service drain sweep sweep-report phases phases-report compare inject-latency clear-faults flush-cache annotate logs config ps
 
 help: ## List the available commands
 	@grep -h -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-15s %s\n", $$1, $$2}'
@@ -64,6 +64,9 @@ lecture-pdf: ## Print every page in docs/lectures/ to docs/pdf/<name>.pdf (headl
 	docker run --rm --init --ipc=host -v "$(CURDIR):/w" -w /w $(PLAYWRIGHT_IMAGE) sh -c \
 	  'pip -q install --break-system-packages --root-user-action=ignore uv==0.14.0 && \
 	   uv run -q --no-project --with playwright==1.66.1 python -I scripts/lecture_pdf.py'
+
+lock: ## Tidy the service's go.mod and go.sum, in a pinned Go container
+	docker run --rm -v "$(CURDIR)/service:/src" -w /src golang:1.26-alpine go mod tidy
 
 seed: ## Load ~100k items into Postgres and empty the cache (then make warm)
 	$(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U lab -d lab -f /seed/seed.sql

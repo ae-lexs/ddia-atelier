@@ -4,33 +4,25 @@
 
 **Primary source:** Manos Athanassoulis et al., "Designing Access Methods: The RUM Conjecture", *EDBT 2016*.
 
+## Start here
+
+**In short:** one Postgres table of New York taxi trips, and three people asking it different questions. You'll build each way to answer faster (two indexes, a stored answer, a second copy in files) and see who pays for it.
+
+| I want to… | Go to | Needs |
+|---|---|---|
+| Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 30 minutes, after a 400 MB download and a load |
+| See the idea in pictures | [Chapter 4 lecture](docs/lectures/ch4-what-a-copy-costs.html) ([PDF](docs/pdf/ch4-what-a-copy-costs.pdf)) | a browser |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) | nothing |
+| Check the numbers | [`OPTIONS.md`](reports/OPTIONS.md), [`DESIGN.md`](reports/DESIGN.md) | nothing |
+| Run the experiments | [Run it](#run-it) | Docker; 10 minutes to about an hour per run, on a quiet machine |
+
 ## Status
 
 Both baseline sessions and the three derived copies are measured. [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is accepted: two indexes, and a materialized view for the dashboard, refreshed every 2 minutes. With a 4-minute refresh, paced readers met every target and a non-stop one missed the write target ([`reports/DESIGN.md`](reports/DESIGN.md)); 2 minutes has not run yet: the repeat run is pending.
 
-## Working agreement
-
-| Artifact | Written by |
-|---|---|
-| The lab's concept (data derivation) and the first budgets, seconds and minutes | Alexis |
-| Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
-| Read and write targets | proposed by Claude, accepted by Alexis: the write target and the analyst's 1 hour on 2026-12-28, the rest after part A of brief 02 |
-| Loading rules and measurement windows | proposed by Claude, accepted by Alexis with conditions |
-| Brief 01 | Claude |
-| Briefs 01b and 02 | carried over by Alexis; who drafted them is not recorded |
-| [Predictions](docs/predictions.md) | Alexis, after discussing the mechanism with Claude |
-| The rules that chose between two indexes and the view | proposed by Claude, accepted by Alexis |
-| [Walkthrough](docs/WALKTHROUGH.md) | carried over by Alexis; who drafted it is not recorded |
-| The chapter 4 lecture | Claude, from Alexis's five ideas |
-| Schema, queries, loader, replayer, measurement harness, reports, this README | Claude |
-| ADR-001 | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-29, with changes |
-| "What transfers" (draft) | Claude, from Alexis's outline |
-
 ## Concepts and readings
 
-- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): build each option by hand, one at a time, and watch the query plan change.
 - [`docs/UPDATE-PATH.md`](docs/UPDATE-PATH.md): when an update has to touch the indexes, and who pays for it.
-- [Chapter 4 lecture](docs/lectures/ch4-what-a-copy-costs.html) ([PDF](docs/pdf/ch4-what-a-copy-costs.pdf)): the design and five ideas behind it.
 - The papers are under [Readings](#readings).
 
 ## Method
@@ -103,6 +95,24 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 | `make design-windows RUN=…` | ADR-001's design: no reader, paced, non-stop (45 min) |
 | `make baseline-report`, `make reader-report`, `make options-report`, `make design-report` | Copy the runs they are given to `runs/` and write `reports/BASELINE.md`, `READER.md`, `OPTIONS.md` or `DESIGN.md` |
 | `make lecture-pdf`, `make lock` | Print `docs/lectures/*.html` to `docs/pdf/`; re-resolve `tools/uv.lock` |
+
+## Working agreement
+
+| Artifact | Written by |
+|---|---|
+| The lab's concept (data derivation) and the first budgets, seconds and minutes | Alexis |
+| Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
+| Read and write targets | proposed by Claude, accepted by Alexis: the write target and the analyst's 1 hour on 2026-12-28, the rest after part A of brief 02 |
+| Loading rules and measurement windows | proposed by Claude, accepted by Alexis with conditions |
+| Brief 01 | Claude |
+| Briefs 01b and 02 | carried over by Alexis; who drafted them is not recorded |
+| [Predictions](docs/predictions.md) | Alexis, after discussing the mechanism with Claude |
+| The rules that chose between two indexes and the view | proposed by Claude, accepted by Alexis |
+| [Walkthrough](docs/WALKTHROUGH.md) | carried over by Alexis; who drafted it is not recorded |
+| The chapter 4 lecture | Claude, from Alexis's five ideas |
+| Schema, queries, loader, replayer, measurement harness, reports, this README | Claude |
+| ADR-001 | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-29, with changes |
+| "What transfers" (draft) | Claude, from Alexis's outline |
 
 ## Data
 
@@ -228,6 +238,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 ## Changelog
 
+- **2026-12-29**: "Start here" at the top; working agreement below "Run it".
 - **2026-12-29**: Chapter 4 lecture, HTML and PDF; `make lecture-pdf`; `WALKTHROUGH.md`.
 - **2026-12-29**: ADR-001 accepted: refresh every 2 minutes, revised triggers; the slow start after a restart as a finding.
 - **2026-12-29**: README to the lab template; `docs/method.md`, findings index, Readings; scripts and targets named for what they measure.

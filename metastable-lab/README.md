@@ -4,22 +4,23 @@
 
 **Primary source:** Lexiang Huang et al., "Metastable Failures in the Wild", *OSDI '22*.
 
+## Start here
+
+**In short:** if clients retry, emptying a cache once can keep a service broken long afterwards, even when the load drops. You'll build the queue that causes it, then fix it.
+
+| I want to… | Go to | Needs |
+|---|---|---|
+| Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 30 minutes, Docker |
+| See the idea in pictures | [Concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)), then the [lectures](#lectures) | a browser |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-overload-protection.md) | nothing |
+| Check the numbers | [Results](#results), from the runs in [`runs/`](runs/) | nothing |
+| Run the experiments | [Run it](#run-it) | Docker; about 16 minutes of load per phase run |
+
 ## Status
 
 Sessions 1–4 are done: the knee, the trigger with and without retries, and four mitigations. [ADR-001](adr/ADR-001-overload-protection.md) is accepted.
 
-## Working agreement
-
-| Artifact | Written by |
-|---|---|
-| Service, k6 script, report, dashboard, scripts, Makefile | not recorded |
-| ADR-001 | not recorded |
-| Concept map and lectures | not recorded |
-| The walkthrough | Claude |
-
 ## Concepts and readings
-
-[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) builds the queue behind the failure, then bounds it, in about 30 minutes.
 
 The chapter's six concepts (load, capacity, queue, tail, retries, metastability) are drawn as one chain in the [concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)). The papers are under [Readings](#readings).
 
@@ -77,9 +78,18 @@ From an empty checkout, run the first four commands in order.
 | `make inject-latency`, `make clear-faults`, `make flush-cache`, `make base-latency` | Triggers and faults; `flush-cache` is a trigger, never a setup step |
 | `make annotate TEXT="…"` | Mark a phase change on the dashboard |
 | `make calibrate-cache BYTES="…"` | For each `maxmemory`: set it live, flush, warm, print the settled hit ratio |
-| `make lecture-pdf` | Print `docs/lectures/*.html` to `docs/pdf/` |
+| `make lecture-pdf`, `make lock` | Print `docs/lectures/*.html` to `docs/pdf/`; tidy the service's `go.mod` and `go.sum` |
 
 The UIs: Grafana <http://127.0.0.1:3000> (dashboard `metastable-lab`), Prometheus <http://127.0.0.1:9090>, the service <http://127.0.0.1:8080/item/1>.
+
+## Working agreement
+
+| Artifact | Written by |
+|---|---|
+| Service, k6 script, report, dashboard, scripts, Makefile | not recorded |
+| ADR-001 | not recorded |
+| Concept map and lectures | not recorded |
+| The walkthrough | Claude |
 
 ## Configuration
 
@@ -163,6 +173,7 @@ The references for the flags and metrics are in [`docs/configuration.md`](docs/c
 
 ## Changelog
 
+- **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make lock`.
 - **2026-12-29**: Prometheus keeps metrics for 1 year; its default was 15 days.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.

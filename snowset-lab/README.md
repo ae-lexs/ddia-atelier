@@ -4,25 +4,21 @@
 
 **Primary source:** Vuppalapati et al., "Building An Elastic Query Engine on Disaggregated Storage", *NSDI '20*, which introduces the dataset.
 
+## Start here
+
+**In short:** a public record of 69 million real database queries, read on one machine. You'll see how few of them read a lot of data, and where adding machines stops paying.
+
+| I want to… | Go to | Needs |
+|---|---|---|
+| Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | 20 to 30 minutes, after an 8.2 GB download |
+| Check the numbers | [Session 1 findings](docs/findings/snowset-session-1.md) | nothing |
+| Run the experiments | [Run it](#run-it) | Docker, 19 GB of disk |
+
 ## Status
 
 Phase 1 (DuckDB, single node): session 1 answered six questions ([findings](docs/findings/snowset-session-1.md)). Phase 2, the same analysis on Spark (Databricks Free Edition), has not started.
 
-## Working agreement
-
-Agreed at the start (2026-11-21): Claude does the setup and plumbing; Alexis writes the analysis queries and draws the conclusions. What happened:
-
-| Artifact | Written by |
-|---|---|
-| Docker workspace, Makefile, uv lock, DuckDB pin, the baseline measurement | Claude (f18902c, a7d056e) |
-| Q1–Q6 hypotheses and queries, in the session 1 findings | not recorded |
-| The findings' "Reasoning and interpretation" | drafted with Claude from the session discussion (as labeled there) |
-| The findings' "Design decisions" and "Open questions" | not recorded |
-| The walkthrough | Claude |
-
 ## Concepts and readings
-
-[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) rebuilds the lab's argument in four steps, about 20 to 30 minutes once the data is unpacked.
 
 The three papers behind the experiment, and the column definitions used (`read_bytes`, `write_bytes`, "big query"), are at the top of the [session 1 findings](docs/findings/snowset-session-1.md#papers-behind-this-experiment).
 
@@ -62,14 +58,27 @@ From an empty checkout, run the first four commands in order.
 
 | Command | What it does |
 |---|---|
-| `make download` | Download the Snowset archive into `data/` (8.2 GB); resumable, so re-run it if interrupted |
+| `make fetch-data` | Download the Snowset archive into `data/` (8.2 GB); resumable, so re-run it if interrupted |
 | `make extract` | Unpack it into `data/snowset-main.parquet/` (once) |
 | `make sql [FILE=sql/q.sql]` | The DuckDB CLI, or run one file |
 | `make up` | JupyterLab at <http://127.0.0.1:8888/lab> |
+| `make build`, `make restart` | Rebuild the image after changing dependencies; stop and start JupyterLab |
 | `make down` / `make reset` | Stop / also delete the image and the `.tmp/` spill; `data/` is kept by both |
 | `make ps`, `make logs` | The container and its logs |
 | `make shell`, `make python`, `make run SCRIPT=…` | A shell, a REPL, a script |
 | `make add PKG=name==ver`, `make remove PKG=name`, `make lock` | Change dependencies; never `pip install` in the container |
+
+## Working agreement
+
+Agreed at the start (2026-11-21): Claude does the setup and plumbing; Alexis writes the analysis queries and draws the conclusions. What happened:
+
+| Artifact | Written by |
+|---|---|
+| Docker workspace, Makefile, uv lock, DuckDB pin, the baseline measurement | Claude (f18902c, a7d056e) |
+| Q1–Q6 hypotheses and queries, in the session 1 findings | not recorded |
+| The findings' "Reasoning and interpretation" | drafted with Claude from the session discussion (as labeled there) |
+| The findings' "Design decisions" and "Open questions" | not recorded |
+| The walkthrough | Claude |
 
 ## Data
 
@@ -106,7 +115,7 @@ Paths inside the container are relative to `/work`, so `data/…` names the same
 
 ## If I came back
 
-- `data/` is local only (about 19 GB with the archive). `make download && make extract` rebuilds it.
+- `data/` is local only (about 19 GB with the archive). `make fetch-data && make extract` rebuilds it.
 - The next questions are the open list at the end of the [session 1 findings](docs/findings/snowset-session-1.md#open-questions).
 - Write new queries as files in `sql/` and run them with `make sql FILE=…`, so the findings link to code instead of copying it.
 - A runtime that spilled to `.tmp/` is not comparable with one that didn't.
@@ -131,6 +140,7 @@ Paths inside the container are relative to `/work`, so `data/…` names the same
 
 ## Changelog
 
+- **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make download` is now `make fetch-data`.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.
 - **2026-12-26**: Renamed from `snowset-cost`; README to the lab template; findings in `docs/findings/`; `reset`, `ps`, containerized download.

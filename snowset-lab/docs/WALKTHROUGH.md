@@ -19,12 +19,12 @@ flowchart LR
 From `snowset-lab/`:
 
 ```sh
-make download
+make fetch-data
 make extract
 make sql
 ```
 
-- `make download` fetches 8.2 GB, and can be run again if it stops. **Untested here:** the archive was already on the machine.
+- `make fetch-data` downloads 8.2 GB, and can be run again if it stops. **Untested here:** the archive was already on the machine.
 - `make extract` unpacks 2,000 files, 11 GB. It can take more than half an hour. **Partly tested:** it was stopped after its first files, and the rest of this page ran on files unpacked earlier.
 - `make sql` builds the image the first time and opens DuckDB, a database that reads the files directly. Nothing is loaded.
 

@@ -10,7 +10,7 @@ DB_EXEC := $(COMPOSE) exec
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright/python:v1.66.1-noble
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lecture-pdf lock
+.PHONY: help up down reset ps logs psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lecture-pdf lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -31,6 +31,9 @@ reset: ## Stop the databases and delete their volumes
 
 ps: ## Show the services and their health
 	$(COMPOSE) ps
+
+logs: ## Follow the logs of the three databases
+	$(COMPOSE) logs -f
 
 psql: ## Open psql in the Postgres container
 	$(DB_EXEC) postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

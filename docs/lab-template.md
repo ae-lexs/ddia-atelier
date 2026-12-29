@@ -18,23 +18,24 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | # | Section | | Rule |
 |---|---|---|---|
 | 1 | Title, **Question**, chapter, primary source | R | One or two sentences; the question is phrased as a question |
-| 2 | **Status** | R | At most 3 lines, linking the latest ADR, report or finding. No history |
-| 3 | **Working agreement** | R | Table: artifact · written by. The actual split, after the fact. "Not recorded" when nobody knows |
-| 4 | **Concepts and readings** | R | A link to [`docs/WALKTHROUGH.md`](#walkthrough) first, then the lecture or concept map, and the readings |
+| 2 | **Start here** | R | The purpose in plain words, and where to go. See below |
+| 3 | **Status** | R | At most 3 lines, linking the latest ADR, report or finding. No history |
+| 4 | Concepts and readings | O | The concepts behind the lab, other documents that explain them, and the readings |
 | 5 | Method | O | Which protocol profile is used, and this lab's deviations from it. Past about 15 lines the detail moves to `docs/method.md`, and the README links it |
 | 6 | **Environment and baseline** | R | Fixed rows: CPUs, VM memory, per-container CPU and memory limits, engine memory settings, measured on, how. Then the pinned versions. A "why this one" column is **X**. Then the host dependencies |
 | 7 | **Run it** | R | One table, command and what it does: first the commands that start from an empty checkout, in order, then the other standard targets and the lab's own |
-| 8 | Configuration | X | Flags, profiles, metrics. Past about 15 lines it moves to `docs/configuration.md`, and the README links it |
-| 9 | Data | X; R with external data | Source, license, size, status |
-| 10 | **Layout** | R | A tree, one comment per folder |
-| 11 | **Results** | R | One line per result: a claim and a link to the report that holds its numbers. No result tables |
-| 12 | Decisions | R once an ADR exists | One line per ADR |
-| 13 | **Findings** | R | A link to `docs/findings/README.md` |
-| 14 | **What transfers** | R to close a lab | How can I apply this to other systems? See below |
-| 15 | Lectures | O | One line per page, with its PDF |
-| 16 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
-| 17 | **References** | R | Two parts: "Readings", what Alexis read for the chapter, and "Other sources": datasets, tools, documentation and the rest |
-| 18 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
+| 8 | **Working agreement** | R | Table: artifact · written by. The actual split, after the fact. "Not recorded" when nobody knows |
+| 9 | Configuration | X | Flags, profiles, metrics. Past about 15 lines it moves to `docs/configuration.md`, and the README links it |
+| 10 | Data | X; R with external data | Source, license, size, status |
+| 11 | **Layout** | R | A tree, one comment per folder |
+| 12 | **Results** | R | One line per result: a claim and a link to the report that holds its numbers. No result tables |
+| 13 | Decisions | R once an ADR exists | One line per ADR |
+| 14 | **Findings** | R | A link to `docs/findings/README.md` |
+| 15 | **What transfers** | R to close a lab | How can I apply this to other systems? See below |
+| 16 | Lectures | O; R with lectures | One line per page, with its PDF |
+| 17 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
+| 18 | **References** | R | Two parts: "Readings", what Alexis read for the chapter, and "Other sources": datasets, tools, documentation and the rest |
+| 19 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
 
 **What transfers** has three parts. A lab can't be closed without them; until they can be written, the section is left out, not left empty. It applies from `derivation-lab` on; earlier labs keep their text.
 
@@ -42,11 +43,23 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 - **Where it applies, and where it breaks down.**
 - **Tried on:** one other system, and what it showed.
 
+### Start here
+
+The first section of every README, for a reader who doesn't know the chapter. It opens with **In short:** one or two plain sentences, with no term the lab has to explain first: what the lab is about and what the reader will do. Then one table, *I want to… · Go to · Needs*, with these rows in this order. "Needs" is the time, download or memory it takes, or "nothing".
+
+| Row | When | Links |
+|---|---|---|
+| Understand it by doing | always | `docs/WALKTHROUGH.md`, in bold |
+| See the idea in pictures | if there are lectures | the concept map or lecture, with its PDF |
+| Know what was decided, and why | if there is an ADR | the ADRs |
+| Check the numbers | if there are results | the reports, runs or findings that hold them |
+| Run the experiments | always | the "Run it" section |
+
 ### Walkthrough
 
-`docs/WALKTHROUGH.md` is required in every lab, and linked from its README. It rebuilds the lab's main idea step by step, from a clean clone, in about 20 to 40 minutes, at the system-design level.
+`docs/WALKTHROUGH.md` is required in every lab, and linked from "Start here" in its README. It rebuilds the lab's main idea step by step, from a clean clone, in about 20 to 40 minutes, at the system-design level.
 
-- **Before the steps:** how long it takes, and anything a step resets or deletes.
+- **Before the steps:** how many minutes it takes, and a **What it changes** (or **What it resets**) paragraph: anything a step resets or deletes.
 - **Each step:** the command (a `make` target, shell or SQL), **Look for** (what to notice in the output), and **Who pays** (when the step moves a cost).
 - **The last step** puts everything back.
 - **Not a measurement:** it runs no measured windows. A number in the text links to the report, run or ADR it comes from.
@@ -98,6 +111,8 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 
 Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` for its parts.
 
+Every target with a `##` description appears in the README's "Run it".
+
 ## 5. ADR format
 
 - **Front matter:**
@@ -130,6 +145,12 @@ Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` fo
 7. **No empty headers.**
 8. **Historical records keep their wording.** Briefs, ADR text, findings and archived results don't change; only their link targets do.
 
+## 7. The check
+
+`make check-labs`, from the repo root, checks every lab against this document, and GitHub Actions runs it on every push. It reads the sections, their order and the "Start here" rows from the tables above, so a change here changes the check. It also checks the walkthrough's parts, the `make` targets, the ADR, lecture and findings links, the root README's row, and every internal link.
+
+It can't tell whether a walkthrough still works or whether the text is clear. Run a changed walkthrough from a clean clone before committing it. On `main` the check reports a problem after the push; it doesn't block it.
+
 ## References
 
 - Michael Nygard, "Documenting Architecture Decisions", 2011. <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>
@@ -138,7 +159,8 @@ Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` fo
 
 ## Changelog
 
-- **2026-12-29**: `docs/WALKTHROUGH.md` required in every lab; "Concepts and readings" required, to link it.
+- **2026-12-29**: "Start here" required, first; working agreement after "Run it"; `make check-labs` checks this document's rules.
+- **2026-12-29**: `docs/WALKTHROUGH.md` required in every lab.
 - **2026-12-29**: References split into "Readings" and "Other sources"; "Run it" is one table; a long Method moves to `docs/method.md`.
 - **2026-12-28**: "What transfers" added after Findings, required to close a lab, from `derivation-lab` on.
 - **2026-12-26**: Created from the audit, with the decisions on O1–O10.

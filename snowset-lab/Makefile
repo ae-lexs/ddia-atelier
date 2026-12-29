@@ -9,7 +9,7 @@ ARCHIVE := data/snowset-main.parquet.tar.gz
 ARCHIVE_URL := https://www.cs.cornell.edu/~midhul/snowset/snowset-main.parquet.tar.gz
 
 .DEFAULT_GOAL := help
-.PHONY: help build up down reset restart ps logs shell sql python run download extract add remove lock
+.PHONY: help build up down reset restart ps logs shell sql python run fetch-data extract add remove lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-10s %s\n", $$1, $$2}'
@@ -48,12 +48,12 @@ python: ## Open a Python REPL
 run: ## Run a script: make run SCRIPT=scripts/foo.py
 	docker compose run --rm lab python $(SCRIPT)
 
-download: ## Download the Snowset Parquet archive (8.2 GB, resumable), with curl in a container
+fetch-data: ## Download the Snowset Parquet archive (8.2 GB, resumable), with curl in a container
 	mkdir -p data
 	docker run --rm -v "$(CURDIR)/data:/data" -w /data $(CURL_IMAGE) \
 	  -fL -C - --retry 5 --retry-delay 5 -o $(notdir $(ARCHIVE)) $(ARCHIVE_URL)
 
-extract: ## Unpack the archive into data/ (run once after download)
+extract: ## Unpack the archive into data/ (run once after fetch-data)
 	docker compose run --rm lab tar -xzf $(ARCHIVE) -C data
 
 add: ## Add a dependency: make add PKG=name==version
