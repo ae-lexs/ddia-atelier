@@ -102,7 +102,7 @@ ingest-met-raw: .env ## Land MetObjects.csv in raw.met_objects (all text) and ch
 ingest-aic-raw: .env ## Land the Chicago dump in raw.aic_* (one jsonb per record, no description, no places); record counts in data/raw/MANIFEST.json
 	$(TOOLS) python -I ingest/aic_to_raw.py
 
-ingest-aic: .env ## Replace Chicago's rows in core.* from raw.aic_* (brief 05b, D1-D7); write reports/INGEST-aic.md (needs make ingest-aic-raw)
+ingest-aic: .env ## Replace Chicago's rows in core.* from raw.aic_* (brief 05b, D1-D7); write reports/INGEST-aic.md (lands the raw tables first if any is missing)
 	$(TOOLS) python -I ingest/aic_to_core.py
 
 reparse-credit: .env ## Reparse stored credit lines with the current parser (brief 05b, D3); write reports/REPARSE-credit.md

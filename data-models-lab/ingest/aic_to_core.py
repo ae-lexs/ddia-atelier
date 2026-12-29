@@ -27,6 +27,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import aic_to_raw  # noqa: E402
 import provenance  # noqa: E402
 import scoped  # noqa: E402
 from credit_line import VERSION as PARSER, parse as parse_credit  # noqa: E402
@@ -137,7 +138,18 @@ def transform(conn, to_cid, n, unmatched):
     return art, ac, places, ap, terms, at, parties, acq, prov_raw
 
 
+def land_raw_if_missing():
+    """Land the dump when any raw.aic_* table is missing, as met_to_core.py does for the Met."""
+    with psycopg.connect() as conn:
+        missing = [t for t in map(aic_to_raw.table, aic_to_raw.ENTITIES)
+                   if not conn.execute("SELECT to_regclass(%s)", (f"raw.{t}",)).fetchone()[0]]
+    if missing:
+        print(f"raw.{missing[0]} missing ({len(missing)} of {len(aic_to_raw.ENTITIES)} raw tables): loading them first", flush=True)
+        aic_to_raw.main()   # also checks the dump's sha256 and records the load in the manifest
+
+
 def main():
+    land_raw_if_missing()   # before anything in core.* is deleted
     t0 = time.monotonic()
     n, unmatched = collections.Counter(), collections.Counter()
     with psycopg.connect() as conn:

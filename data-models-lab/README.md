@@ -61,7 +61,7 @@ From an empty checkout, run the first six commands in order.
 | `make up` | Start Postgres, MongoDB and Neo4j, wait until healthy, build the tools image; output in `logs/` |
 | `make fetch-data` | Download the Met (~340 MB) and Chicago (~125 MB) into `data/raw/`; `FORCE=1` downloads again |
 | `make migrate` | Apply `postgres/migrations/*.sql`, each once |
-| `make ingest` | Load every source into `core.*`: the Met, then Chicago |
+| `make ingest` | Load every source into `core.*`: the Met, then Chicago; lands the raw tables first if they are missing |
 | `make project` | Rebuild MongoDB, Neo4j and `core.artwork_doc` from `core.*` |
 | `make results-all` | Run every query in all three stores into `reports/RESULTS-all.md` (about 25 min) |
 | `make down` / `make reset` | Stop, keeping the volumes / stop and delete them |
@@ -153,6 +153,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-29**: `make ingest` lands Chicago's raw tables if they are missing, so it works from an empty checkout.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings for chapter 3 added, separated from other sources; "Run it" as one table.
 - **2026-12-26**: README to the lab template; results in `reports/`, raw runs in `runs/`, `compose.yaml`, `make ledger-event`; empty PREDICTIONS and RESULT blocks removed.

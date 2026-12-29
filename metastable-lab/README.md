@@ -163,6 +163,7 @@ The references for the flags and metrics are in [`docs/configuration.md`](docs/c
 
 ## Changelog
 
+- **2026-12-29**: Prometheus keeps metrics for 1 year; its default was 15 days.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.
 - **2026-12-26**: README to the lab template; `runs/`, `docs/configuration.md`, `docs/report-format.md`, findings index; `down` keeps volumes, `reset` deletes them.

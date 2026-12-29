@@ -7,7 +7,7 @@ Your own bursts are not measured results: they show the mechanism, and their tim
 **What it resets, before you start:**
 
 - `make seed` drops and recreates the `items` table and empties the cache.
-- `make up` starts Prometheus, which deletes metrics older than 15 days, its default. If you have runs whose raw metrics you still need, export them first. The committed CSVs in `runs/` are not affected.
+- `make up` starts Prometheus, which deletes metrics older than 1 year (set in `compose.yaml`). The committed CSVs in `runs/` are not affected.
 
 ```mermaid
 flowchart LR
@@ -171,7 +171,7 @@ The first command turns shedding off; the second stops the stack and keeps its d
 
 - Lexiang Huang et al. "Metastable Failures in the Wild." *OSDI '22*. <https://www.usenix.org/conference/osdi22/presentation/huang-lexiang>
 - Betsy Beyer et al. (eds.). *Site Reliability Engineering*, ch. 22, "Addressing Cascading Failures." <https://sre.google/sre-book/addressing-cascading-failures/>
-- Prometheus, storage and its default retention. <https://prometheus.io/docs/prometheus/latest/storage/>
+- Prometheus, storage and retention. <https://prometheus.io/docs/prometheus/latest/storage/>
 - curl, parallel transfers. <https://curl.se/docs/manpage.html>
 
 ## Changelog

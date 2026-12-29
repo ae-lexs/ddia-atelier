@@ -78,6 +78,7 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1y    # the default, 15d, would delete old runs at the next start
       - --web.enable-otlp-receiver          # the Collector pushes here
       - --web.enable-remote-write-receiver  # k6 pushes here
       - --enable-feature=native-histograms  # exponential histograms → native histograms

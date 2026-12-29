@@ -6,7 +6,7 @@ Your own times are not measured results. The numbers in the text are from [`RESU
 
 **What it changes, before you start:**
 
-- On a clean clone there is nothing to lose. If the lab is already loaded, run only `make up` in step 0: the ingest commands replace every row in `core.*`, and `make project` rebuilds MongoDB, Neo4j and `core.artwork_doc`.
+- On a clean clone there is nothing to lose. If the lab is already loaded, run only `make up` in step 0: `make ingest` replaces every row in `core.*`, and `make project` rebuilds MongoDB, Neo4j and `core.artwork_doc`.
 - Step 4 writes to Postgres and MongoDB, and undoes it. Don't interrupt it halfway.
 - Step 6 rebuilds `core.artwork_doc` and drops the old copy.
 
@@ -22,19 +22,15 @@ MongoDB, Neo4j and `artwork_doc` are copies, built from `core.*`.
 
 ## 0. Load it
 
-From `data-models-lab/`, about 15 minutes of waiting after the download:
+From `data-models-lab/`, 10 to 15 minutes of waiting after the download:
 
 ```sh
 make up
 make fetch-data
 make migrate
-make ingest-met
-make ingest-aic-raw
-make ingest-aic
+make ingest
 make project
 ```
-
-`make ingest` alone fails on a clean clone: Chicago's files have to be landed first, which is what `make ingest-aic-raw` does.
 
 The three databases share about 8 GB of memory. Close other heavy containers.
 
