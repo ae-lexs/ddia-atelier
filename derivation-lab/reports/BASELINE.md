@@ -9,9 +9,10 @@ Sustained: the last event finished within 5 s of its schedule, and the median la
 | Session | Fillfactor, live trips | RATE | Offered/s | Done/s | Sustained | Insert p50 ms | p95 | p99 | Update p50 ms | p95 | p99 | Lag p50 ms | Lag max ms | Finished late s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | s1 | 100 | 1000 | 3,017.50 | 3,013.80 | yes | 0.24 | 0.64 | 1.34 | 0.23 | 0.62 | 1.32 | 0.90 | 678.22 | 0.00 |
+| s1, partner | 100 | 2000 | 5,982.70 | 5,971.50 | yes | 0.19 | 0.49 | 1.00 | 0.18 | 0.49 | 1.00 | 0.56 | 220.26 | 0.01 |
 | s1 | 47 | 2000 | 5,982.70 | 5,971.20 | yes | 0.22 | 0.64 | 1.21 | 0.21 | 0.64 | 1.21 | 0.83 | 1,358.75 | 0.00 |
 
-**Highest rate this setup sustained with 4 connections, in every session at fillfactor 100: 1000.** It describes this setup (these connections, this replayer, this machine), not Postgres's own limit. No rate failed: the limit was not reached.
+**Highest rate this setup sustained with 4 connections, in every session at fillfactor 100: 2000.** It describes this setup (these connections, this replayer, this machine), not Postgres's own limit. No rate failed: the limit was not reached.
 
 ## 2. Writes: the update path and WAL
 
@@ -20,6 +21,7 @@ WAL per trip start and per trip end come from pg_stat_statements: the statement'
 | Session | Fillfactor, live trips | RATE | n_tup_upd | n_tup_hot_upd | HOT share | n_tup_newpage_upd | WAL B per start | WAL B per end | WAL B per trip | Full-page images | FPI per end |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | s1 | 100 | 1000 | 905,561 | 414,629 | 45.8% | 490,932 | 187.40 | 309.61 | 660.65 | 9,231 | 0.00 |
+| s1, partner | 100 | 2000 | 1,795,055 | 814,775 | 45.4% | 980,280 | 201.31 | 311.16 | 647.69 | 15,122 | 0.00 |
 | s1 | 47 | 2000 | 1,795,055 | 1,791,678 | 99.8% | 3,377 | 164.36 | 235.61 | 531.08 | 7,426 | 0.00 |
 
 ## 3. Space and deferred work
@@ -29,6 +31,7 @@ Growth is the table's size at the end of the window less its size when the clock
 | Session | Fillfactor, live trips | RATE | Table MB before | after | Growth, bytes per replayed trip | PK MB before | after | Dead tuples at the end | Checkpoints timed / requested |
 |---|---|---|---|---|---|---|---|---|---|
 | s1 | 100 | 1000 | 2,608.20 | 2,742.10 | 147.99 | 408.10 | 430.40 | 48,321 | 2 / 0 |
+| s1, partner | 100 | 2000 | 2,608.20 | 2,874.00 | 148.10 | 408.10 | 453.60 | 137,620 | 1 / 1 |
 | s1 | 47 | 2000 | 2,621.50 | 2,902.00 | 156.29 | 408.10 | 450.70 | 4,203 | 2 / 0 |
 
 For scale, one month of history (3,700,446 trips) takes 533 MB at fillfactor 100 and 1,152 MB at 47.
@@ -38,6 +41,7 @@ For scale, one month of history (3,700,446 trips) takes 533 MB at fillfactor 100
 | Session | Fillfactor, live trips | RATE | Autovacuum runs | Autoanalyze runs | Trigger | Autovacuum s | WAL MB | VACUUM s | WAL MB | Sum s | WAL MB | Sum, WAL B per trip end |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | s1 | 100 | 1000 | 7 | 0 | inserted rows | 8.80 | 49.14 | 0.59 | 46.78 | 9.39 | 95.91 | 105.92 |
+| s1, partner | 100 | 2000 | 7 | 1 | analyze, inserted rows | 16.07 | 46.53 | 1.24 | 81.42 | 17.31 | 127.94 | 71.28 |
 | s1 | 47 | 2000 | 7 | 1 | analyze, inserted rows | 5.09 | 36.40 | 0.18 | 30.25 | 5.27 | 66.65 | 37.13 |
 
 ## 4. Reads
@@ -66,8 +70,16 @@ Invalid when: VM load at the start over 2, host load at the start over 4, more t
 
 | Window | VM load start | end | Host load start | end | Cores: Postgres | replayer | others | Valid |
 |---|---|---|---|---|---|---|---|---|
-| s1/ff100-r1000 | 1.90 | 3.64 | 3.13 | 2.82 | 0.26 | 0.23 | -0.09 | yes |
-| s1/ff47-r2000 | 1.65 | 3.78 | 2.91 | 4.53 | 0.38 | 0.34 | 0.24 | yes |
-| s1/ff100-r2000-reads | 1.72 | 4.35 | 3.71 | 3.65 | 0.83 | 0.31 | -0.05 | yes |
-| s1/ff100-r2000 | 3.84 | 3.87 | 2.05 | 3.49 | 0.34 | 0.30 | -0.09 | VM load 3.84 at the start |
-| s1/ff100-r4000 | 3.47 | 3.66 | 2.88 | 4.84 | 0.64 | 0.52 | -0.11 | VM load 3.47 at the start |
+| s1: ff100-r1000 | 1.90 | 3.64 | 3.13 | 2.82 | 0.26 | 0.23 | -0.09 | yes |
+| s1, partner: reader-20261228/no-reader | 1.97 | 3.94 | 3.93 | 5.22 | 0.37 | 0.33 | -0.01 | yes |
+| s1: ff47-r2000 | 1.65 | 3.78 | 2.91 | 4.53 | 0.38 | 0.34 | 0.24 | yes |
+| s1: ff100-r2000-reads | 1.72 | 4.35 | 3.71 | 3.65 | 0.83 | 0.31 | -0.05 | yes |
+| s1: ff100-r2000 | 3.84 | 3.87 | 2.05 | 3.49 | 0.34 | 0.30 | -0.09 | VM load 3.84 at the start |
+| s1: ff100-r4000 | 3.47 | 3.66 | 2.88 | 4.84 | 0.64 | 0.52 | -0.11 | VM load 3.47 at the start |
+
+**Counts of the invalid windows.** Their times aren't used. These counts are kept because they don't measure time, but they are not baseline results.
+
+| Window | Valid | n_tup_upd | n_tup_hot_upd | HOT share | n_tup_newpage_upd | WAL B per end | Growth, bytes per replayed trip |
+|---|---|---|---|---|---|---|---|
+| s1: ff100-r2000 | no | 1,795,055 | 815,154 | 45.4% | 979,901 | 311.15 | 148.10 |
+| s1: ff100-r4000 | no | 3,668,704 | 1,659,882 | 45.2% | 2,008,822 | 310.82 | 148.24 |

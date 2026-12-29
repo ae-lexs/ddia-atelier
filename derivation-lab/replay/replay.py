@@ -36,6 +36,7 @@ END_COLS = ["dropoff_at", "dropoff_zone", "rate_code", "payment_type", "store_an
 INSERT = f"INSERT INTO core.trips (trip_id, {', '.join(START_COLS)}) VALUES (%s{', %s' * len(START_COLS)})"
 UPDATE = f"UPDATE core.trips SET {', '.join(f'{c} = %s' for c in END_COLS)}, written_at = now() WHERE trip_id = %s"
 SPOOL = pathlib.Path("/tmp/replay")
+SIGNALS = pathlib.Path("/lab/results/.signals")
 # Upper edges of the latency histogram, in ms: 20 buckets per factor of ten, 0.01 ms to 100 s.
 EDGES = [10 ** (k / 20 - 2) for k in range(141)]
 
@@ -102,7 +103,9 @@ def worker(k, ready, go, t0, done, deadline):
 
 
 def reader(ready, go, t0, done, args, start, limit):
-    """Q1 to Q3 in rounds while the replay runs: Q1 100 times, Q2 and Q3 10 times, one untimed run each first."""
+    """Q1 to Q3 in rounds while the replay runs: Q1 100 times, Q2 and Q3 10 times, one untimed run each first.
+    With --read-all the rounds repeat until the window ends."""
+    import itertools
     import polars as pl
     import reads
     due = pl.read_parquet(SPOOL / "due.parquet")["due"]
@@ -112,20 +115,30 @@ def reader(ready, go, t0, done, args, start, limit):
     time.sleep(max(0, t0.value - time.monotonic()))
     clock = lambda: time.monotonic() - t0.value
     now = lambda: start + dt.timedelta(seconds=clock() * args.rate)
+    spans = []      # every run, untimed ones and EXPLAINs too: [from, to, query]
+    def during(q, f):
+        at = clock()
+        got = f(q, now())
+        spans.append([round(at, 4), round(clock(), 4), q])
+        return got
     for q in reads.QUERIES:
-        reads.run(q, now())
-    for _ in range(10):
+        during(q, reads.run)
+    explains = {q: during(q, reads.explain) for q in reads.QUERIES} if args.read_all else {}
+    for _ in itertools.count() if args.read_all else range(10):
+        if clock() > limit:
+            break
         for q, times in (("q1", 10), ("q2", 1), ("q3", 1)):
             for _ in range(times):
                 if clock() > limit:
                     break
                 committed, sent = sum(done), clock()
-                ms, n = reads.run(q, now())
+                ms, n = during(q, reads.run)
                 # Events due when the answer arrives, less those surely in its snapshot.
                 behind = int(due.search_sorted(clock(), side="right")) - committed
                 out[q].append({"at": round(sent, 3), "ms": ms, "rows": n, "events_behind": behind})
-    explains = {q: reads.explain(q, now()) for q in reads.QUERIES} if clock() < limit else {}
-    (SPOOL / "reads.json").write_text(json.dumps({"runs": out, "explain": explains, "ended_at": clock()}))
+    if not args.read_all and clock() < limit:
+        explains = {q: during(q, reads.explain) for q in reads.QUERIES}
+    (SPOOL / "reads.json").write_text(json.dumps({"runs": out, "explain": explains, "spans": spans, "ended_at": clock()}))
 
 
 def quantiles(s):
@@ -145,6 +158,9 @@ def summarize(ev, minutes):
         e = ev.filter(pl.col("kind") == k)
         hist = e["ms"].hist(bins=[0.0, *EDGES, 1e9])["count"].to_list() if e.height else []
         out[name] = {"commit_ms": quantiles(e["ms"]), "commit_ms_histogram": hist}
+    # Inserts and updates together, sent while the window was open: a replay that is
+    # late goes on after it, when the reader has stopped.
+    out["in_window"] = {"commit_ms": quantiles(ev.filter(pl.col("sent") < minutes * 60)["ms"])}
     out["lag_ms"] = quantiles(ev["lag"].clip(0))
     last = ev.filter(pl.col("due") >= ev["due"].max() - 60)
     out["lag_ms_last_minute"] = quantiles(last["lag"].clip(0))
@@ -156,6 +172,28 @@ def summarize(ev, minutes):
     return out
 
 
+def by_query(ev, spans, limit):
+    """Commit times by the query that was running when the event was sent; "none" is the gap between two queries."""
+    import polars as pl
+    runs = pl.DataFrame(spans, schema=["at", "until", "q"], orient="row").sort("at")
+    e = ev.filter(pl.col("sent") < limit).sort("sent").join_asof(runs, left_on="sent", right_on="at").with_columns(
+        pl.when(pl.col("sent") < pl.col("until")).then(pl.col("q")).otherwise(pl.lit("none")).alias("q"))
+    return {q: quantiles(e.filter(pl.col("q") == q)["ms"]) for q in ("q1", "q2", "q3", "none")}
+
+
+def wait_for_go(token):
+    """scripts/window.sh sees the host's load, this process doesn't: say that the
+    preparation is over, and start when the script finds the machine quiet. The
+    token names this window, so files left by an earlier one don't count."""
+    says = lambda f: (SIGNALS / f).exists() and (SIGNALS / f).read_text().strip() == token
+    (SIGNALS / "ready").write_text(token)
+    limit = time.monotonic() + 600
+    while not says("go"):
+        if says("stop") or time.monotonic() > limit:
+            sys.exit(3)
+        time.sleep(.1)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--rate", type=float, required=True)
@@ -164,6 +202,9 @@ def main():
     p.add_argument("--full", action="store_true")
     p.add_argument("--seed-only", action="store_true", help="load the state at --start and stop: the idle reads run on it")
     p.add_argument("--read", action="store_true")
+    p.add_argument("--read-all", action="store_true", help="with --read: repeat the queries until the window ends")
+    p.add_argument("--watch", action="store_true", help="sample what the writers wait on, CPU and disk (measure/watch.py)")
+    p.add_argument("--wait-for-go", metavar="TOKEN", help="when prepared, wait for scripts/window.sh to find the machine quiet")
     p.add_argument("--live-fillfactor", type=int, help="set core.trips to this before seeding: history pages keep theirs")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--name", required=True)
@@ -174,7 +215,10 @@ def main():
     import machine
     import pgstate
     import trips
+    import watch
 
+    if args.watch and (args.full or not args.rate):
+        sys.exit("--watch needs a window of known length")
     C = pl.col
     conn = psycopg.connect(autocommit=True)
     state = pgstate.load_state(conn)
@@ -232,12 +276,14 @@ def main():
     ctx = mp.get_context("spawn")
     go, t0 = ctx.Event(), ctx.Value("d", 0.0)
     done = ctx.RawArray("q", n_workers)
-    ready = ctx.Barrier(n_workers + 1 + args.read)
+    ready = ctx.Barrier(n_workers + 1 + args.read + args.watch)
     deadline = 0 if args.rate else args.minutes * 60
     mem = lambda f: int(pathlib.Path(f"/sys/fs/cgroup/{f}").read_text())
     procs = [ctx.Process(target=worker, args=(k, ready, go, t0, done, deadline)) for k in range(n_workers)]
     if args.read:
         procs.append(ctx.Process(target=reader, args=(ready, go, t0, done, args, start, args.minutes * 60)))
+    if args.watch:
+        procs.append(ctx.Process(target=watch.watch, args=(ready, go, t0, args.minutes * 60, SPOOL / "watch.json")))
     for x in procs:
         x.start()
     while ready.n_waiting < len(procs):
@@ -246,6 +292,9 @@ def main():
         time.sleep(.05)
 
     conn.execute("CHECKPOINT")
+    if args.wait_for_go:
+        wait_for_go(args.wait_for_go)
+        conn.execute("CHECKPOINT")      # almost nothing to write: every window starts just after one
     pgstate.reset(conn)
     before, box0 = pgstate.snapshot(conn), machine.sample(conn)
     wall0 = time.time()
@@ -282,6 +331,10 @@ def main():
     out["autovacuum_scores"] = scores
     if args.read:
         out["reads"] = json.loads((SPOOL / "reads.json").read_text())
+        out["reads"]["whole_window"] = args.read_all
+        out["timing"]["by_query"] = by_query(ev, out["reads"]["spans"], args.minutes * 60)
+    if args.watch:
+        out["watch"] = json.loads((SPOOL / "watch.json").read_text())
     # An autovacuum still at work would be cancelled by the manual VACUUM, and its cost lost.
     out["waited_for_autovacuum_s"] = pgstate.wait_for_autovacuum(conn)
     out["vacuum_from"] = time.time()

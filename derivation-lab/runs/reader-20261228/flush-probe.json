@@ -1,0 +1,66 @@
+[
+ {
+  "round": 1,
+  "beside": "nothing else",
+  "flushes": 93328,
+  "p50_ms": 0.047,
+  "p95_ms": 0.061,
+  "disk_read_mb_s": 0.0
+ },
+ {
+  "round": 1,
+  "beside": "5 processes computing",
+  "flushes": 45313,
+  "p50_ms": 0.101,
+  "p95_ms": 0.137,
+  "disk_read_mb_s": 0.0
+ },
+ {
+  "round": 1,
+  "beside": "5 processes copying memory",
+  "flushes": 19003,
+  "p50_ms": 0.175,
+  "p95_ms": 0.357,
+  "disk_read_mb_s": 0.0
+ },
+ {
+  "round": 1,
+  "beside": "Q3 in a loop",
+  "flushes": 22488,
+  "p50_ms": 0.074,
+  "p95_ms": 0.696,
+  "disk_read_mb_s": 48.9
+ },
+ {
+  "round": 2,
+  "beside": "nothing else",
+  "flushes": 74073,
+  "p50_ms": 0.063,
+  "p95_ms": 0.076,
+  "disk_read_mb_s": 0.0
+ },
+ {
+  "round": 2,
+  "beside": "5 processes computing",
+  "flushes": 35137,
+  "p50_ms": 0.13,
+  "p95_ms": 0.178,
+  "disk_read_mb_s": 0.0
+ },
+ {
+  "round": 2,
+  "beside": "5 processes copying memory",
+  "flushes": 12029,
+  "p50_ms": 0.213,
+  "p95_ms": 0.86,
+  "disk_read_mb_s": 0.2
+ },
+ {
+  "round": 2,
+  "beside": "Q3 in a loop",
+  "flushes": 22282,
+  "p50_ms": 0.08,
+  "p95_ms": 0.725,
+  "disk_read_mb_s": 71.2
+ }
+]

@@ -10,7 +10,7 @@ export WORKERS ?= 4
 NAME ?= replay-r$(RATE)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report
+.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows reader-report
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-18s %s\n", $$1, $$2}'
@@ -56,9 +56,9 @@ load-history: .env ## Create core.trips and bulk-load May to September: FILLFACT
 reset-replay: .env ## Return core.trips to its state after load-history
 	$(TOOLS) python -I replay/reset.py
 
-replay: .env ## One measured window from 2026-10-01 18:00: RATE=1000 [MINUTES=10] [READS=1] [LIVE_FILLFACTOR=47] [NAME=...]; writes results/<NAME>/
+replay: .env ## One measured window from 2026-10-01 18:00: RATE=1000 [MINUTES=10] [READS=1] [LIVE_FILLFACTOR=47] [WATCH=1] [NAME=...] (READS=all: until the window ends); writes results/<NAME>/
 	@test -n "$(RATE)" || { echo "RATE is required, e.g. make replay RATE=1000" >&2; exit 2; }
-	scripts/window.sh $(NAME) $(RATE) $(MINUTES) $(if $(READS),--read) $(if $(LIVE_FILLFACTOR),--live-fillfactor $(LIVE_FILLFACTOR))
+	scripts/window.sh $(NAME) $(RATE) $(MINUTES) $(if $(READS),--read) $(if $(filter all,$(READS)),--read-all) $(if $(WATCH),--watch) $(if $(LIVE_FILLFACTOR),--live-fillfactor $(LIVE_FILLFACTOR))
 
 replay-full: .env ## Replay the whole of October at RATE and check row count and total fare against the source
 	@test -n "$(RATE)" || { echo "RATE is required" >&2; exit 2; }
@@ -80,3 +80,13 @@ baseline-report: .env ## Copy results/<RUN>/ to runs/<RUN>/ and write reports/BA
 	@test -d "results/$(RUN)" || { echo "RUN must name a folder in results/" >&2; exit 2; }
 	mkdir -p runs && cp -R "results/$(RUN)" runs/
 	$(TOOLS) python -I measure/report.py $(RUN)
+
+reader-windows: .env ## The reader effect, about 25 min: two watched windows at RATE=2000, without and with a reader, into results/<RUN>/
+	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=reader-YYYYMMDD" >&2; exit 2; }
+	scripts/window.sh $(RUN)/no-reader 2000 10 --watch
+	scripts/window.sh $(RUN)/reader 2000 10 --watch --read --read-all
+
+reader-report: .env ## Copy results/<RUN>/ to runs/<RUN>/ and write reports/READER.md from it
+	@test -d "results/$(RUN)" || { echo "RUN must name a folder in results/" >&2; exit 2; }
+	mkdir -p runs && cp -R "results/$(RUN)" runs/
+	$(TOOLS) python -I measure/reader_report.py $(RUN)

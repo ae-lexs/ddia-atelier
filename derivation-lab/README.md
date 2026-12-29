@@ -6,13 +6,13 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md).
 
 ## Working agreement
 
 | Artifact | Written by |
 |---|---|
-| The lab's concept (data derivation) and the seconds and minutes budgets | Alexis |
+| The lab's concept (data derivation) and the seconds, minutes and 1-hour budgets | Alexis |
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | Brief 01 | Claude |
 | Brief 01b (addendum) | carried over by Alexis; who drafted it is not recorded |
@@ -23,6 +23,14 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 ## Concepts and readings
 
 [`docs/UPDATE-PATH.md`](docs/UPDATE-PATH.md): when an update has to touch the indexes, and who pays for it.
+
+## Readers
+
+| Query | Reader | Freshness budget |
+|---|---|---|
+| Q1: trips in progress now, by pickup zone | dispatcher | seconds |
+| Q2: trips, revenue and average duration by pickup hour and zone, last 30 replayed days | operations dashboard | minutes |
+| Q3: tipping by month over the full history, filtered on fields nobody would index | analyst | 1 hour |
 
 ## Method
 
@@ -41,7 +49,7 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 - **Offered load follows the city's day.** A window at `RATE=1000` covers 7 replayed days, so its write rate rises and falls 7 times.
 - **WAL per statement** comes from `pg_stat_statements`, commit records excluded; WAL per trip counts everything written during the window.
 - **History is loaded with `COPY … FREEZE`,** so VACUUM skips its pages. Otherwise VACUUM would list the few free bytes at the end of each history page, and October's inserts would go there instead of to new pages.
-- **Quiet machine:** a window is invalid if the 1-minute load at its start is over 2 in the Docker VM or over 4 on the host, if anything but the lab used more than 0.5 cores of the VM on average, if another container was running, or if the host slept. The load at the end is recorded but includes the window's own work.
+- **Quiet machine:** a window is invalid if the 1-minute load at its start is over 2 in the Docker VM or over 4 on the host, if anything but the lab used more than 0.5 cores of the VM on average, if another container was running, or if the host slept. The load is checked after the replayer has prepared its events, just before the clock starts; until 2026-12-28 it was checked before, the preparation raised it, and two windows are invalid for it. The load at the end is recorded but includes the window's own work.
 - **Commits are as durable as Docker Desktop's virtual disk.** Whether its `fsync` reaches the physical disk is not checked, so commit latency compares windows, not machines.
 
 ## Environment and baseline
@@ -94,6 +102,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 | `make query FILE=queries/… [NOW=…]` | Run one query file in `psql` |
 | `make baseline RUN=… SESSION=… RATES="a b c" MIDDLE=b LOWER=…` | One baseline session |
 | `make baseline-report RUN=…` | Copy the run to `runs/` and write `reports/BASELINE.md` |
+| `make reader-windows RUN=…`, `make reader-report RUN=…` | Two watched windows, without and with a reader, and their report |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Data
@@ -132,8 +141,8 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, row sizes, the report
 ├── scripts/        # one window, one read set, one baseline session, host sleeps
-├── reports/        # PROFILE.md, BASELINE.md
-├── runs/           # raw results of the baseline sessions
+├── reports/        # PROFILE.md, BASELINE.md, READER.md
+├── runs/           # raw results of the measured windows
 ├── docs/           # UPDATE-PATH.md, predictions.md, briefs/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
@@ -144,10 +153,15 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 **Baseline, session 1 only** (2026-12-28, one run per window, no ranges yet; [`reports/BASELINE.md`](reports/BASELINE.md)):
 
-- **HOT share of trip-end updates, primary key only:** 45.8% at fillfactor 100 (`RATE` 1000) and 99.8% with live trips at 47 (`RATE` 2000). The prediction for 100 was near zero; none was made for 47.
-- **WAL per trip end:** 310 B at fillfactor 100, 236 B at 47. The two windows ran at different rates.
-- **Table growth per replayed trip:** 148 B at fillfactor 100, 156 B at 47.
-- **One reader slowed the writes.** While Q1 to Q3 ran one after another at `RATE` 2000, commits took 0.41 to 0.51 ms at the median and the replay fell up to 9.3 s behind (§4). The cause is not known.
+- **HOT share of trip-end updates, primary key only:** 45.8% at `RATE` 1000 and 45.4% at 2000 at fillfactor 100, and 99.8% with live trips at 47. The prediction for 100 was near zero; none was made for 47.
+- **Fillfactor 100 against 47, both at `RATE` 2000:** 311 against 236 B of WAL per trip end; 148 against 156 B of table growth per trip; 128 against 67 MB of WAL for the deferred work. The window at 100 is a later one from the same day, run with the corrected load check and the 50 ms sampler on.
+
+**What one reader does to the writers** (two windows at `RATE` 2000, fillfactor 100, one run each; [`reports/READER.md`](reports/READER.md)):
+
+- **Commits:** median 0.19 → 0.60 ms and p95 0.49 → 3.19 ms with one connection repeating Q1 to Q3. The replay no longer keeps up: 2.4M of 3.6M events were sent in time.
+- **The writers wait on the WAL flush,** their own or another writer's: 69% of samples with the reader, 44% without. Running the statement takes 0.02 ms of a mean 0.73 ms.
+- **Disk reads aren't the main cause.** The flush stayed about three times slower after the scans came from memory. In a separate probe, five processes copying memory slowed a plain flush 3 to 4 times with no disk reads at all. So the likely cause is the CPU and memory traffic of the scans, on this virtual machine.
+- **The HOT share fell from 45.4% to 31.0%.** Likely because an open query keeps old row versions from being pruned; not tested.
 
 ## If I came back
 
@@ -165,6 +179,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 ## Changelog
 
+- **2026-12-28**: The reader effect, two windows; the load check moved after the preparation; the analyst's freshness budget is 1 hour.
 - **2026-12-28**: Baseline session 1; two of five windows invalid.
 - **2026-12-28**: `core.trips`, loader, replayer and baseline harness; brief 01b.
 - **2026-12-28**: Loading rules and measurement windows decided.

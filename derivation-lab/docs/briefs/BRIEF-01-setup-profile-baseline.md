@@ -76,7 +76,7 @@ Three queries in `queries/`, each with the reader it serves:
 |---|---|---|
 | Q1: trips in progress now, by pickup zone | dispatcher | seconds |
 | Q2: trips, revenue and average duration by pickup hour and zone, last 30 replayed days | operations dashboard | minutes |
-| Q3: an aggregate over the full history, filtered on fields nobody would index | analyst | minutes |
+| Q3: an aggregate over the full history, filtered on fields nobody would index | analyst | 1 hour (minutes until 2026-12-28) |
 
 Measure with no derived copy in place:
 
@@ -93,7 +93,7 @@ Fill the template's required sections. Working agreement so far:
 
 | Artifact | Written by |
 |---|---|
-| The lab's concept (data derivation) and the seconds and minutes budgets | Alexis |
+| The lab's concept (data derivation) and the seconds, minutes and 1-hour budgets | Alexis |
 | Dataset, lab shape and the three derived copies | proposed by Claude, accepted by Alexis |
 | This brief | Claude |
 

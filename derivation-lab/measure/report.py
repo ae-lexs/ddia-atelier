@@ -1,4 +1,4 @@
-"""results/<run>/ -> reports/BASELINE.md. One row per window, both sessions; invalid windows are listed, not used.
+"""results/<run>/ -> reports/BASELINE.md. One row per window, both sessions; invalid windows keep only their counts.
 
     report.py RUN [OUT]
 """
@@ -82,11 +82,15 @@ def verdict(d):
 def main():
     run = sys.argv[1]
     dest = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "reports/BASELINE.md")
-    root = pathlib.Path("results") / run
+    root = next(p for p in (pathlib.Path("runs") / run, pathlib.Path("results") / run) if p.exists())
     good, bad = [], []
-    for p in sorted(root.glob("*/*/window.json")):
+    # partners.json names windows of other runs that belong to a session: {"path under runs/": "session label"}.
+    partners = json.loads((root / "partners.json").read_text()) if (root / "partners.json").exists() else {}
+    found = [(p, p.parts[-3], p.parts[-2]) for p in sorted(root.glob("*/*/window.json"))]
+    found += [(root.parent / k / "window.json", label, k) for k, label in partners.items()]
+    for p, session, window in found:
         d, h = json.loads(p.read_text()), json.loads((p.parent / "host.json").read_text())
-        d["session"], d["window"], d["host"], d["ff"] = p.parts[-3], p.parts[-2], h, int(d["live_fillfactor"])
+        d["session"], d["window"], d["host"], d["ff"] = session, window, h, int(d["live_fillfactor"])
         d["auto"] = autovacuum(d, p.parent)
         (bad if problems(d, h) else good).append(d)
     order = lambda d: (d["with_reads"], -d["ff"], d["rate"], d["session"])
@@ -186,8 +190,14 @@ def main():
       "another container running, a host sleep, or a table that doesn't match the source. The end load includes the window's own work.")
     w()
     table(["Window", "VM load start", "end", "Host load start", "end", "Cores: Postgres", "replayer", "others", "Valid"],
-          [[f"{d['session']}/{d['window']}", d["machine"]["vm_load_start"][0], d["machine"]["vm_load_end"][0], d["host"]["host_load_start"], d["host"]["host_load_end"],
+          [[f"{d['session']}: {d['window']}", d["machine"]["vm_load_start"][0], d["machine"]["vm_load_end"][0], d["host"]["host_load_start"], d["host"]["host_load_end"],
             d["machine"]["cores_postgres"], d["machine"]["cores_tools"], d["machine"]["cores_others"], "; ".join(problems(d, d["host"])) or "yes"] for d in good + bad])
+    if bad:
+        w("**Counts of the invalid windows.** Their times aren't used. These counts are kept because they don't measure time, but they are not baseline results.")
+        w()
+        table(["Window", "Valid", "n_tup_upd", "n_tup_hot_upd", "HOT share", "n_tup_newpage_upd", "WAL B per end", "Growth, bytes per replayed trip"],
+              [[f"{d['session']}: {d['window']}", "no", g(d, "n_tup_upd"), g(d, "n_tup_hot_upd"), f"{100 * g(d, 'n_tup_hot_upd') / g(d, 'n_tup_upd'):.1f}%", g(d, "n_tup_newpage_upd"),
+                s(d, "update", "wal_bytes") / s(d, "update", "calls"), (d["postgres"]["size_after"]["heap"] - d["postgres"]["size_before"]["heap"]) / d["events"]["inserts"]] for d in bad])
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("\n".join(out).rstrip() + "\n")
     print(f"wrote {dest}: {len(good)} valid windows, {len(bad)} invalid")

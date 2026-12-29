@@ -1,4 +1,4 @@
--- Q3. Reader: the analyst. Freshness budget: minutes.
+-- Q3. Reader: the analyst. Freshness budget: 1 hour.
 -- Tipping on short, toll-free card trips with company, by month, over the whole
 -- table. The filters are on columns nobody would index.
 SELECT date_trunc('month', pickup_at) AS month,

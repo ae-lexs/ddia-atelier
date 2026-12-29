@@ -33,7 +33,7 @@ def snapshot(conn):
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
         s["statements"] = {r.pop("kind"): r for r in cur.execute(
             "SELECT CASE WHEN query ILIKE 'insert into core.trips%%' THEN 'insert' ELSE 'update' END AS kind, sum(calls)::bigint AS calls, "
-            "sum(wal_records)::bigint AS wal_records, sum(wal_fpi)::bigint AS wal_fpi, sum(wal_bytes)::bigint AS wal_bytes "
+            "round(sum(total_exec_time))::bigint AS exec_ms, sum(wal_records)::bigint AS wal_records, sum(wal_fpi)::bigint AS wal_fpi, sum(wal_bytes)::bigint AS wal_bytes "
             "FROM pg_stat_statements WHERE query ILIKE 'insert into core.trips%%' OR query ILIKE 'update core.trips%%' GROUP BY 1".replace("%%", "%")).fetchall()}
     return s
 
