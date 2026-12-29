@@ -15,8 +15,11 @@ Sessions 1–4 are done: the knee, the trigger with and without retries, and fou
 | Service, k6 script, report, dashboard, scripts, Makefile | not recorded |
 | ADR-001 | not recorded |
 | Concept map and lectures | not recorded |
+| The walkthrough | Claude |
 
 ## Concepts and readings
+
+[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) builds the queue behind the failure, then bounds it, in about 30 minutes.
 
 The chapter's six concepts (load, capacity, queue, tail, retries, metastability) are drawn as one chain in the [concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)). The papers are under [Readings](#readings).
 
@@ -94,7 +97,7 @@ Flags, mitigation flags, profiles and metrics: [`docs/configuration.md`](docs/co
 ├── scripts/                 # warm, sweep, phases, drain, host sleeps, cache calibration, lecture PDF
 ├── seed/, toxiproxy/, otel-collector/, prometheus/, grafana/   # infrastructure config
 ├── adr/                     # architecture decision records
-├── docs/                    # configuration, report format, findings/, lectures/, pdf/
+├── docs/                    # WALKTHROUGH.md, configuration, report format, findings/, lectures/, pdf/
 ├── runs/                    # committed runs that the ADR and lectures cite
 └── results/                 # scratch runs (git-ignored)
 ```
@@ -160,6 +163,7 @@ The references for the flags and metrics are in [`docs/configuration.md`](docs/c
 
 ## Changelog
 
+- **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.
 - **2026-12-26**: README to the lab template; `runs/`, `docs/configuration.md`, `docs/report-format.md`, findings index; `down` keeps volumes, `reset` deletes them.
 - **2026-12-20**: PDF snapshots of the concept map and lectures (7090fe6).

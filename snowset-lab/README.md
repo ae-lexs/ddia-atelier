@@ -18,8 +18,11 @@ Agreed at the start (2026-11-21): Claude does the setup and plumbing; Alexis wri
 | Q1–Q6 hypotheses and queries, in the session 1 findings | not recorded |
 | The findings' "Reasoning and interpretation" | drafted with Claude from the session discussion (as labeled there) |
 | The findings' "Design decisions" and "Open questions" | not recorded |
+| The walkthrough | Claude |
 
 ## Concepts and readings
+
+[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) rebuilds the lab's argument in four steps, about 20 to 30 minutes once the data is unpacked.
 
 The three papers behind the experiment, and the column definitions used (`read_bytes`, `write_bytes`, "big query"), are at the top of the [session 1 findings](docs/findings/snowset-session-1.md#papers-behind-this-experiment).
 
@@ -83,7 +86,7 @@ Source and license: [Snowset](https://github.com/resource-disaggregation/snowset
 .
 ├── Dockerfile, compose.yaml, Makefile   # uv + Python 3.12 + DuckDB CLI; /work is this folder
 ├── pyproject.toml, uv.lock              # pinned dependencies
-├── docs/findings/                       # one file per finding, indexed in README.md
+├── docs/                                # WALKTHROUGH.md; findings/, one file each, indexed in README.md
 ├── sql/, notebooks/                     # empty so far: session 1's queries are in its findings
 └── data/                                # the Snowset archive and its Parquet files (git-ignored)
 ```
@@ -128,6 +131,7 @@ Paths inside the container are relative to `/work`, so `data/…` names the same
 
 ## Changelog
 
+- **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.
 - **2026-12-26**: Renamed from `snowset-cost`; README to the lab template; findings in `docs/findings/`; `reset`, `ps`, containerized download.
 - **2026-11-21**: Session 1 findings, Q1–Q6 (3696c46).

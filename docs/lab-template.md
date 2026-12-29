@@ -20,7 +20,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | 1 | Title, **Question**, chapter, primary source | R | One or two sentences; the question is phrased as a question |
 | 2 | **Status** | R | At most 3 lines, linking the latest ADR, report or finding. No history |
 | 3 | **Working agreement** | R | Table: artifact · written by. The actual split, after the fact. "Not recorded" when nobody knows |
-| 4 | Concepts and readings | O | Links to the lecture or concept map, and the readings |
+| 4 | **Concepts and readings** | R | A link to [`docs/WALKTHROUGH.md`](#walkthrough) first, then the lecture or concept map, and the readings |
 | 5 | Method | O | Which protocol profile is used, and this lab's deviations from it. Past about 15 lines the detail moves to `docs/method.md`, and the README links it |
 | 6 | **Environment and baseline** | R | Fixed rows: CPUs, VM memory, per-container CPU and memory limits, engine memory settings, measured on, how. Then the pinned versions. A "why this one" column is **X**. Then the host dependencies |
 | 7 | **Run it** | R | One table, command and what it does: first the commands that start from an empty checkout, in order, then the other standard targets and the lab's own |
@@ -42,6 +42,17 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 - **Where it applies, and where it breaks down.**
 - **Tried on:** one other system, and what it showed.
 
+### Walkthrough
+
+`docs/WALKTHROUGH.md` is required in every lab, and linked from its README. It rebuilds the lab's main idea step by step, from a clean clone, in about 20 to 40 minutes, at the system-design level.
+
+- **Before the steps:** how long it takes, and anything a step resets or deletes.
+- **Each step:** the command (a `make` target, shell or SQL), **Look for** (what to notice in the output), and **Who pays** (when the step moves a cost).
+- **The last step** puts everything back.
+- **Not a measurement:** it runs no measured windows. A number in the text links to the report, run or ADR it comes from.
+- **Tested:** every command is run as written. A step that wasn't is labeled "Untested here", with the reason.
+- Mermaid diagrams where they help.
+
 ## 3. Folder layout
 
 ```
@@ -49,6 +60,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 ├── README.md, Makefile, compose.yaml, .env.example
 ├── adr/                 ADR-NNN-<slug>.md
 ├── docs/
+│   ├── WALKTHROUGH.md   the main idea, step by step
 │   ├── briefs/          BRIEF-NN-<slug>.md                                (X)
 │   ├── findings/        README.md (index) + <scope>-<topic>.md, append-only
 │   ├── lectures/        <slug>.html                                         (O)
@@ -126,6 +138,7 @@ Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` fo
 
 ## Changelog
 
+- **2026-12-29**: `docs/WALKTHROUGH.md` required in every lab; "Concepts and readings" required, to link it.
 - **2026-12-29**: References split into "Readings" and "Other sources"; "Run it" is one table; a long Method moves to `docs/method.md`.
 - **2026-12-28**: "What transfers" added after Findings, required to close a lab, from `derivation-lab` on.
 - **2026-12-26**: Created from the audit, with the decisions on O1–O10.

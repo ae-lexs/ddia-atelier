@@ -18,8 +18,11 @@ Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by 
 | Ingest, projections, migrations 002–007, harness, reports, findings | Claude |
 | ADR-001, ADR-002 | not recorded |
 | The chapter 3 lecture | not recorded |
+| The walkthrough | Claude |
 
 ## Concepts and readings
+
+[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) follows one artwork through the three models, in about 40 minutes once the data is loaded.
 
 The [chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
 
@@ -95,7 +98,7 @@ From an empty checkout, run the first six commands in order.
 ├── reports/              # every result: PROFILE, INGEST, PROJECTION, REPARSE, EVOLUTION-LEDGER, RESULTS-all; archive/
 ├── runs/                 # the raw runs the reports cite
 ├── adr/                  # ADR-001, ADR-002
-├── docs/                 # design docs and their index, briefs/, findings/, backlog, lectures/, pdf/
+├── docs/                 # WALKTHROUGH.md, design docs and their index, briefs/, findings/, backlog, lectures/, pdf/
 └── data/raw/, logs/      # downloads and scratch output (git-ignored)
 ```
 
@@ -150,6 +153,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-29**: `docs/WALKTHROUGH.md`.
 - **2026-12-29**: Readings for chapter 3 added, separated from other sources; "Run it" as one table.
 - **2026-12-26**: README to the lab template; results in `reports/`, raw runs in `runs/`, `compose.yaml`, `make ledger-event`; empty PREDICTIONS and RESULT blocks removed.
 - **2026-12-26**: Chapter 3 concepts lecture, HTML and PDF; `make lecture-pdf` (2febcf5).
