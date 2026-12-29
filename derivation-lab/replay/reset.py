@@ -23,7 +23,13 @@ def main():
         q("DROP MATERIALIZED VIEW IF EXISTS core.q2_by_hour_zone")
         q("DROP TABLE IF EXISTS core.replay_clock")
         gone = q("DELETE FROM core.trips WHERE trip_id > %s", max_id).rowcount
-        q("VACUUM (TRUNCATE ON, INDEX_CLEANUP ON) core.trips")
+        # VACUUM stops shrinking the file when another session, an autovacuum for
+        # one, asks for the table meanwhile. Then try again; the check below decides.
+        for _ in range(5):
+            q("VACUUM (TRUNCATE ON, INDEX_CLEANUP ON) core.trips")
+            if q("SELECT pg_relation_size('core.trips')").fetchone()[0] - heap < 1000 * 8192:
+                break
+            time.sleep(2)
         q("REINDEX TABLE core.trips")
         q("ANALYZE core.trips")
         q("CHECKPOINT")

@@ -6,7 +6,7 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02, part A, is done: [`reports/OPTIONS.md`](reports/OPTIONS.md). Part B waits for Alexis's review of the targets.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02, part A, and the reduced part B are done: [`reports/OPTIONS.md`](reports/OPTIONS.md). The decision and the ADR are open.
 
 ## Working agreement
 
@@ -17,6 +17,7 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 | Brief 01 | Claude |
 | The write target and the analyst's 1 hour | proposed by Claude, accepted by Alexis on 2026-12-28 |
 | The other targets: the three response times, and 5 seconds and 5 minutes of staleness | proposed by Claude, accepted by Alexis after part A of brief 02 |
+| Brief 02 | carried over by Alexis; who drafted it is not recorded |
 | Brief 01b (addendum) | carried over by Alexis; who drafted it is not recorded |
 | Loading rules and measurement windows (Data, Method) | proposed by Claude, accepted by Alexis with conditions |
 | Schema, queries, loader, replayer, measurement harness, `PROFILE.md`, this README | Claude |
@@ -112,7 +113,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 | `make baseline RUN=… SESSION=… RATES="a b c" MIDDLE=b LOWER=…` | One baseline session |
 | `make baseline-report RUN=…` | Copy the run to `runs/` and write `reports/BASELINE.md` |
 | `make reader-windows RUN=…`, `make reader-report RUN=…` | Two watched windows, without and with a reader, and their report |
-| `make part-a RUN=…`, `make options-report RUN=…` | Brief 02, part A: the four runs, and their report |
+| `make part-a RUN=…`, `make part-b RUN=…`, `make options-report RUN=… COPIES=…` | Brief 02: part A, part B, and the report on every option |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Data
@@ -180,13 +181,17 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 - **No parallel query for the readers:** the replay stays on schedule and commit p95 is 1.02 ms, just over the target. Q1 and Q2 still miss.
 - **Dispatcher index:** commit p95 is 0.64 ms and Q1 answers in 32 ms (p95). Every target is met but one: Q2 takes 2.4 s against 1 s.
 - **HOT share with the index:** 0 of 1,795,055 updates; the prediction was close to 0%. At fillfactor 47 it is also 0, so the free space no longer helps. WAL per trip end goes from 311 to 340 B at fillfactor 100, and from 236 to 304 B at 47.
+- **The dashboard's two copies,** each kept up to date every minute, with the dispatcher index. Both meet every target. Q2 takes 0.18 s from the materialized view and 0.31 s from the Parquet copy with DuckDB.
+- **Prediction: the DuckDB copy will be more efficient than the view.** It was, by the definition in Method: 14 CPU-seconds per 10 minutes (13 to 17) against 99 (78 to 108). A refresh costs 7.6 to 10.6 CPU-seconds and an export 0.4 to 0.5. The refresh grows with history: 2.0 CPU-seconds with one month, 7.7 with five.
+- **Break-even, calculated:** the view becomes cheaper above about 42 dashboard reads per minute (23 to 52); the dashboard here makes 2.
+- **The gain comes from the file layout, not the engine:** DuckDB over the Postgres rows cost as much as Postgres (9 to 10 CPU-seconds, one run per query).
 - **Flushes here don't reach stable storage** (0.043 ms, against 4.1 ms to force data to the same Mac's drive), so the slowdown ratios are specific to this machine.
 
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - `make load-history` rebuilds the table from `data/raw/`.
-- Next: Alexis reviews the targets, then brief 02, part B. Baseline session 2 runs on another day, only for the numbers the ADR will cite.
+- Next: Alexis decides, then the ADR. Baseline session 2 runs on another day, only for the numbers the ADR will cite.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -198,6 +203,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 ## Changelog
 
+- **2026-12-28**: Brief 02, reduced part B: a materialized view and a Parquet copy for the dashboard, and their break-even.
 - **2026-12-28**: Brief 02, part A: paced readers, no parallel query, dispatcher index; read and write targets.
 - **2026-12-28**: The reader effect, two windows; the load check moved after the preparation; the analyst's freshness budget is 1 hour.
 - **2026-12-28**: Baseline session 1; two of five windows invalid.

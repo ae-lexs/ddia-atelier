@@ -1,0 +1,20 @@
+{
+ "up_to_now": {
+  "first_export": [
+   2
+  ],
+  "second_export": [],
+  "skipped": [
+   1
+  ]
+ },
+ "up_to_the_oldest_open_transaction": {
+  "first_export_rows": 0,
+  "second_export_rows": 2,
+  "in_the_copy": [
+   1,
+   2
+  ],
+  "skipped": []
+ }
+}

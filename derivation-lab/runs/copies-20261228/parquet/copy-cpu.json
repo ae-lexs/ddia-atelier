@@ -1,0 +1,223 @@
+{
+ "idle_cores": 0.02512099999997493,
+ "q2 on the table": [
+  {
+   "ms": 2990.0,
+   "server_cpu_s": 6.2903,
+   "client_cpu_s": 0.0986
+  },
+  {
+   "ms": 3259.0,
+   "server_cpu_s": 7.6904,
+   "client_cpu_s": 0.1427
+  },
+  {
+   "ms": 3386.0,
+   "server_cpu_s": 7.8794,
+   "client_cpu_s": 0.0817
+  },
+  {
+   "ms": 2897.7,
+   "server_cpu_s": 6.621,
+   "client_cpu_s": 0.1072
+  },
+  {
+   "ms": 2883.9,
+   "server_cpu_s": 6.5423,
+   "client_cpu_s": 0.0865
+  }
+ ],
+ "q3 on the table": [
+  {
+   "ms": 2165.4,
+   "server_cpu_s": 6.2513,
+   "client_cpu_s": 0.0087
+  },
+  {
+   "ms": 2071.6,
+   "server_cpu_s": 6.2199,
+   "client_cpu_s": 0.0094
+  },
+  {
+   "ms": 2315.0,
+   "server_cpu_s": 6.9902,
+   "client_cpu_s": 0.0138
+  },
+  {
+   "ms": 2319.9,
+   "server_cpu_s": 7.01,
+   "client_cpu_s": 0.0159
+  },
+  {
+   "ms": 2432.9,
+   "server_cpu_s": 7.45,
+   "client_cpu_s": 0.0124
+  }
+ ],
+ "q2 on the copy": [
+  {
+   "ms": 181.4,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.3287
+  },
+  {
+   "ms": 187.1,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.3265
+  },
+  {
+   "ms": 169.0,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.3038
+  },
+  {
+   "ms": 178.3,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.3148
+  },
+  {
+   "ms": 205.9,
+   "server_cpu_s": 0.0366,
+   "client_cpu_s": 0.3393
+  },
+  {
+   "ms": 166.6,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.2887
+  },
+  {
+   "ms": 161.0,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.276
+  },
+  {
+   "ms": 161.6,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.2748
+  },
+  {
+   "ms": 155.9,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.2866
+  },
+  {
+   "ms": 163.1,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.276
+  }
+ ],
+ "q3 on the copy": [
+  {
+   "ms": 145.1,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.5376
+  },
+  {
+   "ms": 135.8,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.4951
+  },
+  {
+   "ms": 139.4,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.5154
+  },
+  {
+   "ms": 135.8,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.4881
+  },
+  {
+   "ms": 135.8,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.4936
+  },
+  {
+   "ms": 138.3,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.5081
+  },
+  {
+   "ms": 137.4,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.491
+  },
+  {
+   "ms": 140.2,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.5258
+  },
+  {
+   "ms": 136.1,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.4967
+  },
+  {
+   "ms": 138.5,
+   "server_cpu_s": 0,
+   "client_cpu_s": 0.5003
+  }
+ ],
+ "q2, DuckDB over the Postgres rows": [
+  {
+   "ms": 3922.3,
+   "server_cpu_s": 9.1255,
+   "client_cpu_s": 0.3127
+  }
+ ],
+ "q3, DuckDB over the Postgres rows": [
+  {
+   "ms": 2831.9,
+   "server_cpu_s": 9.893,
+   "client_cpu_s": 0.0379
+  }
+ ],
+ "export of one minute": [
+  {
+   "ms": 317.4,
+   "server_cpu_s": 0.2365,
+   "client_cpu_s": 0.1809
+  },
+  {
+   "ms": 328.4,
+   "server_cpu_s": 0.3101,
+   "client_cpu_s": 0.1605
+  },
+  {
+   "ms": 293.1,
+   "server_cpu_s": 0.2402,
+   "client_cpu_s": 0.1498
+  },
+  {
+   "ms": 282.8,
+   "server_cpu_s": 0.2388,
+   "client_cpu_s": 0.1425
+  },
+  {
+   "ms": 277.6,
+   "server_cpu_s": 0.2348,
+   "client_cpu_s": 0.1396
+  }
+ ],
+ "export_plan": {
+  "node": "Bitmap Heap Scan",
+  "pages": 29048,
+  "rows": 197211.0,
+  "table_pages": 350816
+ },
+ "differences": {
+  "q2_rows": [
+   102950,
+   102902
+  ],
+  "q2_rows_with_other_trips": 197,
+  "q2_rows_with_other_revenue": 0,
+  "q2_largest_duration_difference_ms": 0.691,
+  "q2_trips": [
+   3885947,
+   3882796
+  ],
+  "in_progress": 3151,
+  "q3_same": true
+ }
+}
