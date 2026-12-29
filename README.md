@@ -9,7 +9,7 @@ Hands-on experiments with ideas from data-intensive systems. Each lab is a self-
 | [`snowset-lab/`](snowset-lab/) | 1 | Do the COST argument and "Big Data Is Dead" hold on Snowflake's Snowset trace? | Session 1 done (DuckDB); Spark not started |
 | [`metastable-lab/`](metastable-lab/) | 2 | Can a metastable failure be reproduced in a small cached service, measured, and removed one mitigation at a time? | Sessions 1–4 done; ADR-001 accepted |
 | [`data-models-lab/`](data-models-lab/) | 3, 5 | What does each data model make easy, painful or impossible for one domain, and what does a schema change cost in each? | Phase 2 done; ADR-001 and ADR-002 accepted |
-| [`derivation-lab/`](derivation-lab/) | 4 | Which derived copy of one Postgres table (index, materialized view, columnar copy) earns its place for a read target and a freshness budget, and who pays for it? | Two sessions measured; ADR-001 accepted |
+| [`derivation-lab/`](derivation-lab/) | 4 | Which derived copy of one Postgres table (index, materialized view, columnar copy) earns its place for a read target and a freshness budget, and who pays for it? | ADR-001 accepted; repeat run pending |
 
 Each lab's README has the details: its working agreement, baseline, results and how to pick it up again.
 
@@ -37,6 +37,7 @@ What Alexis read for each chapter. Full citations are in each lab's README.
 
 ## Changelog
 
+- **2026-12-29**: `derivation-lab` ADR-001 accepted; chapter 4 lecture.
 - **2026-12-29**: "Readings by chapter" added.
 - **2026-12-28**: `derivation-lab` added.
 - **2026-12-26**: Lab template and protocol v1 applied to every lab; `snowset-cost` renamed `snowset-lab`.

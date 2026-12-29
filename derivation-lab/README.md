@@ -6,7 +6,7 @@
 
 ## Status
 
-Both baseline sessions and the three derived copies are measured. [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is accepted: two indexes, and a materialized view for the dashboard, refreshed every 2 minutes. With a 4-minute refresh, paced readers met every target and a non-stop one missed the write target ([`reports/DESIGN.md`](reports/DESIGN.md)); 2 minutes has not run yet.
+Both baseline sessions and the three derived copies are measured. [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is accepted: two indexes, and a materialized view for the dashboard, refreshed every 2 minutes. With a 4-minute refresh, paced readers met every target and a non-stop one missed the write target ([`reports/DESIGN.md`](reports/DESIGN.md)); 2 minutes has not run yet: the repeat run is pending.
 
 ## Working agreement
 
@@ -20,13 +20,18 @@ Both baseline sessions and the three derived copies are measured. [ADR-001](adr/
 | Briefs 01b and 02 | carried over by Alexis; who drafted them is not recorded |
 | [Predictions](docs/predictions.md) | Alexis, after discussing the mechanism with Claude |
 | The rules that chose between two indexes and the view | proposed by Claude, accepted by Alexis |
+| [Walkthrough](docs/WALKTHROUGH.md) | carried over by Alexis; who drafted it is not recorded |
+| The chapter 4 lecture | Claude, from Alexis's five ideas |
 | Schema, queries, loader, replayer, measurement harness, reports, this README | Claude |
 | ADR-001 | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-29, with changes |
 | "What transfers" (draft) | Claude, from Alexis's outline |
 
 ## Concepts and readings
 
-[`docs/UPDATE-PATH.md`](docs/UPDATE-PATH.md): when an update has to touch the indexes, and who pays for it. The papers are under [Readings](#readings).
+- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): build each option by hand, one at a time, and watch the query plan change.
+- [`docs/UPDATE-PATH.md`](docs/UPDATE-PATH.md): when an update has to touch the indexes, and who pays for it.
+- [Chapter 4 lecture](docs/lectures/ch4-what-a-copy-costs.html) ([PDF](docs/pdf/ch4-what-a-copy-costs.pdf)): the design and five ideas behind it.
+- The papers are under [Readings](#readings).
 
 ## Method
 
@@ -97,7 +102,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 | `make work-mem-windows RUN=…` | The same, with more `work_mem` for the dashboard (15 min) |
 | `make design-windows RUN=…` | ADR-001's design: no reader, paced, non-stop (45 min) |
 | `make baseline-report`, `make reader-report`, `make options-report`, `make design-report` | Copy the runs they are given to `runs/` and write `reports/BASELINE.md`, `READER.md`, `OPTIONS.md` or `DESIGN.md` |
-| `make lock` | Re-resolve `tools/uv.lock` |
+| `make lecture-pdf`, `make lock` | Print `docs/lectures/*.html` to `docs/pdf/`; re-resolve `tools/uv.lock` |
 
 ## Data
 
@@ -135,11 +140,11 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 ├── replay/         # replay.py (October as live traffic), reset.py
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, CPU per query, the report generators
-├── scripts/        # one window, one read set, each group of windows, host sleeps
+├── scripts/        # one window, one read set, each group of windows, host sleeps, the lecture PDF
 ├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md, DESIGN.md
 ├── runs/           # raw results of the measured windows
 ├── adr/            # ADR-001
-├── docs/           # method.md, UPDATE-PATH.md, predictions.md, briefs/, findings/
+├── docs/           # method.md, WALKTHROUGH.md, UPDATE-PATH.md, predictions.md, briefs/, findings/, lectures/, pdf/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
 
@@ -193,6 +198,10 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 **Tried on:** The ADRs of my realtime messaging platform (003, 011 and 022), reviewed with Claude on 2026-12-28. A review on paper; nothing was run. It pointed to two places where an event might be lost between the write and Kafka, and that added the question "if an update never arrives, who notices?". Whether other ADRs already cover them was not checked.
 
+## Lectures
+
+- [Chapter 4: what a copy costs](docs/lectures/ch4-what-a-copy-costs.html) ([PDF](docs/pdf/ch4-what-a-copy-costs.pdf)): the accepted design, the price list of a copy, the break-even as a simulator, and how a copy loses data. GitHub shows the PDF, a static snapshot; open the HTML file locally for the interactive figures.
+
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
@@ -219,6 +228,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 ## Changelog
 
+- **2026-12-29**: Chapter 4 lecture, HTML and PDF; `make lecture-pdf`; `WALKTHROUGH.md`.
 - **2026-12-29**: ADR-001 accepted: refresh every 2 minutes, revised triggers; the slow start after a restart as a finding.
 - **2026-12-29**: README to the lab template; `docs/method.md`, findings index, Readings; scripts and targets named for what they measure.
 - **2026-12-29**: Session 2 on the chosen design; `work_mem` tested; ADR-001 updated (5e8cb75, dcaebbd).

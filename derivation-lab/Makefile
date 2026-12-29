@@ -4,6 +4,7 @@ SHELL := /bin/bash
 COMPOSE := docker compose
 TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 FILLFACTOR ?= 100
+PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright/python:v1.66.1-noble
 MINUTES ?= 10
 # Replay connections: part of the system being measured, the same for every window.
 export WORKERS ?= 4
@@ -12,7 +13,7 @@ NAME ?= replay-r$(RATE)
 DESIGN ?= --dispatcher-index --pickup-index --view --keep-every 120
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows flush-probe reader-report options-windows copies-windows pickup-windows options-report work-mem-windows design-windows design-report
+.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows flush-probe reader-report options-windows copies-windows pickup-windows options-report work-mem-windows design-windows design-report lecture-pdf
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-18s %s\n", $$1, $$2}'
@@ -126,3 +127,8 @@ design-report: .env ## RUN=<session 2> WORKMEM=<work_mem test>: copy both from r
 	@test -d "results/$(RUN)" -a -d "results/$(WORKMEM)" || { echo "RUN and WORKMEM must name folders in results/" >&2; exit 2; }
 	mkdir -p runs && cp -R "results/$(RUN)" "results/$(WORKMEM)" runs/
 	$(TOOLS) python -I measure/design_report.py $(RUN) $(WORKMEM)
+
+lecture-pdf: ## Print every page in docs/lectures/ to docs/pdf/<name>.pdf (headless Chromium, A4, light theme, backgrounds on)
+	docker run --rm --init --ipc=host -v "$(CURDIR):/w" -w /w $(PLAYWRIGHT_IMAGE) sh -c \
+	  'pip -q install --break-system-packages --root-user-action=ignore uv==0.14.0 && \
+	   uv run -q --no-project --with playwright==1.66.1 python -I scripts/lecture_pdf.py'
