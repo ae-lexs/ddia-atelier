@@ -2,7 +2,7 @@
 
 **Question:** for one domain, museum collections, what does each data model (relational in Postgres, document in MongoDB, property graph in Neo4j) make easy, painful or impossible to express, and what does a schema change cost in each? Companion to *Designing Data-Intensive Applications* (2nd ed.), chapters 3 and 5.
 
-**Primary source:** not recorded; the papers read are under [Readings](#readings).
+**Primary source:** Michael Stonebraker and Andrew Pavlo, "What Goes Around Comes Around... And Around...", *SIGMOD Record* 53(2), 2024.
 
 ## Start here
 
@@ -165,6 +165,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-29**: Primary source named.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make logs`.
 - **2026-12-29**: `make ingest` lands Chicago's raw tables if they are missing, so it works from an empty checkout.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.
