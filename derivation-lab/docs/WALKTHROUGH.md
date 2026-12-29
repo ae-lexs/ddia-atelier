@@ -221,7 +221,8 @@ GROUP BY month
 ORDER BY month;
 ```
 
-**Look for** `real` and `user` + `sys`: the time you waited, and the time all the cores worked. Then add up the sizes of the 7 columns it uses. DuckDB can skip the other 16.
+**Run it twice.** In a new shell, the first run can take 10 seconds or more. The cause isn't known yet.
+**Look for** `real` and `user` + `sys` on the second run: the time you waited, and the time all the cores worked. Then add up the sizes of the 7 columns it uses. DuckDB can skip the other 16.
 **Who pays:** the machine's other users, for the cores; and anyone who wants one whole trip, which is spread over 23 columns.
 
 A question nobody planned for, the busiest hours:
@@ -253,6 +254,7 @@ It drops both indexes and the view, and deletes October's trips. The next measur
 
 ## Changelog
 
+- **2026-12-29**: Step 7: run the analyst's question twice, because the first run can be slow.
 - **2026-12-29**: Step 7 continues in DuckDB's own shell.
 - **2026-12-29**: Time, first commands and what it changes, at the top; References.
 - **2026-12-29**: Trips in progress corrected to 3,650; a note about the slow `UPDATE`.

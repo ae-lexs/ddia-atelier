@@ -9,6 +9,7 @@ The lab's other results are in its [reports](../../reports/).
 | File | Date | Scope | What it found | Status |
 |---|---|---|---|---|
 | [`postgres-slow-after-restart.md`](postgres-slow-after-restart.md) | 2026-12-29 | `postgres` | Commits are slow for about 4 minutes after a restart, with no reader | open: cause not proven, seen once |
+| [`duckdb-slow-first-run.md`](duckdb-slow-first-run.md) | 2026-12-29 | `duckdb` | The analyst's question can take 12 to 23 s the first time in a new DuckDB shell, then about a second or less | open: cause not known |
 
 ## References
 
@@ -16,4 +17,5 @@ The lab's other results are in its [reports](../../reports/).
 
 ## Changelog
 
+- **2026-12-29**: Slow first run in DuckDB indexed.
 - **2026-12-29**: Created; indexes the slow start after a restart.
