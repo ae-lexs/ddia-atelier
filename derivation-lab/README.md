@@ -6,7 +6,7 @@
 
 ## Status
 
-Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 of 2 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). There are no ranges until session 2. The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02 is measured: [`reports/OPTIONS.md`](reports/OPTIONS.md). [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is proposed; it is accepted after session 2.
+Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/PROFILE.md). Baseline session 1 has run: [`reports/BASELINE.md`](reports/BASELINE.md). Two of its five windows are invalid (`RATE` 2000 and 4000 at fillfactor 100). The slowdown one reader causes was investigated: [`reports/READER.md`](reports/READER.md). Brief 02 is measured: [`reports/OPTIONS.md`](reports/OPTIONS.md). [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) is proposed. Session 2 ran on its design: [`reports/DESIGN.md`](reports/DESIGN.md). Every target is met with paced readers; the write target is missed with a non-stop reader and right after a restart.
 
 ## Working agreement
 
@@ -33,7 +33,7 @@ Six months of trips are downloaded and profiled: [`reports/PROFILE.md`](reports/
 
 | Query | Reader | Answer within | Can be stale by |
 |---|---|---|---|
-| Q1: trips in progress now, by pickup zone | dispatcher | 100 ms | 5 seconds |
+| Q1: trips in progress now, by pickup zone | dispatcher | 100 ms | 5 seconds, counted on the screen, asked every 2 s |
 | Q2: trips, revenue and average duration by pickup hour and zone, last 30 replayed days | operations dashboard | 1 second | 5 minutes |
 | Q3: tipping by month over the full history, filtered on fields nobody would index | analyst | 5 seconds | 1 hour |
 
@@ -54,6 +54,8 @@ Reads follow [protocol v1](../docs/measurement-protocol.md), profile A; the repl
 - **"More efficient", for the dashboard's two copies** (Claude's definition, written on 2026-12-28 before the windows): fewer CPU-seconds, server and client together, to keep the copy up to date for 10 minutes and answer the dashboard's 20 reads. For the Parquet copy that includes the index its export needs. If the ranges overlap, neither is more efficient. Commit times, WAL and bytes held are reported beside it, not mixed in.
 - **The Parquet copy's index is BRIN on `written_at`.** Three candidates were tried in short windows that aren't results. It held 0.1 MB and wrote 365 B of WAL per trip end; a B-tree on the finished trips (128 MB) or on those finished since the copy was built (2 MB) both wrote 424 B; with the dispatcher index alone it is 340 B. It relies on new row versions landing near each other in the table.
 - **Choosing between two indexes and the view** (rule set by Alexis; the margins are Claude's, written on 2026-12-28 before the windows): two indexes and no copy if Q2's median is at most 1 s and commit p95 at most 0.99 ms. It is too close to call if either is within 10% of its limit, or if Q2's median in the window and idle fall on different sides of 1 s.
+- **More `work_mem` for the dashboard** (rule set by Alexis on 2026-12-28): no copy if Q2's median is at most 0.9 s, idle and in a 3-minute window, and commit p95 is within its limit.
+- **Staleness on the screen** is an answer's age on arrival plus the time until the next question. The paced reader asked Q1 every 5 s until session 2, and every 2 s in it.
 - **DuckDB uses 3 threads,** as many processes as a Postgres scan gets here.
 - **Q3 reports buffers hit and read:** the table is close to the container's memory limit and may be partly cached.
 - **Every replay is checked:** rows, finished trips and total fare must equal the source's. One full replay of October does the same for the month.
@@ -117,6 +119,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 | `make baseline-report RUN=…` | Copy the run to `runs/` and write `reports/BASELINE.md` |
 | `make reader-windows RUN=…`, `make reader-report RUN=…` | Two watched windows, without and with a reader, and their report |
 | `make part-a RUN=…`, `make part-b RUN=…`, `make pickup-index RUN=… WINDOW=… MINUTES=…`, `make options-report RUN=… COPIES=… PICKUP=…` | Brief 02: part A, part B, two indexes without a copy, and the report on every option |
+| `make session-2 RUN=…`, `make design-report RUN=… WORKMEM=…` | Session 2 on ADR-001's design, and its report |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Data
@@ -156,7 +159,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, row sizes, the reports
 ├── scripts/        # one window, one read set, one baseline session, host sleeps
-├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md
+├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md, DESIGN.md
 ├── runs/           # raw results of the measured windows
 ├── adr/            # ADR-001
 ├── docs/           # UPDATE-PATH.md, predictions.md, briefs/
@@ -193,6 +196,8 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 - **The same index makes the view's refresh cheaper:** 2.5 CPU-seconds instead of 8.3. Refreshed every 4 minutes, the view then costs about as much CPU as the Parquet copy, or less (8 to 14 against 10 to 14 CPU-seconds per 10 minutes, calculated).
 - **At a 5-second target for Q2, the dispatcher index alone meets every target.**
 - **Q1's answer is typically 0.03 s old when it arrives;** the worst, 2.9 s, came while the replay ran late. Neither includes the 5 s until the next question.
+- **More `work_mem` didn't replace the view:** at 512 MB on the dashboard's connection, about 92 MB in use, Q2's median is 0.93 to 0.97 s idle and 1.50 s in a 3-minute window ([`reports/DESIGN.md`](reports/DESIGN.md)).
+- **Session 2, the chosen design:** with paced readers every target is met: commit p95 0.65 ms, Q2 0.11 s, Q1 on the screen at most 3.6 s old. With a non-stop reader commit p95 is 3.27 ms, because it now spends its time on Q3. Without readers, right after a restart, it was 1.87 ms.
 - **Flushes here don't reach stable storage** (0.043 ms, against 4.1 ms to force data to the same Mac's drive), so the slowdown ratios are specific to this machine.
 
 ## Decisions
@@ -233,7 +238,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - `make load-history` rebuilds the table from `data/raw/`.
-- Next: baseline session 2 on another day, only for the numbers ADR-001 cites: no reader, paced readers, and the chosen design (`scripts/window.sh NAME 2000 10 --watch --paced --dispatcher-index --pickup-index --view --keep-every 240`), also with the non-stop reader. The non-stop reader doesn't read the view yet.
+- Next: Alexis reads ADR-001 and accepts it or not. Open: why the first minutes after a restart are slow.
 - To move to other months, edit the URLs in `ingest/sources.json` and run `docker compose run --rm -e PIN=1 tools python -I ingest/fetch.py`.
 
 ## References
@@ -245,6 +250,7 @@ make replay RATE=1000              # one 10-minute measured window -> results/re
 
 ## Changelog
 
+- **2026-12-29**: Session 2 on the chosen design, `work_mem` tested, `DESIGN.md`, ADR-001 updated.
 - **2026-12-28**: Pickup index for Q2, `--keep-every`, ADR-001 proposed, "What transfers" drafted; the engine-or-layout claim corrected.
 - **2026-12-28**: Brief 02, reduced part B: a materialized view and a Parquet copy for the dashboard, and their break-even.
 - **2026-12-28**: Brief 02, part A: paced readers, no parallel query, dispatcher index; read and write targets.

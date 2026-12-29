@@ -152,7 +152,7 @@ def pickup_section(w, table, d, i, copies, limit):
     table(["", "Q2 ms, median (range)", "Q2 CPU-s", "View refresh ms", "View refresh CPU-s"],
           [[f"Idle, {k} the index ({len(runs[f'q2 {k}'])} runs of Q2, {len(runs[f'refresh {k}'])} refreshes)", span(ms(runs[f"q2 {k}"])), span(cpu(runs[f"q2 {k}"]), 1), span(ms(runs[f"refresh {k}"])), span(cpu(runs[f"refresh {k}"]), 1)] for k in ("with", "without")]
           + [[f"In the window, with it ({len(q2)} runs)", span(q2), None, None, None]])
-    w(f"- **Q2 misses 1 s:** {st.median(q2):,.0f} ms in the window, {st.median(ms(runs['q2 with'])):,.0f} ms idle. Both are more than 10% over, the margin set beforehand for \"too close to call\". In the plan taken after the window, the scan is done after {scan['Actual Total Time']:,.0f} of {plan['Actual Total Time']:,.0f} ms. The rest is sorting and grouping {scan['Actual Rows'] * scan['Actual Loops'] / 1e6:.1f} million trips, and the sort spills to disk ({sort['Sort Method']}) at the default `work_mem` of 4 MB. An index on `pickup_at` can't shorten that; more `work_mem` for this connection might. Not tested: tuning Postgres is outside the brief.")
+    w(f"- **Q2 misses 1 s:** {st.median(q2):,.0f} ms in the window, {st.median(ms(runs['q2 with'])):,.0f} ms idle. Both are more than 10% over, the margin set beforehand for \"too close to call\". In the plan taken after the window, the scan is done after {scan['Actual Total Time']:,.0f} of {plan['Actual Total Time']:,.0f} ms. The rest is sorting and grouping {scan['Actual Rows'] * scan['Actual Loops'] / 1e6:.1f} million trips, and the sort spills to disk ({sort['Sort Method']}) at the default `work_mem` of 4 MB. An index on `pickup_at` can't shorten that. More `work_mem` was tried afterwards and wasn't enough: [`DESIGN.md`](DESIGN.md), section 4. Idle runs in later windows were faster, around 0.92 s, so the idle figure varies; the windows with traffic missed 1 s both times.")
     w(f"- **Writes:** commit p95 {p95:.3f} ms (limit {limit:.3f}), on schedule: {ok_word(d)}.")
     per = lambda x: writer_cpu(x) / x["events"]["sent"] * 1e6
     w(f"- **The index's cost:** {d['postgres']['size_after']['pickup_index'] / 1e6:.2f} MB, built in {d['pickup_index']['create_s']:.1f} s; {wal(d):.0f} B of WAL per trip end against {wal(i):.0f} with the dispatcher index alone, so no visible extra. "
@@ -171,7 +171,7 @@ def pickup_section(w, table, d, i, copies, limit):
     w()
     w(f"- **At 2 dashboard reads a minute, the two cost the same with a refresh about every {keep / (export + 2 * (read_p - read_v)):.1f} minutes.** Refreshed more often than that, the copy is cheaper; less often, the view. Neither index is charged here.")
     w("- **The refresh should no longer grow with history,** because it reads only the pages of the last 30 days. That follows from the pages read; it was not measured at other history lengths.")
-    w("- **The chosen design has not run as a window yet.** Its parts have. Session 2 will be its first run.")
+    w("- **The chosen design's own windows** are in [`DESIGN.md`](DESIGN.md).")
     w()
 
 

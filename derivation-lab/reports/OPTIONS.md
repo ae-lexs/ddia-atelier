@@ -160,7 +160,7 @@ Q2 needs 30 days but read the whole table. A BRIN index on `pickup_at`, beside t
 | Idle, without the index (20 runs of Q2, 8 refreshes) | 2,018 (1,636 to 3,950) | 8.3 (6.3 to 16.4) | 2,260 (2,104 to 2,680) | 8.3 (7.3 to 9.8) |
 | In the window, with it (6 runs) | 1,295 (1,215 to 3,396) | – | – | – |
 
-- **Q2 misses 1 s:** 1,295 ms in the window, 1,152 ms idle. Both are more than 10% over, the margin set beforehand for "too close to call". In the plan taken after the window, the scan is done after 312 of 1,346 ms. The rest is sorting and grouping 3.8 million trips, and the sort spills to disk (external merge) at the default `work_mem` of 4 MB. An index on `pickup_at` can't shorten that; more `work_mem` for this connection might. Not tested: tuning Postgres is outside the brief.
+- **Q2 misses 1 s:** 1,295 ms in the window, 1,152 ms idle. Both are more than 10% over, the margin set beforehand for "too close to call". In the plan taken after the window, the scan is done after 312 of 1,346 ms. The rest is sorting and grouping 3.8 million trips, and the sort spills to disk (external merge) at the default `work_mem` of 4 MB. An index on `pickup_at` can't shorten that. More `work_mem` was tried afterwards and wasn't enough: [`DESIGN.md`](DESIGN.md), section 4. Idle runs in later windows were faster, around 0.92 s, so the idle figure varies; the windows with traffic missed 1 s both times.
 - **Writes:** commit p95 0.503 ms (limit 0.986), on schedule: yes.
 - **The index's cost:** 0.10 MB, built in 1.3 s; 336 B of WAL per trip end against 340 with the dispatcher index alone, so no visible extra. The writers used 62.3 µs of CPU per event against 60.6; option 4, which has the same indexes as option 3, used 59.4, so the difference is within what two windows differ by.
 - **So, by the rule set beforehand:** the dispatcher index and the view, refreshed every 4 minutes, and the pickup index stays because it makes the refresh cheaper.
@@ -171,7 +171,7 @@ With the pickup index and a refresh every 4 minutes, the view's bill for 10 minu
 
 - **At 2 dashboard reads a minute, the two cost the same with a refresh about every 3.1 minutes.** Refreshed more often than that, the copy is cheaper; less often, the view. Neither index is charged here.
 - **The refresh should no longer grow with history,** because it reads only the pages of the last 30 days. That follows from the pages read; it was not measured at other history lengths.
-- **The chosen design has not run as a window yet.** Its parts have. Session 2 will be its first run.
+- **The chosen design's own windows** are in [`DESIGN.md`](DESIGN.md).
 
 ## 7. Limits
 

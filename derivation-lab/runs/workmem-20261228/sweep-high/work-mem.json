@@ -1,0 +1,181 @@
+{
+ "4": {
+  "runs": [
+   {
+    "ms": 926.76,
+    "server_cpu_s": 1.864
+   },
+   {
+    "ms": 900.36,
+    "server_cpu_s": 1.758
+   },
+   {
+    "ms": 895.06,
+    "server_cpu_s": 1.754
+   },
+   {
+    "ms": 933.73,
+    "server_cpu_s": 1.836
+   },
+   {
+    "ms": 843.69,
+    "server_cpu_s": 1.646
+   },
+   {
+    "ms": 963.34,
+    "server_cpu_s": 1.923
+   },
+   {
+    "ms": 993.42,
+    "server_cpu_s": 2.004
+   },
+   {
+    "ms": 953.29,
+    "server_cpu_s": 1.87
+   },
+   {
+    "ms": 946.51,
+    "server_cpu_s": 1.897
+   },
+   {
+    "ms": 925.89,
+    "server_cpu_s": 1.848
+   }
+  ],
+  "plan": [
+   {
+    "node": "Sort",
+    "strategy": null,
+    "processes": 3,
+    "memory_kb": 0,
+    "disk_kb": 178976
+   }
+  ],
+  "container_growth_mb": 17.0,
+  "temp_blocks_written": 44801
+ },
+ "512": {
+  "runs": [
+   {
+    "ms": 963.8,
+    "server_cpu_s": 0.958
+   },
+   {
+    "ms": 1184.75,
+    "server_cpu_s": 1.152
+   },
+   {
+    "ms": 906.71,
+    "server_cpu_s": 0.883
+   },
+   {
+    "ms": 936.33,
+    "server_cpu_s": 0.916
+   },
+   {
+    "ms": 936.93,
+    "server_cpu_s": 0.913
+   },
+   {
+    "ms": 916.18,
+    "server_cpu_s": 0.895
+   },
+   {
+    "ms": 899.5,
+    "server_cpu_s": 0.88
+   },
+   {
+    "ms": 928.52,
+    "server_cpu_s": 0.927
+   },
+   {
+    "ms": 889.17,
+    "server_cpu_s": 0.868
+   },
+   {
+    "ms": 934.51,
+    "server_cpu_s": 0.91
+   }
+  ],
+  "plan": [
+   {
+    "node": "Sort",
+    "strategy": null,
+    "processes": 1,
+    "memory_kb": 9450,
+    "disk_kb": 0
+   },
+   {
+    "node": "Aggregate",
+    "strategy": "Hashed",
+    "processes": 1,
+    "memory_kb": 81937,
+    "disk_kb": 0
+   }
+  ],
+  "container_growth_mb": 90.7,
+  "temp_blocks_written": 0
+ },
+ "1024": {
+  "runs": [
+   {
+    "ms": 914.57,
+    "server_cpu_s": 0.892
+   },
+   {
+    "ms": 952.96,
+    "server_cpu_s": 0.931
+   },
+   {
+    "ms": 897.31,
+    "server_cpu_s": 0.876
+   },
+   {
+    "ms": 901.87,
+    "server_cpu_s": 0.88
+   },
+   {
+    "ms": 1222.1,
+    "server_cpu_s": 1.188
+   },
+   {
+    "ms": 1122.56,
+    "server_cpu_s": 1.059
+   },
+   {
+    "ms": 1062.7,
+    "server_cpu_s": 1.039
+   },
+   {
+    "ms": 1166.62,
+    "server_cpu_s": 1.14
+   },
+   {
+    "ms": 908.02,
+    "server_cpu_s": 0.912
+   },
+   {
+    "ms": 969.5,
+    "server_cpu_s": 0.939
+   }
+  ],
+  "plan": [
+   {
+    "node": "Sort",
+    "strategy": null,
+    "processes": 1,
+    "memory_kb": 9450,
+    "disk_kb": 0
+   },
+   {
+    "node": "Aggregate",
+    "strategy": "Hashed",
+    "processes": 1,
+    "memory_kb": 81937,
+    "disk_kb": 0
+   }
+  ],
+  "container_growth_mb": 88.7,
+  "temp_blocks_written": 0
+ }
+}

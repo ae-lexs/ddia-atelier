@@ -1,0 +1,6926 @@
+{
+ "name": "workmem-20261228/window",
+ "rate": 2000.0,
+ "minutes": 3.0,
+ "full": false,
+ "workers": 4,
+ "with_reads": false,
+ "replay_from": "2026-10-01 18:00:00",
+ "replay_to": "2026-10-05 22:00:00",
+ "seeded_in_progress": 3650,
+ "load_state": {
+  "fillfactor": "100",
+  "months": "5",
+  "history_rows": "18084926",
+  "max_trip_id": "18084926",
+  "heap_bytes": "2596823040",
+  "pk_bytes": "406233088",
+  "loaded_at": "2026-12-29 03:27:50.747740+00:00"
+ },
+ "wall_from": 1798521930.4782507,
+ "wall_to": 1798522111.209521,
+ "wall_s": 180.7,
+ "events": {
+  "scheduled": 1140799,
+  "sent": 1140799,
+  "inserts": 569372,
+  "updates": 571427,
+  "offered_per_s": 6337.8
+ },
+ "events_per_s": 6312.1,
+ "client": {
+  "in_statements_s": 237.3,
+  "available_s": 722.9
+ },
+ "replayer_memory_mb": {
+  "at_the_end": 461,
+  "peak": 1643
+ },
+ "timing": {
+  "insert": {
+   "commit_ms": {
+    "n": 569372,
+    "p50": 0.165,
+    "max": 44.242,
+    "p95": 0.387,
+    "p99": 0.809
+   },
+   "commit_ms_histogram": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    184,
+    1190,
+    5323,
+    12249,
+    30812,
+    76639,
+    123111,
+    89681,
+    53583,
+    45962,
+    35666,
+    23669,
+    19997,
+    14991,
+    10070,
+    6890,
+    4654,
+    3295,
+    2450,
+    1831,
+    1255,
+    1046,
+    855,
+    655,
+    550,
+    458,
+    392,
+    353,
+    246,
+    211,
+    201,
+    179,
+    141,
+    126,
+    73,
+    83,
+    65,
+    42,
+    57,
+    48,
+    25,
+    20,
+    11,
+    6,
+    3,
+    1,
+    6,
+    5,
+    2,
+    0,
+    1,
+    2,
+    1,
+    0,
+    0,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "update": {
+   "commit_ms": {
+    "n": 571427,
+    "p50": 0.162,
+    "max": 17.233,
+    "p95": 0.381,
+    "p99": 0.768
+   },
+   "commit_ms_histogram": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    122,
+    921,
+    4809,
+    14105,
+    32795,
+    79247,
+    131134,
+    88196,
+    49607,
+    39892,
+    35824,
+    22835,
+    21292,
+    15518,
+    9937,
+    6795,
+    4534,
+    3191,
+    2305,
+    1719,
+    1262,
+    997,
+    752,
+    649,
+    531,
+    407,
+    363,
+    283,
+    254,
+    211,
+    153,
+    157,
+    122,
+    100,
+    99,
+    68,
+    49,
+    36,
+    41,
+    36,
+    24,
+    20,
+    15,
+    6,
+    4,
+    6,
+    1,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "in_window": {
+   "commit_ms": {
+    "n": 1140792,
+    "p50": 0.163,
+    "max": 44.242,
+    "p95": 0.384,
+    "p99": 0.788
+   }
+  },
+  "lag_ms": {
+   "n": 1140799,
+   "p50": 0.78,
+   "max": 143.439,
+   "p95": 2.121,
+   "p99": 73.18
+  },
+  "lag_ms_last_minute": {
+   "n": 348955,
+   "p50": 0.778,
+   "max": 108.015,
+   "p95": 1.892,
+   "p99": 16.089
+  },
+  "finished_after_schedule_s": 0.0,
+  "per_10s": [
+   {
+    "t": 0,
+    "events": 104733,
+    "commit_p50": 0.15800000727176666,
+    "commit_p99": 0.7080000042915344,
+    "lag_max": 92.3
+   },
+   {
+    "t": 10,
+    "events": 27384,
+    "commit_p50": 0.21899999678134918,
+    "commit_p99": 0.8619999885559082,
+    "lag_max": 13.0
+   },
+   {
+    "t": 20,
+    "events": 41946,
+    "commit_p50": 0.19200000166893005,
+    "commit_p99": 0.8560000061988831,
+    "lag_max": 42.3
+   },
+   {
+    "t": 30,
+    "events": 72517,
+    "commit_p50": 0.15600000321865082,
+    "commit_p99": 0.4339999854564667,
+    "lag_max": 19.7
+   },
+   {
+    "t": 40,
+    "events": 107104,
+    "commit_p50": 0.14900000393390656,
+    "commit_p99": 0.43299999833106995,
+    "lag_max": 18.0
+   },
+   {
+    "t": 50,
+    "events": 80627,
+    "commit_p50": 0.15299999713897705,
+    "commit_p99": 0.4970000088214874,
+    "lag_max": 24.4
+   },
+   {
+    "t": 60,
+    "events": 21666,
+    "commit_p50": 0.28200000524520874,
+    "commit_p99": 0.7839999794960022,
+    "lag_max": 8.9
+   },
+   {
+    "t": 70,
+    "events": 63274,
+    "commit_p50": 0.1679999977350235,
+    "commit_p99": 0.4959999918937683,
+    "lag_max": 10.5
+   },
+   {
+    "t": 80,
+    "events": 95490,
+    "commit_p50": 0.15800000727176666,
+    "commit_p99": 0.574999988079071,
+    "lag_max": 143.4
+   },
+   {
+    "t": 90,
+    "events": 97710,
+    "commit_p50": 0.1589999943971634,
+    "commit_p99": 0.6620000004768372,
+    "lag_max": 102.6
+   },
+   {
+    "t": 100,
+    "events": 34091,
+    "commit_p50": 0.21199999749660492,
+    "commit_p99": 0.984000027179718,
+    "lag_max": 28.4
+   },
+   {
+    "t": 110,
+    "events": 45297,
+    "commit_p50": 0.19099999964237213,
+    "commit_p99": 0.6100000143051147,
+    "lag_max": 15.8
+   },
+   {
+    "t": 120,
+    "events": 84901,
+    "commit_p50": 0.16200000047683716,
+    "commit_p99": 0.7360000014305115,
+    "lag_max": 48.7
+   },
+   {
+    "t": 130,
+    "events": 61611,
+    "commit_p50": 0.17100000381469727,
+    "commit_p99": 0.6439999938011169,
+    "lag_max": 20.6
+   },
+   {
+    "t": 140,
+    "events": 10168,
+    "commit_p50": 0.31200000643730164,
+    "commit_p99": 2.6089999675750732,
+    "lag_max": 20.4
+   },
+   {
+    "t": 150,
+    "events": 45561,
+    "commit_p50": 0.1860000044107437,
+    "commit_p99": 3.5139999389648438,
+    "lag_max": 108.0
+   },
+   {
+    "t": 160,
+    "events": 63888,
+    "commit_p50": 0.16699999570846558,
+    "commit_p99": 0.453000009059906,
+    "lag_max": 18.1
+   },
+   {
+    "t": 170,
+    "events": 82824,
+    "commit_p50": 0.15000000596046448,
+    "commit_p99": 0.5009999871253967,
+    "lag_max": 20.1
+   },
+   {
+    "t": 180,
+    "events": 7,
+    "commit_p50": 0.36800000071525574,
+    "commit_p99": 0.7680000066757202,
+    "lag_max": 1.9
+   }
+  ],
+  "by_query": {
+   "none": {
+    "n": 1073314,
+    "p50": 0.162,
+    "max": 44.242,
+    "p95": 0.363,
+    "p99": 0.634
+   },
+   "q1": {
+    "n": 6297,
+    "p50": 0.221,
+    "max": 41.961,
+    "p95": 0.646,
+    "p99": 1.439
+   },
+   "q1+q2": {
+    "n": 546,
+    "p50": 0.347,
+    "max": 42.556,
+    "p95": 1.547,
+    "p99": 8.404
+   },
+   "q1+q2+q3": {
+    "n": 208,
+    "p50": 1.005,
+    "max": 5.034,
+    "p95": 2.978,
+    "p99": 3.736
+   },
+   "q2": {
+    "n": 55916,
+    "p50": 0.203,
+    "max": 15.597,
+    "p95": 0.563,
+    "p99": 1.337
+   },
+   "q2+q3": {
+    "n": 4511,
+    "p50": 1.194,
+    "max": 17.271,
+    "p95": 4.685,
+    "p99": 8.22
+   }
+  }
+ },
+ "postgres": {
+  "wal_bytes": 396116232,
+  "wal": {
+   "wal_records": 4900610,
+   "wal_fpi": 1549,
+   "wal_bytes": 387575314
+  },
+  "checkpoints": {
+   "num_timed": 0,
+   "num_requested": 0,
+   "num_done": 0,
+   "buffers_written": 0
+  },
+  "table": {
+   "n_tup_ins": 569372,
+   "n_tup_upd": 571427,
+   "n_tup_hot_upd": 0,
+   "n_tup_newpage_upd": 317009,
+   "n_live_tup": 18710732,
+   "n_dead_tup": 99008,
+   "autovacuum_count": 3,
+   "total_autovacuum_time": 2452.0,
+   "autoanalyze_count": 0,
+   "last_autovacuum": "2026-12-29 05:27:52.45231+00"
+  },
+  "size_before": {
+   "heap": 2608226304,
+   "pk": 408141824,
+   "dispatcher_index": 57344,
+   "written_at_index": null,
+   "pickup_index": 98304,
+   "q2_view": null
+  },
+  "size_after": {
+   "heap": 2692546560,
+   "pk": 422977536,
+   "dispatcher_index": 450560,
+   "written_at_index": null,
+   "pickup_index": 98304,
+   "q2_view": null
+  },
+  "refreshes": {
+   "calls": 0,
+   "wal_bytes": 0,
+   "exec_ms": 0
+  },
+  "statements": {
+   "insert": {
+    "calls": 569372,
+    "exec_ms": 5024,
+    "wal_records": 1720790,
+    "wal_fpi": 114,
+    "wal_bytes": 130626602
+   },
+   "update": {
+    "calls": 571427,
+    "exec_ms": 8205,
+    "wal_records": 1998687,
+    "wal_fpi": 129,
+    "wal_bytes": 190332988
+   }
+  }
+ },
+ "machine": {
+  "vm_load_start": [
+   1.4,
+   1.17,
+   1.56
+  ],
+  "vm_load_end": [
+   4.43,
+   2.62,
+   2.06
+  ],
+  "cores_busy": 0.63,
+  "cores_postgres": 0.48,
+  "cores_tools": 0.31,
+  "cores_others": -0.16
+ },
+ "live_fillfactor": 100,
+ "heap_before_seeds": 2596823040,
+ "seeds": 84991,
+ "autovacuum_scores": [
+  {
+   "at": 0.5,
+   "dead_rows": 0.0,
+   "inserted_rows": 0.0,
+   "analyze": 0.0,
+   "n_dead_tup": 0,
+   "n_ins_since_vacuum": 0,
+   "n_mod_since_analyze": 0,
+   "autovacuum_count": 0,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 5.5,
+   "dead_rows": 0.008,
+   "inserted_rows": 26.835,
+   "analyze": 0.03,
+   "n_dead_tup": 27644,
+   "n_ins_since_vacuum": 26835,
+   "n_mod_since_analyze": 54479,
+   "autovacuum_count": 0,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 10.6,
+   "dead_rows": 0.015,
+   "inserted_rows": 51.685,
+   "analyze": 0.058,
+   "n_dead_tup": 53384,
+   "n_ins_since_vacuum": 51685,
+   "n_mod_since_analyze": 105069,
+   "autovacuum_count": 0,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 15.6,
+   "dead_rows": 0.018,
+   "inserted_rows": 61.64,
+   "analyze": 0.07,
+   "n_dead_tup": 64865,
+   "n_ins_since_vacuum": 61640,
+   "n_mod_since_analyze": 126505,
+   "autovacuum_count": 0,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 20.6,
+   "dead_rows": 0.0,
+   "inserted_rows": 0.014,
+   "analyze": 0.073,
+   "n_dead_tup": 492,
+   "n_ins_since_vacuum": 461,
+   "n_mod_since_analyze": 132166,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 25.6,
+   "dead_rows": 0.002,
+   "inserted_rows": 0.248,
+   "analyze": 0.08,
+   "n_dead_tup": 6645,
+   "n_ins_since_vacuum": 7883,
+   "n_mod_since_analyze": 145741,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 30.6,
+   "dead_rows": 0.006,
+   "inserted_rows": 0.7,
+   "analyze": 0.096,
+   "n_dead_tup": 20981,
+   "n_ins_since_vacuum": 22281,
+   "n_mod_since_analyze": 174475,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 35.6,
+   "dead_rows": 0.01,
+   "inserted_rows": 1.192,
+   "analyze": 0.113,
+   "n_dead_tup": 36301,
+   "n_ins_since_vacuum": 37937,
+   "n_mod_since_analyze": 205451,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 40.6,
+   "dead_rows": 0.016,
+   "inserted_rows": 1.864,
+   "analyze": 0.136,
+   "n_dead_tup": 56646,
+   "n_ins_since_vacuum": 59333,
+   "n_mod_since_analyze": 247192,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 45.6,
+   "dead_rows": 0.023,
+   "inserted_rows": 2.77,
+   "analyze": 0.167,
+   "n_dead_tup": 85032,
+   "n_ins_since_vacuum": 88174,
+   "n_mod_since_analyze": 304419,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 50.7,
+   "dead_rows": 0.03,
+   "inserted_rows": 3.538,
+   "analyze": 0.194,
+   "n_dead_tup": 110539,
+   "n_ins_since_vacuum": 112625,
+   "n_mod_since_analyze": 354377,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 55.7,
+   "dead_rows": 0.037,
+   "inserted_rows": 4.316,
+   "analyze": 0.222,
+   "n_dead_tup": 135278,
+   "n_ins_since_vacuum": 137393,
+   "n_mod_since_analyze": 403884,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 60.7,
+   "dead_rows": 0.042,
+   "inserted_rows": 4.775,
+   "analyze": 0.238,
+   "n_dead_tup": 151380,
+   "n_ins_since_vacuum": 152017,
+   "n_mod_since_analyze": 434610,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 65.7,
+   "dead_rows": 0.043,
+   "inserted_rows": 4.926,
+   "analyze": 0.244,
+   "n_dead_tup": 156799,
+   "n_ins_since_vacuum": 156812,
+   "n_mod_since_analyze": 444824,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 70.7,
+   "dead_rows": 0.045,
+   "inserted_rows": 5.117,
+   "analyze": 0.25,
+   "n_dead_tup": 162331,
+   "n_ins_since_vacuum": 162895,
+   "n_mod_since_analyze": 456439,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 75.7,
+   "dead_rows": 0.048,
+   "inserted_rows": 5.556,
+   "analyze": 0.265,
+   "n_dead_tup": 175409,
+   "n_ins_since_vacuum": 176864,
+   "n_mod_since_analyze": 483486,
+   "autovacuum_count": 1,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 80.7,
+   "dead_rows": 0.001,
+   "inserted_rows": 0.056,
+   "analyze": 0.283,
+   "n_dead_tup": 4025,
+   "n_ins_since_vacuum": 4018,
+   "n_mod_since_analyze": 520225,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 85.7,
+   "dead_rows": 0.007,
+   "inserted_rows": 0.366,
+   "analyze": 0.306,
+   "n_dead_tup": 25649,
+   "n_ins_since_vacuum": 26258,
+   "n_mod_since_analyze": 564089,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 90.7,
+   "dead_rows": 0.014,
+   "inserted_rows": 0.727,
+   "analyze": 0.335,
+   "n_dead_tup": 51661,
+   "n_ins_since_vacuum": 52178,
+   "n_mod_since_analyze": 616021,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 95.8,
+   "dead_rows": 0.02,
+   "inserted_rows": 1.053,
+   "analyze": 0.36,
+   "n_dead_tup": 74924,
+   "n_ins_since_vacuum": 75635,
+   "n_mod_since_analyze": 662741,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 100.8,
+   "dead_rows": 0.027,
+   "inserted_rows": 1.397,
+   "analyze": 0.387,
+   "n_dead_tup": 100918,
+   "n_ins_since_vacuum": 100353,
+   "n_mod_since_analyze": 713453,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 105.8,
+   "dead_rows": 0.031,
+   "inserted_rows": 1.563,
+   "analyze": 0.401,
+   "n_dead_tup": 113914,
+   "n_ins_since_vacuum": 112241,
+   "n_mod_since_analyze": 738337,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 110.8,
+   "dead_rows": 0.032,
+   "inserted_rows": 1.62,
+   "analyze": 0.406,
+   "n_dead_tup": 118299,
+   "n_ins_since_vacuum": 116317,
+   "n_mod_since_analyze": 746798,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 115.8,
+   "dead_rows": 0.034,
+   "inserted_rows": 1.726,
+   "analyze": 0.413,
+   "n_dead_tup": 125223,
+   "n_ins_since_vacuum": 123954,
+   "n_mod_since_analyze": 761359,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 120.8,
+   "dead_rows": 0.038,
+   "inserted_rows": 1.952,
+   "analyze": 0.431,
+   "n_dead_tup": 140594,
+   "n_ins_since_vacuum": 140226,
+   "n_mod_since_analyze": 793002,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 125.8,
+   "dead_rows": 0.044,
+   "inserted_rows": 2.252,
+   "analyze": 0.454,
+   "n_dead_tup": 161251,
+   "n_ins_since_vacuum": 161757,
+   "n_mod_since_analyze": 835190,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 130.8,
+   "dead_rows": 0.05,
+   "inserted_rows": 2.55,
+   "analyze": 0.477,
+   "n_dead_tup": 182899,
+   "n_ins_since_vacuum": 183148,
+   "n_mod_since_analyze": 878229,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 135.8,
+   "dead_rows": 0.055,
+   "inserted_rows": 2.8,
+   "analyze": 0.497,
+   "n_dead_tup": 201746,
+   "n_ins_since_vacuum": 201081,
+   "n_mod_since_analyze": 915009,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 140.9,
+   "dead_rows": 0.058,
+   "inserted_rows": 2.961,
+   "analyze": 0.51,
+   "n_dead_tup": 214078,
+   "n_ins_since_vacuum": 212682,
+   "n_mod_since_analyze": 938942,
+   "autovacuum_count": 2,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 145.9,
+   "dead_rows": 0.001,
+   "inserted_rows": 0.016,
+   "analyze": 0.508,
+   "n_dead_tup": 2336,
+   "n_ins_since_vacuum": 1806,
+   "n_mod_since_analyze": 945987,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 150.9,
+   "dead_rows": 0.001,
+   "inserted_rows": 0.028,
+   "analyze": 0.51,
+   "n_dead_tup": 3647,
+   "n_ins_since_vacuum": 3257,
+   "n_mod_since_analyze": 948749,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 155.9,
+   "dead_rows": 0.003,
+   "inserted_rows": 0.107,
+   "analyze": 0.519,
+   "n_dead_tup": 11381,
+   "n_ins_since_vacuum": 12405,
+   "n_mod_since_analyze": 965631,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 160.9,
+   "dead_rows": 0.007,
+   "inserted_rows": 0.234,
+   "analyze": 0.535,
+   "n_dead_tup": 26399,
+   "n_ins_since_vacuum": 27217,
+   "n_mod_since_analyze": 995461,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 165.9,
+   "dead_rows": 0.011,
+   "inserted_rows": 0.358,
+   "analyze": 0.55,
+   "n_dead_tup": 40548,
+   "n_ins_since_vacuum": 41613,
+   "n_mod_since_analyze": 1024006,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 171.0,
+   "dead_rows": 0.016,
+   "inserted_rows": 0.514,
+   "analyze": 0.569,
+   "n_dead_tup": 58175,
+   "n_ins_since_vacuum": 59781,
+   "n_mod_since_analyze": 1059801,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  },
+  {
+   "at": 176.0,
+   "dead_rows": 0.022,
+   "inserted_rows": 0.7,
+   "analyze": 0.593,
+   "n_dead_tup": 80050,
+   "n_ins_since_vacuum": 81443,
+   "n_mod_since_analyze": 1103338,
+   "autovacuum_count": 3,
+   "autoanalyze_count": 0
+  }
+ ],
+ "paced": {
+  "serial": false,
+  "pace": {
+   "q1": [
+    2,
+    0
+   ],
+   "q2": [
+    30,
+    0
+   ],
+   "q3": [
+    300,
+    150
+   ]
+  },
+  "runs": {
+   "q1": [
+    {
+     "at": 0.0041,
+     "until": 0.0955,
+     "late_s": 0.004,
+     "ms": 10.91,
+     "rows": 119,
+     "events_behind": 1064,
+     "stale_s": 0.096,
+     "client_cpu_s": 0.0441
+    },
+    {
+     "at": 2.0012,
+     "until": 2.0165,
+     "late_s": 0.001,
+     "ms": 6.93,
+     "rows": 114,
+     "events_behind": 154,
+     "stale_s": 0.016,
+     "client_cpu_s": 0.0052
+    },
+    {
+     "at": 4.0011,
+     "until": 4.0268,
+     "late_s": 0.001,
+     "ms": 13.85,
+     "rows": 107,
+     "events_behind": 288,
+     "stale_s": 0.026,
+     "client_cpu_s": 0.0085
+    },
+    {
+     "at": 6.0011,
+     "until": 6.0175,
+     "late_s": 0.001,
+     "ms": 12.26,
+     "rows": 106,
+     "events_behind": 162,
+     "stale_s": 0.017,
+     "client_cpu_s": 0.0032
+    },
+    {
+     "at": 8.001,
+     "until": 8.0148,
+     "late_s": 0.001,
+     "ms": 9.49,
+     "rows": 106,
+     "events_behind": 147,
+     "stale_s": 0.015,
+     "client_cpu_s": 0.0028
+    },
+    {
+     "at": 10.0012,
+     "until": 10.0118,
+     "late_s": 0.001,
+     "ms": 6.3,
+     "rows": 116,
+     "events_behind": 92,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0032
+    },
+    {
+     "at": 12.0011,
+     "until": 12.0151,
+     "late_s": 0.001,
+     "ms": 6.12,
+     "rows": 98,
+     "events_behind": 80,
+     "stale_s": 0.015,
+     "client_cpu_s": 0.0047
+    },
+    {
+     "at": 14.0013,
+     "until": 14.0203,
+     "late_s": 0.001,
+     "ms": 5.7,
+     "rows": 77,
+     "events_behind": 55,
+     "stale_s": 0.02,
+     "client_cpu_s": 0.0076
+    },
+    {
+     "at": 16.0013,
+     "until": 16.0278,
+     "late_s": 0.001,
+     "ms": 8.31,
+     "rows": 71,
+     "events_behind": 46,
+     "stale_s": 0.029,
+     "client_cpu_s": 0.0095
+    },
+    {
+     "at": 18.0011,
+     "until": 18.0141,
+     "late_s": 0.001,
+     "ms": 4.08,
+     "rows": 81,
+     "events_behind": 12,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0056
+    },
+    {
+     "at": 20.0017,
+     "until": 20.0147,
+     "late_s": 0.002,
+     "ms": 3.17,
+     "rows": 86,
+     "events_behind": 10,
+     "stale_s": 0.015,
+     "client_cpu_s": 0.0058
+    },
+    {
+     "at": 22.001,
+     "until": 22.0102,
+     "late_s": 0.001,
+     "ms": 2.95,
+     "rows": 111,
+     "events_behind": 24,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0062
+    },
+    {
+     "at": 24.0011,
+     "until": 24.0131,
+     "late_s": 0.001,
+     "ms": 2.48,
+     "rows": 150,
+     "events_behind": 49,
+     "stale_s": 0.013,
+     "client_cpu_s": 0.0055
+    },
+    {
+     "at": 26.0012,
+     "until": 26.0119,
+     "late_s": 0.001,
+     "ms": 2.85,
+     "rows": 154,
+     "events_behind": 66,
+     "stale_s": 0.012,
+     "client_cpu_s": 0.0047
+    },
+    {
+     "at": 28.0012,
+     "until": 28.0094,
+     "late_s": 0.001,
+     "ms": 2.64,
+     "rows": 120,
+     "events_behind": 62,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0036
+    },
+    {
+     "at": 30.0011,
+     "until": 30.0137,
+     "late_s": 0.001,
+     "ms": 4.39,
+     "rows": 95,
+     "events_behind": 71,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0049
+    },
+    {
+     "at": 32.0011,
+     "until": 32.0106,
+     "late_s": 0.001,
+     "ms": 3.35,
+     "rows": 100,
+     "events_behind": 71,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0049
+    },
+    {
+     "at": 34.0012,
+     "until": 34.0098,
+     "late_s": 0.001,
+     "ms": 2.93,
+     "rows": 103,
+     "events_behind": 64,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 36.0012,
+     "until": 36.0182,
+     "late_s": 0.001,
+     "ms": 5.38,
+     "rows": 119,
+     "events_behind": 125,
+     "stale_s": 0.018,
+     "client_cpu_s": 0.0079
+    },
+    {
+     "at": 38.0011,
+     "until": 38.0089,
+     "late_s": 0.001,
+     "ms": 3.59,
+     "rows": 142,
+     "events_behind": 80,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 40.001,
+     "until": 40.0094,
+     "late_s": 0.001,
+     "ms": 3.81,
+     "rows": 135,
+     "events_behind": 74,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0029
+    },
+    {
+     "at": 42.001,
+     "until": 42.0095,
+     "late_s": 0.001,
+     "ms": 4.08,
+     "rows": 140,
+     "events_behind": 96,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.003
+    },
+    {
+     "at": 44.001,
+     "until": 44.014,
+     "late_s": 0.001,
+     "ms": 8.59,
+     "rows": 158,
+     "events_behind": 153,
+     "stale_s": 0.013,
+     "client_cpu_s": 0.0031
+    },
+    {
+     "at": 46.0011,
+     "until": 46.0114,
+     "late_s": 0.001,
+     "ms": 5.81,
+     "rows": 137,
+     "events_behind": 122,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.003
+    },
+    {
+     "at": 48.0011,
+     "until": 48.0107,
+     "late_s": 0.001,
+     "ms": 5.52,
+     "rows": 131,
+     "events_behind": 102,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0026
+    },
+    {
+     "at": 50.0013,
+     "until": 50.0106,
+     "late_s": 0.001,
+     "ms": 4.39,
+     "rows": 109,
+     "events_behind": 94,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0035
+    },
+    {
+     "at": 52.001,
+     "until": 52.0096,
+     "late_s": 0.001,
+     "ms": 4.34,
+     "rows": 133,
+     "events_behind": 91,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0027
+    },
+    {
+     "at": 54.0011,
+     "until": 54.0145,
+     "late_s": 0.001,
+     "ms": 5.96,
+     "rows": 139,
+     "events_behind": 156,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0044
+    },
+    {
+     "at": 56.001,
+     "until": 56.01,
+     "late_s": 0.001,
+     "ms": 4.77,
+     "rows": 122,
+     "events_behind": 67,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0029
+    },
+    {
+     "at": 58.0011,
+     "until": 58.0142,
+     "late_s": 0.001,
+     "ms": 5.02,
+     "rows": 98,
+     "events_behind": 74,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0055
+    },
+    {
+     "at": 60.0016,
+     "until": 60.0223,
+     "late_s": 0.002,
+     "ms": 9.03,
+     "rows": 88,
+     "events_behind": 73,
+     "stale_s": 0.021,
+     "client_cpu_s": 0.0115
+    },
+    {
+     "at": 62.0014,
+     "until": 62.0225,
+     "late_s": 0.001,
+     "ms": 6.26,
+     "rows": 97,
+     "events_behind": 62,
+     "stale_s": 0.022,
+     "client_cpu_s": 0.0119
+    },
+    {
+     "at": 64.0012,
+     "until": 64.0194,
+     "late_s": 0.001,
+     "ms": 5.7,
+     "rows": 100,
+     "events_behind": 20,
+     "stale_s": 0.02,
+     "client_cpu_s": 0.0062
+    },
+    {
+     "at": 66.0011,
+     "until": 66.0165,
+     "late_s": 0.001,
+     "ms": 4.84,
+     "rows": 117,
+     "events_behind": 36,
+     "stale_s": 0.018,
+     "client_cpu_s": 0.0065
+    },
+    {
+     "at": 68.0011,
+     "until": 68.0165,
+     "late_s": 0.001,
+     "ms": 4.73,
+     "rows": 132,
+     "events_behind": 48,
+     "stale_s": 0.016,
+     "client_cpu_s": 0.0065
+    },
+    {
+     "at": 70.001,
+     "until": 70.0076,
+     "late_s": 0.001,
+     "ms": 2.24,
+     "rows": 122,
+     "events_behind": 26,
+     "stale_s": 0.007,
+     "client_cpu_s": 0.0031
+    },
+    {
+     "at": 72.001,
+     "until": 72.0078,
+     "late_s": 0.001,
+     "ms": 2.25,
+     "rows": 128,
+     "events_behind": 37,
+     "stale_s": 0.007,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 74.0011,
+     "until": 74.0079,
+     "late_s": 0.001,
+     "ms": 2.29,
+     "rows": 126,
+     "events_behind": 44,
+     "stale_s": 0.008,
+     "client_cpu_s": 0.0035
+    },
+    {
+     "at": 76.001,
+     "until": 76.0079,
+     "late_s": 0.001,
+     "ms": 2.38,
+     "rows": 120,
+     "events_behind": 49,
+     "stale_s": 0.007,
+     "client_cpu_s": 0.0031
+    },
+    {
+     "at": 78.001,
+     "until": 78.0078,
+     "late_s": 0.001,
+     "ms": 2.64,
+     "rows": 133,
+     "events_behind": 50,
+     "stale_s": 0.007,
+     "client_cpu_s": 0.0031
+    },
+    {
+     "at": 80.001,
+     "until": 80.0125,
+     "late_s": 0.001,
+     "ms": 4.38,
+     "rows": 136,
+     "events_behind": 100,
+     "stale_s": 0.012,
+     "client_cpu_s": 0.003
+    },
+    {
+     "at": 82.001,
+     "until": 82.0085,
+     "late_s": 0.001,
+     "ms": 3.26,
+     "rows": 137,
+     "events_behind": 84,
+     "stale_s": 0.008,
+     "client_cpu_s": 0.0029
+    },
+    {
+     "at": 84.001,
+     "until": 84.0086,
+     "late_s": 0.001,
+     "ms": 3.17,
+     "rows": 131,
+     "events_behind": 87,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0029
+    },
+    {
+     "at": 86.0012,
+     "until": 86.0092,
+     "late_s": 0.001,
+     "ms": 3.56,
+     "rows": 141,
+     "events_behind": 101,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0029
+    },
+    {
+     "at": 88.0011,
+     "until": 88.0144,
+     "late_s": 0.001,
+     "ms": 5.58,
+     "rows": 145,
+     "events_behind": 154,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0062
+    },
+    {
+     "at": 90.0012,
+     "until": 90.0173,
+     "late_s": 0.001,
+     "ms": 6.43,
+     "rows": 148,
+     "events_behind": 175,
+     "stale_s": 0.017,
+     "client_cpu_s": 0.005
+    },
+    {
+     "at": 92.0012,
+     "until": 92.0182,
+     "late_s": 0.001,
+     "ms": 6.86,
+     "rows": 142,
+     "events_behind": 141,
+     "stale_s": 0.018,
+     "client_cpu_s": 0.0093
+    },
+    {
+     "at": 94.0001,
+     "until": 94.0097,
+     "late_s": 0.0,
+     "ms": 4.62,
+     "rows": 134,
+     "events_behind": 121,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0035
+    },
+    {
+     "at": 96.001,
+     "until": 96.0096,
+     "late_s": 0.001,
+     "ms": 4.24,
+     "rows": 149,
+     "events_behind": 94,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0032
+    },
+    {
+     "at": 98.001,
+     "until": 98.0145,
+     "late_s": 0.001,
+     "ms": 6.84,
+     "rows": 145,
+     "events_behind": 149,
+     "stale_s": 0.015,
+     "client_cpu_s": 0.003
+    },
+    {
+     "at": 100.0011,
+     "until": 100.0101,
+     "late_s": 0.001,
+     "ms": 4.22,
+     "rows": 115,
+     "events_behind": 88,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0032
+    },
+    {
+     "at": 102.001,
+     "until": 102.0115,
+     "late_s": 0.001,
+     "ms": 4.28,
+     "rows": 101,
+     "events_behind": 67,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0034
+    },
+    {
+     "at": 104.0012,
+     "until": 104.0119,
+     "late_s": 0.001,
+     "ms": 3.37,
+     "rows": 97,
+     "events_behind": 51,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0048
+    },
+    {
+     "at": 106.0012,
+     "until": 106.0181,
+     "late_s": 0.001,
+     "ms": 4.82,
+     "rows": 108,
+     "events_behind": 41,
+     "stale_s": 0.018,
+     "client_cpu_s": 0.0114
+    },
+    {
+     "at": 108.0014,
+     "until": 108.0214,
+     "late_s": 0.001,
+     "ms": 4.98,
+     "rows": 96,
+     "events_behind": 28,
+     "stale_s": 0.02,
+     "client_cpu_s": 0.0079
+    },
+    {
+     "at": 110.0011,
+     "until": 110.0195,
+     "late_s": 0.001,
+     "ms": 3.54,
+     "rows": 115,
+     "events_behind": 35,
+     "stale_s": 0.02,
+     "client_cpu_s": 0.0067
+    },
+    {
+     "at": 112.0013,
+     "until": 112.0135,
+     "late_s": 0.001,
+     "ms": 3.19,
+     "rows": 105,
+     "events_behind": 28,
+     "stale_s": 0.013,
+     "client_cpu_s": 0.0064
+    },
+    {
+     "at": 114.0012,
+     "until": 114.0116,
+     "late_s": 0.001,
+     "ms": 2.51,
+     "rows": 111,
+     "events_behind": 36,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0049
+    },
+    {
+     "at": 116.0003,
+     "until": 116.0074,
+     "late_s": 0.0,
+     "ms": 2.13,
+     "rows": 112,
+     "events_behind": 35,
+     "stale_s": 0.008,
+     "client_cpu_s": 0.0038
+    },
+    {
+     "at": 118.001,
+     "until": 118.0073,
+     "late_s": 0.001,
+     "ms": 2.23,
+     "rows": 117,
+     "events_behind": 40,
+     "stale_s": 0.007,
+     "client_cpu_s": 0.003
+    },
+    {
+     "at": 120.001,
+     "until": 120.0142,
+     "late_s": 0.001,
+     "ms": 4.11,
+     "rows": 124,
+     "events_behind": 100,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0032
+    },
+    {
+     "at": 122.0014,
+     "until": 122.0232,
+     "late_s": 0.001,
+     "ms": 7.2,
+     "rows": 140,
+     "events_behind": 209,
+     "stale_s": 0.023,
+     "client_cpu_s": 0.0111
+    },
+    {
+     "at": 124.001,
+     "until": 124.0099,
+     "late_s": 0.001,
+     "ms": 3.7,
+     "rows": 147,
+     "events_behind": 75,
+     "stale_s": 0.009,
+     "client_cpu_s": 0.0031
+    },
+    {
+     "at": 126.0011,
+     "until": 126.0097,
+     "late_s": 0.001,
+     "ms": 3.88,
+     "rows": 134,
+     "events_behind": 98,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 128.001,
+     "until": 128.0132,
+     "late_s": 0.001,
+     "ms": 4.64,
+     "rows": 131,
+     "events_behind": 117,
+     "stale_s": 0.013,
+     "client_cpu_s": 0.0037
+    },
+    {
+     "at": 130.0014,
+     "until": 130.0297,
+     "late_s": 0.001,
+     "ms": 11.65,
+     "rows": 127,
+     "events_behind": 262,
+     "stale_s": 0.034,
+     "client_cpu_s": 0.0117
+    },
+    {
+     "at": 132.0011,
+     "until": 132.0157,
+     "late_s": 0.001,
+     "ms": 6.62,
+     "rows": 130,
+     "events_behind": 133,
+     "stale_s": 0.016,
+     "client_cpu_s": 0.0037
+    },
+    {
+     "at": 134.001,
+     "until": 134.0151,
+     "late_s": 0.001,
+     "ms": 5.71,
+     "rows": 133,
+     "events_behind": 82,
+     "stale_s": 0.015,
+     "client_cpu_s": 0.0036
+    },
+    {
+     "at": 136.001,
+     "until": 136.0077,
+     "late_s": 0.001,
+     "ms": 2.83,
+     "rows": 119,
+     "events_behind": 29,
+     "stale_s": 0.007,
+     "client_cpu_s": 0.0027
+    },
+    {
+     "at": 138.001,
+     "until": 138.0128,
+     "late_s": 0.001,
+     "ms": 3.5,
+     "rows": 126,
+     "events_behind": 53,
+     "stale_s": 0.013,
+     "client_cpu_s": 0.0041
+    },
+    {
+     "at": 140.0013,
+     "until": 140.0248,
+     "late_s": 0.001,
+     "ms": 9.49,
+     "rows": 120,
+     "events_behind": 73,
+     "stale_s": 0.024,
+     "client_cpu_s": 0.0143
+    },
+    {
+     "at": 142.0014,
+     "until": 142.0208,
+     "late_s": 0.001,
+     "ms": 5.72,
+     "rows": 85,
+     "events_behind": 23,
+     "stale_s": 0.019,
+     "client_cpu_s": 0.0119
+    },
+    {
+     "at": 144.0011,
+     "until": 144.0194,
+     "late_s": 0.001,
+     "ms": 7.03,
+     "rows": 63,
+     "events_behind": 19,
+     "stale_s": 0.021,
+     "client_cpu_s": 0.006
+    },
+    {
+     "at": 146.0011,
+     "until": 146.0202,
+     "late_s": 0.001,
+     "ms": 6.77,
+     "rows": 42,
+     "events_behind": 6,
+     "stale_s": 0.022,
+     "client_cpu_s": 0.0056
+    },
+    {
+     "at": 148.0011,
+     "until": 148.0224,
+     "late_s": 0.001,
+     "ms": 8.76,
+     "rows": 65,
+     "events_behind": 13,
+     "stale_s": 0.022,
+     "client_cpu_s": 0.0067
+    },
+    {
+     "at": 150.0017,
+     "until": 150.0467,
+     "late_s": 0.002,
+     "ms": 12.29,
+     "rows": 91,
+     "events_behind": 46,
+     "stale_s": 0.045,
+     "client_cpu_s": 0.0238
+    },
+    {
+     "at": 152.0015,
+     "until": 152.0761,
+     "late_s": 0.001,
+     "ms": 27.48,
+     "rows": 129,
+     "events_behind": 168,
+     "stale_s": 0.076,
+     "client_cpu_s": 0.0425
+    },
+    {
+     "at": 154.0014,
+     "until": 154.0491,
+     "late_s": 0.001,
+     "ms": 28.28,
+     "rows": 161,
+     "events_behind": 212,
+     "stale_s": 0.048,
+     "client_cpu_s": 0.0135
+    },
+    {
+     "at": 156.001,
+     "until": 156.0184,
+     "late_s": 0.001,
+     "ms": 9.72,
+     "rows": 160,
+     "events_behind": 117,
+     "stale_s": 0.018,
+     "client_cpu_s": 0.0036
+    },
+    {
+     "at": 158.0011,
+     "until": 158.0126,
+     "late_s": 0.001,
+     "ms": 5.28,
+     "rows": 124,
+     "events_behind": 73,
+     "stale_s": 0.013,
+     "client_cpu_s": 0.0043
+    },
+    {
+     "at": 160.001,
+     "until": 160.0109,
+     "late_s": 0.001,
+     "ms": 4.47,
+     "rows": 110,
+     "events_behind": 61,
+     "stale_s": 0.01,
+     "client_cpu_s": 0.0036
+    },
+    {
+     "at": 162.0011,
+     "until": 162.024,
+     "late_s": 0.001,
+     "ms": 6.19,
+     "rows": 101,
+     "events_behind": 141,
+     "stale_s": 0.024,
+     "client_cpu_s": 0.0069
+    },
+    {
+     "at": 164.0012,
+     "until": 164.0141,
+     "late_s": 0.001,
+     "ms": 4.38,
+     "rows": 101,
+     "events_behind": 66,
+     "stale_s": 0.014,
+     "client_cpu_s": 0.0049
+    },
+    {
+     "at": 166.001,
+     "until": 166.0117,
+     "late_s": 0.001,
+     "ms": 4.82,
+     "rows": 104,
+     "events_behind": 62,
+     "stale_s": 0.012,
+     "client_cpu_s": 0.0037
+    },
+    {
+     "at": 168.0011,
+     "until": 168.0114,
+     "late_s": 0.001,
+     "ms": 5.43,
+     "rows": 108,
+     "events_behind": 93,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0044
+    },
+    {
+     "at": 170.0012,
+     "until": 170.0121,
+     "late_s": 0.001,
+     "ms": 5.32,
+     "rows": 112,
+     "events_behind": 86,
+     "stale_s": 0.012,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 172.0011,
+     "until": 172.012,
+     "late_s": 0.001,
+     "ms": 6.31,
+     "rows": 111,
+     "events_behind": 93,
+     "stale_s": 0.012,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 174.0011,
+     "until": 174.0118,
+     "late_s": 0.001,
+     "ms": 5.42,
+     "rows": 104,
+     "events_behind": 103,
+     "stale_s": 0.011,
+     "client_cpu_s": 0.0034
+    },
+    {
+     "at": 176.0012,
+     "until": 176.016,
+     "late_s": 0.001,
+     "ms": 8.64,
+     "rows": 109,
+     "events_behind": 119,
+     "stale_s": 0.016,
+     "client_cpu_s": 0.0033
+    },
+    {
+     "at": 178.0012,
+     "until": 178.0121,
+     "late_s": 0.001,
+     "ms": 5.19,
+     "rows": 101,
+     "events_behind": 95,
+     "stale_s": 0.012,
+     "client_cpu_s": 0.0032
+    }
+   ],
+   "q2": [
+    {
+     "at": 0.0058,
+     "until": 1.4833,
+     "late_s": 0.006,
+     "ms": 1393.74,
+     "rows": 101996,
+     "events_behind": 17101,
+     "stale_s": 1.483,
+     "client_cpu_s": 0.1054
+    },
+    {
+     "at": 30.0019,
+     "until": 31.2724,
+     "late_s": 0.002,
+     "ms": 1258.06,
+     "rows": 102133,
+     "events_behind": 7321,
+     "stale_s": 1.271,
+     "client_cpu_s": 0.0733
+    },
+    {
+     "at": 60.0024,
+     "until": 61.4631,
+     "late_s": 0.002,
+     "ms": 1443.69,
+     "rows": 102542,
+     "events_behind": 4910,
+     "stale_s": 1.462,
+     "client_cpu_s": 0.0694
+    },
+    {
+     "at": 90.0014,
+     "until": 91.5739,
+     "late_s": 0.001,
+     "ms": 1555.09,
+     "rows": 102802,
+     "events_behind": 14524,
+     "stale_s": 1.574,
+     "client_cpu_s": 0.119
+    },
+    {
+     "at": 120.0015,
+     "until": 121.5865,
+     "late_s": 0.002,
+     "ms": 1569.83,
+     "rows": 103219,
+     "events_behind": 12694,
+     "stale_s": 1.585,
+     "client_cpu_s": 0.0896
+    },
+    {
+     "at": 150.0017,
+     "until": 153.0285,
+     "late_s": 0.002,
+     "ms": 2987.23,
+     "rows": 103290,
+     "events_behind": 6127,
+     "stale_s": 3.027,
+     "client_cpu_s": 0.1121
+    }
+   ],
+   "q3": [
+    {
+     "at": 150.0043,
+     "until": 152.6176,
+     "late_s": 0.004,
+     "ms": 2572.75,
+     "rows": 6,
+     "events_behind": 4725,
+     "stale_s": 2.613,
+     "client_cpu_s": 0.0332
+    }
+   ]
+  },
+  "explain": {
+   "q1": {
+    "shared_hit": 5710,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "plan": {
+     "Plan": {
+      "Node Type": "Sort",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Startup Cost": 8.32,
+      "Total Cost": 8.32,
+      "Plan Rows": 1,
+      "Plan Width": 10,
+      "Actual Startup Time": 1.649,
+      "Actual Total Time": 1.652,
+      "Actual Rows": 104.0,
+      "Actual Loops": 1,
+      "Disabled": false,
+      "Sort Key": [
+       "(count(*)) DESC",
+       "pickup_zone"
+      ],
+      "Sort Method": "quicksort",
+      "Sort Space Used": 28,
+      "Sort Space Type": "Memory",
+      "Shared Hit Blocks": 5710,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0,
+      "Plans": [
+       {
+        "Node Type": "Aggregate",
+        "Strategy": "Sorted",
+        "Partial Mode": "Simple",
+        "Parent Relationship": "Outer",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 0.28,
+        "Total Cost": 8.31,
+        "Plan Rows": 1,
+        "Plan Width": 10,
+        "Actual Startup Time": 0.05,
+        "Actual Total Time": 1.625,
+        "Actual Rows": 104.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Group Key": [
+         "pickup_zone"
+        ],
+        "Shared Hit Blocks": 5704,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+         {
+          "Node Type": "Index Only Scan",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Scan Direction": "Forward",
+          "Index Name": "trips_in_progress",
+          "Relation Name": "trips",
+          "Alias": "trips",
+          "Startup Cost": 0.28,
+          "Total Cost": 8.29,
+          "Plan Rows": 1,
+          "Plan Width": 2,
+          "Actual Startup Time": 0.037,
+          "Actual Total Time": 1.558,
+          "Actual Rows": 1595.0,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Heap Fetches": 10579,
+          "Index Searches": 1,
+          "Shared Hit Blocks": 5704,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+         }
+        ]
+       }
+      ]
+     },
+     "Planning": {
+      "Shared Hit Blocks": 114,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0
+     },
+     "Planning Time": 0.292,
+     "Triggers": [],
+     "Execution Time": 1.694
+    }
+   },
+   "q2": {
+    "shared_hit": 68097,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "plan": {
+     "Plan": {
+      "Node Type": "Sort",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Startup Cost": 629398.96,
+      "Total Cost": 633397.5,
+      "Plan Rows": 1599415,
+      "Plan Width": 66,
+      "Actual Startup Time": 1237.3,
+      "Actual Total Time": 1239.799,
+      "Actual Rows": 103177.0,
+      "Actual Loops": 1,
+      "Disabled": false,
+      "Sort Key": [
+       "(date_trunc('hour'::text, pickup_at))",
+       "pickup_zone"
+      ],
+      "Sort Method": "quicksort",
+      "Sort Space Used": 9526,
+      "Sort Space Type": "Memory",
+      "Shared Hit Blocks": 68097,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0,
+      "Plans": [
+       {
+        "Node Type": "Aggregate",
+        "Strategy": "Hashed",
+        "Partial Mode": "Simple",
+        "Parent Relationship": "Outer",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 436596.58,
+        "Total Cost": 464586.34,
+        "Plan Rows": 1599415,
+        "Plan Width": 66,
+        "Actual Startup Time": 1176.446,
+        "Actual Total Time": 1216.034,
+        "Actual Rows": 103177.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Group Key": [
+         "date_trunc('hour'::text, pickup_at)",
+         "pickup_zone"
+        ],
+        "Planned Partitions": 0,
+        "HashAgg Batches": 1,
+        "Peak Memory Usage": 81937,
+        "Disk Usage": 0,
+        "Shared Hit Blocks": 68091,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+         {
+          "Node Type": "Bitmap Heap Scan",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Relation Name": "trips",
+          "Alias": "trips",
+          "Startup Cost": 882.12,
+          "Total Cost": 387239.35,
+          "Plan Rows": 3290482,
+          "Plan Width": 32,
+          "Actual Startup Time": 1.639,
+          "Actual Total Time": 679.698,
+          "Actual Rows": 3830830.0,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Recheck Cond": "((pickup_at > '2026-09-05 22:00:00'::timestamp without time zone) AND (pickup_at <= '2026-10-05 22:00:00'::timestamp without time zone))",
+          "Rows Removed by Index Recheck": 24948,
+          "Exact Heap Blocks": 0,
+          "Lossy Heap Blocks": 68072,
+          "Shared Hit Blocks": 68091,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+           {
+            "Node Type": "Bitmap Index Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Index Name": "trips_pickup_at",
+            "Startup Cost": 0.0,
+            "Total Cost": 59.5,
+            "Plan Rows": 3296735,
+            "Plan Width": 0,
+            "Actual Startup Time": 1.161,
+            "Actual Total Time": 1.162,
+            "Actual Rows": 680720.0,
+            "Actual Loops": 1,
+            "Disabled": false,
+            "Index Cond": "((pickup_at > '2026-09-05 22:00:00'::timestamp without time zone) AND (pickup_at <= '2026-10-05 22:00:00'::timestamp without time zone))",
+            "Index Searches": 1,
+            "Shared Hit Blocks": 19,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "Planning": {
+      "Shared Hit Blocks": 181,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0
+     },
+     "Planning Time": 0.3,
+     "Triggers": [],
+     "Execution Time": 1251.433
+    }
+   },
+   "q3": {
+    "shared_hit": 79396,
+    "shared_read": 249358,
+    "temp_read": 5386,
+    "temp_written": 5405,
+    "plan": {
+     "Plan": {
+      "Node Type": "Aggregate",
+      "Strategy": "Sorted",
+      "Partial Mode": "Simple",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Startup Cost": 563531.73,
+      "Total Cost": 675465.54,
+      "Plan Rows": 530616,
+      "Plan Width": 80,
+      "Actual Startup Time": 1464.798,
+      "Actual Total Time": 1645.226,
+      "Actual Rows": 6.0,
+      "Actual Loops": 1,
+      "Disabled": false,
+      "Group Key": [
+       "(date_trunc('month'::text, pickup_at))"
+      ],
+      "Shared Hit Blocks": 79396,
+      "Shared Read Blocks": 249358,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 5386,
+      "Temp Written Blocks": 5405,
+      "Plans": [
+       {
+        "Node Type": "Gather Merge",
+        "Parent Relationship": "Outer",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 563531.73,
+        "Total Cost": 656230.66,
+        "Plan Rows": 795928,
+        "Plan Width": 25,
+        "Actual Startup Time": 1411.726,
+        "Actual Total Time": 1499.718,
+        "Actual Rows": 1152809.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Workers Planned": 2,
+        "Workers Launched": 2,
+        "Shared Hit Blocks": 79396,
+        "Shared Read Blocks": 249358,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 5386,
+        "Temp Written Blocks": 5405,
+        "Plans": [
+         {
+          "Node Type": "Sort",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 562531.7,
+          "Total Cost": 563360.8,
+          "Plan Rows": 331637,
+          "Plan Width": 25,
+          "Actual Startup Time": 1408.056,
+          "Actual Total Time": 1427.046,
+          "Actual Rows": 384269.67,
+          "Actual Loops": 3,
+          "Disabled": false,
+          "Sort Key": [
+           "(date_trunc('month'::text, pickup_at))"
+          ],
+          "Sort Method": "external merge",
+          "Sort Space Used": 15024,
+          "Sort Space Type": "Disk",
+          "Shared Hit Blocks": 79396,
+          "Shared Read Blocks": 249358,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 5386,
+          "Temp Written Blocks": 5405,
+          "Workers": [
+           {
+            "Worker Number": 0,
+            "Sort Method": "external merge",
+            "Sort Space Used": 13960,
+            "Sort Space Type": "Disk"
+           },
+           {
+            "Worker Number": 1,
+            "Sort Method": "external merge",
+            "Sort Space Used": 14104,
+            "Sort Space Type": "Disk"
+           }
+          ],
+          "Plans": [
+           {
+            "Node Type": "Seq Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": true,
+            "Async Capable": false,
+            "Relation Name": "trips",
+            "Alias": "trips",
+            "Startup Cost": 0.0,
+            "Total Cost": 524183.84,
+            "Plan Rows": 331637,
+            "Plan Width": 25,
+            "Actual Startup Time": 1.282,
+            "Actual Total Time": 1287.124,
+            "Actual Rows": 384269.67,
+            "Actual Loops": 3,
+            "Disabled": false,
+            "Filter": "((passenger_count >= 2) AND (trip_distance >= '1'::numeric) AND (trip_distance <= '5'::numeric) AND (fare_amount > '0'::numeric) AND (payment_type = 1) AND (tolls_amount = '0'::numeric))",
+            "Rows Removed by Filter": 5862160,
+            "Shared Hit Blocks": 79322,
+            "Shared Read Blocks": 249358,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Workers": []
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "Planning": {
+      "Shared Hit Blocks": 177,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0
+     },
+     "Planning Time": 0.506,
+     "Triggers": [],
+     "Execution Time": 1646.189
+    }
+   }
+  }
+ },
+ "dashboard_work_mem_mb": 512,
+ "dispatcher_index": {
+  "create_s": 1.98
+ },
+ "pickup_index": {
+  "create_s": 1.61
+ },
+ "watch": {
+  "writers": [
+   27045,
+   27048,
+   27046,
+   27047
+  ],
+  "samples": 3580,
+  "waits": {
+   "0": {
+    "IO/WalWrite": 11,
+    "idle": 355,
+    "LWLock/WALWrite": 209,
+    "IO/WalSync": 152,
+    "running": 59,
+    "Client/ClientRead": 12,
+    "Buffer/BufferExclusive": 2
+   },
+   "10": {
+    "idle": 612,
+    "IO/WalSync": 94,
+    "LWLock/WALWrite": 55,
+    "running": 30,
+    "Client/ClientRead": 7,
+    "IO/WalWrite": 2
+   },
+   "20": {
+    "idle": 518,
+    "IO/WalSync": 125,
+    "running": 39,
+    "Client/ClientRead": 9,
+    "LWLock/WALWrite": 108,
+    "IO/WalWrite": 1
+   },
+   "30": {
+    "idle": 469,
+    "IO/WalSync": 141,
+    "IO/WalWrite": 5,
+    "running": 41,
+    "LWLock/WALWrite": 139,
+    "Client/ClientRead": 5
+   },
+   "40": {
+    "idle": 399,
+    "IO/WalSync": 164,
+    "LWLock/WALWrite": 184,
+    "running": 42,
+    "Client/ClientRead": 7,
+    "IO/DataFileExtend": 1,
+    "IO/WalWrite": 3
+   },
+   "50": {
+    "IO/WalSync": 144,
+    "idle": 462,
+    "LWLock/WALWrite": 151,
+    "running": 37,
+    "IO/DataFileExtend": 1,
+    "Client/ClientRead": 2,
+    "IO/WalWrite": 3
+   },
+   "60": {
+    "idle": 614,
+    "IO/WalSync": 99,
+    "LWLock/WALWrite": 59,
+    "running": 19,
+    "IO/WalWrite": 2,
+    "Client/ClientRead": 7
+   },
+   "70": {
+    "idle": 449,
+    "running": 27,
+    "IO/WalSync": 157,
+    "IO/DataFileExtend": 1,
+    "LWLock/WALWrite": 159,
+    "Client/ClientRead": 5,
+    "Buffer/BufferExclusive": 1,
+    "IO/WalWrite": 1
+   },
+   "80": {
+    "IO/WalSync": 168,
+    "idle": 395,
+    "IO/DataFileExtend": 3,
+    "LWLock/WALWrite": 191,
+    "running": 36,
+    "IO/WalWrite": 2,
+    "Client/ClientRead": 5
+   },
+   "90": {
+    "LWLock/WALWrite": 195,
+    "IO/WalSync": 156,
+    "idle": 385,
+    "Client/ClientRead": 11,
+    "running": 50,
+    "IO/WalWrite": 3
+   },
+   "100": {
+    "idle": 542,
+    "IO/WalSync": 136,
+    "LWLock/WALWrite": 93,
+    "running": 25,
+    "Client/ClientRead": 3,
+    "IO/WalWrite": 1
+   },
+   "110": {
+    "idle": 496,
+    "LWLock/WALWrite": 114,
+    "running": 40,
+    "IO/WalSync": 142,
+    "Client/ClientRead": 5,
+    "IO/WalWrite": 3
+   },
+   "120": {
+    "running": 43,
+    "IO/WalSync": 154,
+    "idle": 414,
+    "LWLock/WALWrite": 180,
+    "Client/ClientRead": 7,
+    "IO/WalWrite": 2
+   },
+   "130": {
+    "LWLock/WALWrite": 152,
+    "IO/WalSync": 152,
+    "idle": 460,
+    "running": 28,
+    "IO/WalWrite": 4,
+    "Client/ClientRead": 4
+   },
+   "140": {
+    "idle": 684,
+    "IO/WalSync": 59,
+    "running": 24,
+    "Client/ClientRead": 8,
+    "LWLock/WALWrite": 24,
+    "IO/WalWrite": 1
+   },
+   "150": {
+    "idle": 427,
+    "IO/WalSync": 133,
+    "LWLock/WALWrite": 173,
+    "running": 49,
+    "Client/ClientRead": 12,
+    "IO/WalWrite": 6
+   },
+   "160": {
+    "idle": 486,
+    "IO/WalSync": 149,
+    "LWLock/WALWrite": 130,
+    "running": 28,
+    "Client/ClientRead": 5,
+    "IO/WalWrite": 1,
+    "IO/DataFileExtend": 1
+   },
+   "170": {
+    "idle": 409,
+    "LWLock/WALWrite": 141,
+    "IO/WalSync": 141,
+    "running": 24,
+    "IO/WalWrite": 2,
+    "Client/ClientRead": 3
+   }
+  },
+  "marks": [
+   {
+    "t": 0.004122292157262564,
+    "procs": {
+     "27032": [
+      "client backend",
+      2970654758,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      49248166,
+      630375
+     ],
+     "27045": [
+      "writer",
+      16782166,
+      69417
+     ],
+     "27048": [
+      "writer",
+      14701290,
+      0
+     ],
+     "27046": [
+      "writer",
+      18939124,
+      0
+     ],
+     "27047": [
+      "writer",
+      16245752,
+      9333
+     ],
+     "33": [
+      "autovacuum launcher",
+      548236803,
+      85931611
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381189929086,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037099241,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6777719619,
+      8652516561
+     ],
+     "32": [
+      "walwriter",
+      13290038884,
+      14235064766
+     ],
+     "26501": [
+      "io worker",
+      5441048667,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097621491,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842477532,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1943929088,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751743202,
+      95257375
+     ],
+     "27013": [
+      "io worker",
+      1677578879,
+      72335952
+     ]
+    },
+    "disk": {
+     "reads": 120164981,
+     "read_bytes": 1636877308928,
+     "read_ms": 25243632,
+     "writes": 235835340,
+     "write_bytes": 3362717851648,
+     "write_ms": 195348160,
+     "busy_ms": 33723530,
+     "flushes": 92248203,
+     "flush_ms": 8016401
+    },
+    "postgres_cpu": {
+     "usage_usec": 8563993822,
+     "user_usec": 4489900352,
+     "system_usec": 4074093469,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583396864,
+     "wbytes": 332310712320,
+     "rios": 8160973,
+     "wios": 59866019,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 97.867932,
+     "full": 62.191167
+    },
+    "io_stalled_s": {
+     "some": 757.946882,
+     "full": 716.88048
+    },
+    "postgres_memory": {
+     "anon": 13733888,
+     "file": 3156271104,
+     "shmem": 1128783872,
+     "file_dirty": 196608,
+     "workingset_refault_file": 129234844
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      0,
+      424,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      0,
+      null,
+      null,
+      null,
+      0
+     ]
+    ]
+   },
+   {
+    "t": 10.01726446300745,
+    "procs": {
+     "27032": [
+      "client backend",
+      2974911717,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      79338251,
+      805916
+     ],
+     "27045": [
+      "writer",
+      1351547549,
+      6979084
+     ],
+     "27048": [
+      "writer",
+      1355075892,
+      3647290
+     ],
+     "27046": [
+      "writer",
+      1358390880,
+      5286585
+     ],
+     "27047": [
+      "writer",
+      1355234701,
+      3519872
+     ],
+     "33": [
+      "autovacuum launcher",
+      548236803,
+      85931611
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381189929086,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037099241,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6778651283,
+      8652690854
+     ],
+     "32": [
+      "walwriter",
+      13297230921,
+      14235182267
+     ],
+     "26501": [
+      "io worker",
+      5441048667,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097621491,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842477532,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1943929088,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751743202,
+      95257375
+     ],
+     "27013": [
+      "io worker",
+      1677578879,
+      72335952
+     ]
+    },
+    "disk": {
+     "reads": 120164998,
+     "read_bytes": 1636877575168,
+     "read_ms": 25243639,
+     "writes": 235998397,
+     "write_bytes": 3363435544576,
+     "write_ms": 195354630,
+     "busy_ms": 33727419,
+     "flushes": 92329644,
+     "flush_ms": 8019288
+    },
+    "postgres_cpu": {
+     "usage_usec": 8570982576,
+     "user_usec": 4494232007,
+     "system_usec": 4076750569,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583511552,
+     "wbytes": 333024964608,
+     "rios": 8160991,
+     "wios": 60028900,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 97.965395,
+     "full": 62.288562
+    },
+    "io_stalled_s": {
+     "some": 758.792683,
+     "full": 717.725981
+    },
+    "postgres_memory": {
+     "anon": 16351232,
+     "file": 3112349696,
+     "shmem": 1128820736,
+     "file_dirty": 9650176,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      1082,
+      1047384,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      74144,
+      null,
+      null,
+      null,
+      74144
+     ]
+    ]
+   },
+   {
+    "t": 20.017434509005398,
+    "procs": {
+     "27032": [
+      "client backend",
+      2976501343,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      108689878,
+      928791
+     ],
+     "27045": [
+      "writer",
+      1879619508,
+      8764749
+     ],
+     "27048": [
+      "writer",
+      1885542271,
+      4654457
+     ],
+     "27046": [
+      "writer",
+      1890498886,
+      6474832
+     ],
+     "27047": [
+      "writer",
+      1884127495,
+      4257705
+     ],
+     "33": [
+      "autovacuum launcher",
+      548998761,
+      85934236
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381189929086,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037099241,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6780190494,
+      8652922187
+     ],
+     "32": [
+      "walwriter",
+      13298578921,
+      14235348435
+     ],
+     "26501": [
+      "io worker",
+      5441048667,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097621491,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842477532,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1943929088,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751743202,
+      95257375
+     ],
+     "27013": [
+      "io worker",
+      1677578879,
+      72335952
+     ]
+    },
+    "disk": {
+     "reads": 120164999,
+     "read_bytes": 1636877583360,
+     "read_ms": 25243640,
+     "writes": 236048017,
+     "write_bytes": 3363666862080,
+     "write_ms": 195357531,
+     "busy_ms": 33728903,
+     "flushes": 92354412,
+     "flush_ms": 8020556
+    },
+    "postgres_cpu": {
+     "usage_usec": 8573313325,
+     "user_usec": 4495516361,
+     "system_usec": 4077796964,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583519744,
+     "wbytes": 333248512000,
+     "rios": 8160993,
+     "wios": 60078447,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 97.99998,
+     "full": 62.32306
+    },
+    "io_stalled_s": {
+     "some": 759.163341,
+     "full": 718.096537
+    },
+    "postgres_memory": {
+     "anon": 16506880,
+     "file": 3123908608,
+     "shmem": 1128828928,
+     "file_dirty": 204800,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      1451,
+      1439612,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      105324,
+      null,
+      null,
+      null,
+      105324
+     ]
+    ]
+   },
+   {
+    "t": 30.017022306099534,
+    "procs": {
+     "27032": [
+      "client backend",
+      2981359135,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      131398648,
+      2877044
+     ],
+     "27045": [
+      "writer",
+      2578506529,
+      31040255
+     ],
+     "27048": [
+      "writer",
+      2576397067,
+      39632703
+     ],
+     "27046": [
+      "writer",
+      2575117036,
+      45692134
+     ],
+     "27047": [
+      "writer",
+      2568946976,
+      43521784
+     ],
+     "27193": [
+      "client backend",
+      11007710,
+      0
+     ],
+     "33": [
+      "autovacuum launcher",
+      548998761,
+      85934236
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381189929086,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037099241,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6781216581,
+      8653457397
+     ],
+     "32": [
+      "walwriter",
+      13309004629,
+      14235426439
+     ],
+     "26501": [
+      "io worker",
+      5441048667,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097621491,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842477532,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1943929088,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751743202,
+      95257375
+     ],
+     "27013": [
+      "io worker",
+      1677578879,
+      72335952
+     ]
+    },
+    "disk": {
+     "reads": 120165128,
+     "read_bytes": 1636878586880,
+     "read_ms": 25243676,
+     "writes": 236122327,
+     "write_bytes": 3363984846848,
+     "write_ms": 195360580,
+     "busy_ms": 33730688,
+     "flushes": 92391569,
+     "flush_ms": 8022193
+    },
+    "postgres_cpu": {
+     "usage_usec": 8576214128,
+     "user_usec": 4497065401,
+     "system_usec": 4079148726,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583532032,
+     "wbytes": 333566377984,
+     "rios": 8160996,
+     "wios": 60152752,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.058578,
+     "full": 62.379685
+    },
+    "io_stalled_s": {
+     "some": 759.61872,
+     "full": 718.550317
+    },
+    "postgres_memory": {
+     "anon": 30228480,
+     "file": 3141439488,
+     "shmem": 1128845312,
+     "file_dirty": 3829760,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      1844,
+      1842350,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      138502,
+      null,
+      null,
+      null,
+      138502
+     ]
+    ]
+   },
+   {
+    "t": 40.01715160114691,
+    "procs": {
+     "27032": [
+      "client backend",
+      2983482760,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      145776311,
+      2973588
+     ],
+     "27045": [
+      "writer",
+      3451589827,
+      32867668
+     ],
+     "27048": [
+      "writer",
+      3451805633,
+      42682496
+     ],
+     "27046": [
+      "writer",
+      3452200119,
+      47294173
+     ],
+     "27047": [
+      "writer",
+      3441309953,
+      44139277
+     ],
+     "33": [
+      "autovacuum launcher",
+      549253512,
+      85934236
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381190055670,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037226199,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6782375289,
+      8653610688
+     ],
+     "32": [
+      "walwriter",
+      13313759291,
+      14235531442
+     ],
+     "26501": [
+      "io worker",
+      5441192542,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097786991,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842657741,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944158546,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751936160,
+      95257375
+     ]
+    },
+    "disk": {
+     "reads": 120165134,
+     "read_bytes": 1636878627840,
+     "read_ms": 25243677,
+     "writes": 236247981,
+     "write_bytes": 3364523155456,
+     "write_ms": 195364605,
+     "busy_ms": 33732844,
+     "flushes": 92454388,
+     "flush_ms": 8024378
+    },
+    "postgres_cpu": {
+     "usage_usec": 8581037157,
+     "user_usec": 4500107508,
+     "system_usec": 4080929649,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583556608,
+     "wbytes": 334104518656,
+     "rios": 8161002,
+     "wios": 60278387,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.119912,
+     "full": 62.441009
+    },
+    "io_stalled_s": {
+     "some": 760.205157,
+     "full": 719.136572
+    },
+    "postgres_memory": {
+     "anon": 16363520,
+     "file": 3098935296,
+     "shmem": 1128865792,
+     "file_dirty": 10391552,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      2611,
+      2593698,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      198847,
+      null,
+      null,
+      null,
+      198847
+     ]
+    ]
+   },
+   {
+    "t": 50.01701143896207,
+    "procs": {
+     "27032": [
+      "client backend",
+      2984479926,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      157843144,
+      3029881
+     ],
+     "27045": [
+      "writer",
+      4673932860,
+      33859380
+     ],
+     "27048": [
+      "writer",
+      4667370209,
+      44868537
+     ],
+     "27046": [
+      "writer",
+      4664135249,
+      49684213
+     ],
+     "27047": [
+      "writer",
+      4651470661,
+      46227440
+     ],
+     "33": [
+      "autovacuum launcher",
+      549253512,
+      85934236
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381190055670,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037226199,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6783032246,
+      8653695771
+     ],
+     "32": [
+      "walwriter",
+      13315880915,
+      14236163940
+     ],
+     "26501": [
+      "io worker",
+      5441192542,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097786991,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842657741,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944158546,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751936160,
+      95257375
+     ]
+    },
+    "disk": {
+     "reads": 120165143,
+     "read_bytes": 1636878664704,
+     "read_ms": 25243679,
+     "writes": 236422314,
+     "write_bytes": 3365290622976,
+     "write_ms": 195369996,
+     "busy_ms": 33736425,
+     "flushes": 92541540,
+     "flush_ms": 8027268
+    },
+    "postgres_cpu": {
+     "usage_usec": 8585996776,
+     "user_usec": 4502783044,
+     "system_usec": 4083213732,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583593472,
+     "wbytes": 334871904256,
+     "rios": 8161011,
+     "wios": 60452719,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.222396,
+     "full": 62.543447
+    },
+    "io_stalled_s": {
+     "some": 761.129801,
+     "full": 720.061016
+    },
+    "postgres_memory": {
+     "anon": 16363520,
+     "file": 3144126464,
+     "shmem": 1128902656,
+     "file_dirty": 1388544,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      3748,
+      3771802,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      286378,
+      null,
+      null,
+      null,
+      286378
+     ]
+    ]
+   },
+   {
+    "t": 60.01701652817428,
+    "procs": {
+     "27258": [
+      "client backend",
+      11350875,
+      0
+     ],
+     "27259": [
+      "client backend",
+      8052084,
+      129292
+     ],
+     "27032": [
+      "client backend",
+      2985306759,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      173028342,
+      3205590
+     ],
+     "27045": [
+      "writer",
+      5653218462,
+      35255137
+     ],
+     "27048": [
+      "writer",
+      5640706774,
+      46174826
+     ],
+     "27046": [
+      "writer",
+      5643547443,
+      50856711
+     ],
+     "27047": [
+      "writer",
+      5616408022,
+      47474437
+     ],
+     "33": [
+      "autovacuum launcher",
+      550551429,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381190055670,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037226199,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6783711871,
+      8653833686
+     ],
+     "32": [
+      "walwriter",
+      13318295082,
+      14236528482
+     ],
+     "26501": [
+      "io worker",
+      5441192542,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097786991,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842657741,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944158546,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751936160,
+      95257375
+     ]
+    },
+    "disk": {
+     "reads": 120165150,
+     "read_bytes": 1636878697472,
+     "read_ms": 25243680,
+     "writes": 236559273,
+     "write_bytes": 3365878059008,
+     "write_ms": 195374418,
+     "busy_ms": 33739030,
+     "flushes": 92610015,
+     "flush_ms": 8029682
+    },
+    "postgres_cpu": {
+     "usage_usec": 8590029447,
+     "user_usec": 4504899239,
+     "system_usec": 4085130207,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583626240,
+     "wbytes": 335459237888,
+     "rios": 8161019,
+     "wios": 60589664,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.303928,
+     "full": 62.624956
+    },
+    "io_stalled_s": {
+     "some": 761.912448,
+     "full": 720.84353
+    },
+    "postgres_memory": {
+     "anon": 19681280,
+     "file": 3159302144,
+     "shmem": 1128931328,
+     "file_dirty": 8376320,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      4648,
+      4709266,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      358356,
+      null,
+      null,
+      null,
+      358356
+     ]
+    ]
+   },
+   {
+    "t": 70.01700840704143,
+    "procs": {
+     "27032": [
+      "client backend",
+      2987419134,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      205160464,
+      3289717
+     ],
+     "27045": [
+      "writer",
+      6146689220,
+      38506054
+     ],
+     "27048": [
+      "writer",
+      6132002045,
+      47723451
+     ],
+     "27046": [
+      "writer",
+      6133129956,
+      53369125
+     ],
+     "27047": [
+      "writer",
+      6103067900,
+      48897606
+     ],
+     "33": [
+      "autovacuum launcher",
+      550551429,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      89742752,
+      11039790
+     ],
+     "27": [
+      "io worker",
+      381190055670,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037226199,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6785024829,
+      8654115182
+     ],
+     "32": [
+      "walwriter",
+      13328819333,
+      14236875811
+     ],
+     "26501": [
+      "io worker",
+      5441192542,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097786991,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842657741,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944158546,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751936160,
+      95257375
+     ]
+    },
+    "disk": {
+     "reads": 120165152,
+     "read_bytes": 1636878705664,
+     "read_ms": 25243681,
+     "writes": 236599582,
+     "write_bytes": 3366050144256,
+     "write_ms": 195376548,
+     "busy_ms": 33740453,
+     "flushes": 92630172,
+     "flush_ms": 8030834
+    },
+    "postgres_cpu": {
+     "usage_usec": 8593561644,
+     "user_usec": 4507340754,
+     "system_usec": 4086220889,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583634432,
+     "wbytes": 335631269888,
+     "rios": 8161021,
+     "wios": 60629969,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.332062,
+     "full": 62.653066
+    },
+    "io_stalled_s": {
+     "some": 762.216996,
+     "full": 721.14795
+    },
+    "postgres_memory": {
+     "anon": 16392192,
+     "file": 3075710976,
+     "shmem": 1128939520,
+     "file_dirty": 10448896,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      4911,
+      4951941,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      379103,
+      null,
+      null,
+      null,
+      379103
+     ]
+    ]
+   },
+   {
+    "t": 80.01729695312679,
+    "procs": {
+     "27032": [
+      "client backend",
+      2988771884,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      217718798,
+      3326011
+     ],
+     "27045": [
+      "writer",
+      6990764183,
+      39078387
+     ],
+     "27048": [
+      "writer",
+      6975441452,
+      48741908
+     ],
+     "27046": [
+      "writer",
+      6980284988,
+      54596454
+     ],
+     "27047": [
+      "writer",
+      6946897784,
+      49949770
+     ],
+     "33": [
+      "autovacuum launcher",
+      550848763,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190055670,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037226199,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6785728494,
+      8654275769
+     ],
+     "32": [
+      "walwriter",
+      13331129328,
+      14237068230
+     ],
+     "26501": [
+      "io worker",
+      5441192542,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097786991,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842657741,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944158546,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751936160,
+      95257375
+     ]
+    },
+    "disk": {
+     "reads": 120165154,
+     "read_bytes": 1636878713856,
+     "read_ms": 25243681,
+     "writes": 236709840,
+     "write_bytes": 3366537588736,
+     "write_ms": 195380459,
+     "busy_ms": 33742573,
+     "flushes": 92685290,
+     "flush_ms": 8032896
+    },
+    "postgres_cpu": {
+     "usage_usec": 8597067461,
+     "user_usec": 4509215271,
+     "system_usec": 4087852190,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583642624,
+     "wbytes": 336118628352,
+     "rios": 8161023,
+     "wios": 60740225,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.394843,
+     "full": 62.715799
+    },
+    "io_stalled_s": {
+     "some": 762.829565,
+     "full": 721.760409
+    },
+    "postgres_memory": {
+     "anon": 16408576,
+     "file": 3102277632,
+     "shmem": 1128947712,
+     "file_dirty": 704512,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      5536,
+      5594261,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      431007,
+      null,
+      null,
+      null,
+      431007
+     ]
+    ]
+   },
+   {
+    "t": 90.01810437487438,
+    "procs": {
+     "27316": [
+      "client backend",
+      9198956,
+      89959
+     ],
+     "27032": [
+      "client backend",
+      2989408634,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      231149297,
+      5064680
+     ],
+     "27045": [
+      "writer",
+      8169102522,
+      86257755
+     ],
+     "27048": [
+      "writer",
+      8149912436,
+      89693443
+     ],
+     "27046": [
+      "writer",
+      8154042523,
+      96904194
+     ],
+     "27047": [
+      "writer",
+      8125106956,
+      91346140
+     ],
+     "33": [
+      "autovacuum launcher",
+      550848763,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190055670,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037226199,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6786539956,
+      8654414893
+     ],
+     "32": [
+      "walwriter",
+      13332766704,
+      14237232189
+     ],
+     "26501": [
+      "io worker",
+      5441192542,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5097786991,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842657741,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944158546,
+      96480777
+     ],
+     "27012": [
+      "io worker",
+      1751936160,
+      95257375
+     ]
+    },
+    "disk": {
+     "reads": 120165165,
+     "read_bytes": 1636878758912,
+     "read_ms": 25243688,
+     "writes": 236863659,
+     "write_bytes": 3367199014912,
+     "write_ms": 195385457,
+     "busy_ms": 33745876,
+     "flushes": 92762201,
+     "flush_ms": 8035573
+    },
+    "postgres_cpu": {
+     "usage_usec": 8601879234,
+     "user_usec": 4511799099,
+     "system_usec": 4090080134,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583642624,
+     "wbytes": 336779960320,
+     "rios": 8161023,
+     "wios": 60894038,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.496091,
+     "full": 62.814599
+    },
+    "io_stalled_s": {
+     "some": 763.59983,
+     "full": 722.528257
+    },
+    "postgres_memory": {
+     "anon": 36192256,
+     "file": 3139559424,
+     "shmem": 1128947712,
+     "file_dirty": 9297920,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      6515,
+      6618153,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      506512,
+      null,
+      null,
+      null,
+      506512
+     ]
+    ]
+   },
+   {
+    "t": 100.01701637916267,
+    "procs": {
+     "27032": [
+      "client backend",
+      2991027426,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      245107171,
+      5089513
+     ],
+     "27045": [
+      "writer",
+      9418914934,
+      88777343
+     ],
+     "27048": [
+      "writer",
+      9396683119,
+      92367147
+     ],
+     "27046": [
+      "writer",
+      9402357030,
+      102544614
+     ],
+     "27047": [
+      "writer",
+      9372109660,
+      95879721
+     ],
+     "33": [
+      "autovacuum launcher",
+      551149597,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190429545,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037587116,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6787423080,
+      8654500850
+     ],
+     "32": [
+      "walwriter",
+      13333464416,
+      14237423976
+     ],
+     "26501": [
+      "io worker",
+      5441396250,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5098072616,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842929949,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944431671,
+      96480777
+     ]
+    },
+    "disk": {
+     "reads": 120165165,
+     "read_bytes": 1636878758912,
+     "read_ms": 25243688,
+     "writes": 237021154,
+     "write_bytes": 3367876206592,
+     "write_ms": 195390731,
+     "busy_ms": 33749573,
+     "flushes": 92840942,
+     "flush_ms": 8038357
+    },
+    "postgres_cpu": {
+     "usage_usec": 8608491113,
+     "user_usec": 4515980074,
+     "system_usec": 4092511038,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583642624,
+     "wbytes": 337456988160,
+     "rios": 8161023,
+     "wios": 61051515,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.590184,
+     "full": 62.908628
+    },
+    "io_stalled_s": {
+     "some": 764.427366,
+     "full": 723.355399
+    },
+    "postgres_memory": {
+     "anon": 16093184,
+     "file": 3102138368,
+     "shmem": 1128947712,
+     "file_dirty": 18706432,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      7633,
+      7708595,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      586474,
+      null,
+      null,
+      null,
+      586474
+     ]
+    ]
+   },
+   {
+    "t": 110.01729988306761,
+    "procs": {
+     "27359": [
+      "client backend",
+      6509709,
+      0
+     ],
+     "27032": [
+      "client backend",
+      2992015176,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      270008880,
+      5141429
+     ],
+     "27045": [
+      "writer",
+      10082107376,
+      90140346
+     ],
+     "27048": [
+      "writer",
+      10066554952,
+      93698898
+     ],
+     "27046": [
+      "writer",
+      10068234480,
+      103503406
+     ],
+     "27047": [
+      "writer",
+      10035049505,
+      96796308
+     ],
+     "33": [
+      "autovacuum launcher",
+      551149597,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190429545,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037587116,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6788762494,
+      8654750477
+     ],
+     "32": [
+      "walwriter",
+      13336767377,
+      14237587351
+     ],
+     "26501": [
+      "io worker",
+      5441396250,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5098072616,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842929949,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944431671,
+      96480777
+     ]
+    },
+    "disk": {
+     "reads": 120165165,
+     "read_bytes": 1636878758912,
+     "read_ms": 25243688,
+     "writes": 237082398,
+     "write_bytes": 3368158887936,
+     "write_ms": 195394330,
+     "busy_ms": 33751444,
+     "flushes": 92871548,
+     "flush_ms": 8039912
+    },
+    "postgres_cpu": {
+     "usage_usec": 8611282581,
+     "user_usec": 4517477981,
+     "system_usec": 4093804599,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583642624,
+     "wbytes": 337739595776,
+     "rios": 8161023,
+     "wios": 61112758,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.634324,
+     "full": 62.952726
+    },
+    "io_stalled_s": {
+     "some": 764.911034,
+     "full": 723.838804
+    },
+    "postgres_memory": {
+     "anon": 17661952,
+     "file": 3116556288,
+     "shmem": 1128947712,
+     "file_dirty": 970752,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      8050,
+      8148633,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      621808,
+      null,
+      null,
+      null,
+      621808
+     ]
+    ]
+   },
+   {
+    "t": 120.01702293008566,
+    "procs": {
+     "27032": [
+      "client backend",
+      2993676093,
+      44677833
+     ],
+     "27382": [
+      "client backend",
+      12088582,
+      6834
+     ],
+     "27044": [
+      "watch",
+      289749387,
+      5271595
+     ],
+     "27045": [
+      "writer",
+      10807288495,
+      91743934
+     ],
+     "27048": [
+      "writer",
+      10787513383,
+      94387649
+     ],
+     "27046": [
+      "writer",
+      10796428190,
+      104409657
+     ],
+     "27047": [
+      "writer",
+      10758602587,
+      97450479
+     ],
+     "33": [
+      "autovacuum launcher",
+      551537681,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190429545,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037587116,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6789666078,
+      8654916643
+     ],
+     "32": [
+      "walwriter",
+      13338607955,
+      14237765060
+     ],
+     "26501": [
+      "io worker",
+      5441396250,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5098072616,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842929949,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944431671,
+      96480777
+     ]
+    },
+    "disk": {
+     "reads": 120165165,
+     "read_bytes": 1636878758912,
+     "read_ms": 25243688,
+     "writes": 237163242,
+     "write_bytes": 3368504819712,
+     "write_ms": 195397566,
+     "busy_ms": 33753363,
+     "flushes": 92911972,
+     "flush_ms": 8041678
+    },
+    "postgres_cpu": {
+     "usage_usec": 8614331323,
+     "user_usec": 4519043603,
+     "system_usec": 4095287720,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583642624,
+     "wbytes": 338085437440,
+     "rios": 8161023,
+     "wios": 61193600,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.688513,
+     "full": 63.006911
+    },
+    "io_stalled_s": {
+     "some": 765.448208,
+     "full": 724.37583
+    },
+    "postgres_memory": {
+     "anon": 28463104,
+     "file": 3135684608,
+     "shmem": 1128947712,
+     "file_dirty": 5087232,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      8483,
+      8588494,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      658447,
+      null,
+      null,
+      null,
+      658447
+     ]
+    ]
+   },
+   {
+    "t": 130.01707497611642,
+    "procs": {
+     "27032": [
+      "client backend",
+      2995391010,
+      44677833
+     ],
+     "27402": [
+      "client backend",
+      10100165,
+      20958
+     ],
+     "27044": [
+      "watch",
+      311320388,
+      5340802
+     ],
+     "27045": [
+      "writer",
+      11953366509,
+      95953436
+     ],
+     "27048": [
+      "writer",
+      11924135158,
+      99522365
+     ],
+     "27046": [
+      "writer",
+      11932608020,
+      107118574
+     ],
+     "27047": [
+      "writer",
+      11895171643,
+      101776480
+     ],
+     "33": [
+      "autovacuum launcher",
+      551537681,
+      85936194
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190429545,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037587116,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6790741657,
+      8655065895
+     ],
+     "32": [
+      "walwriter",
+      13341701123,
+      14237965601
+     ],
+     "26501": [
+      "io worker",
+      5441396250,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5098072616,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842929949,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944431671,
+      96480777
+     ]
+    },
+    "disk": {
+     "reads": 120165165,
+     "read_bytes": 1636878758912,
+     "read_ms": 25243688,
+     "writes": 237302562,
+     "write_bytes": 3369103847424,
+     "write_ms": 195402467,
+     "busy_ms": 33756614,
+     "flushes": 92981621,
+     "flush_ms": 8044263
+    },
+    "postgres_cpu": {
+     "usage_usec": 8620577754,
+     "user_usec": 4523037188,
+     "system_usec": 4097540565,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533583642624,
+     "wbytes": 338684289024,
+     "rios": 8161023,
+     "wios": 61332898,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.766449,
+     "full": 63.084745
+    },
+    "io_stalled_s": {
+     "some": 766.169945,
+     "full": 725.0973
+    },
+    "postgres_memory": {
+     "anon": 17350656,
+     "file": 3094872064,
+     "shmem": 1128947712,
+     "file_dirty": 12427264,
+     "workingset_refault_file": 129234862
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      9417,
+      9492211,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      727095,
+      null,
+      null,
+      null,
+      727095
+     ]
+    ]
+   },
+   {
+    "t": 140.01722148107365,
+    "procs": {
+     "27032": [
+      "client backend",
+      2996804719,
+      44677833
+     ],
+     "27424": [
+      "client backend",
+      9095458,
+      0
+     ],
+     "27044": [
+      "watch",
+      329516811,
+      5657384
+     ],
+     "27045": [
+      "writer",
+      12809921861,
+      100380012
+     ],
+     "27048": [
+      "writer",
+      12775519410,
+      102172867
+     ],
+     "27046": [
+      "writer",
+      12785100453,
+      109411239
+     ],
+     "27047": [
+      "writer",
+      12744548884,
+      103587646
+     ],
+     "33": [
+      "autovacuum launcher",
+      552048597,
+      85938319
+     ],
+     "27423": [
+      "autovacuum worker",
+      316122076,
+      424083
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190429545,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037587116,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6791734117,
+      8655187061
+     ],
+     "32": [
+      "walwriter",
+      13346437584,
+      14238111602
+     ],
+     "26501": [
+      "io worker",
+      5441396250,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5098072616,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842929949,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944431671,
+      96480777
+     ]
+    },
+    "disk": {
+     "reads": 120165221,
+     "read_bytes": 1636879217664,
+     "read_ms": 25243699,
+     "writes": 237409805,
+     "write_bytes": 3369563398144,
+     "write_ms": 195406277,
+     "busy_ms": 33758902,
+     "flushes": 93035243,
+     "flush_ms": 8046315
+    },
+    "postgres_cpu": {
+     "usage_usec": 8624442816,
+     "user_usec": 4525221200,
+     "system_usec": 4099221616,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533584101376,
+     "wbytes": 339143761920,
+     "rios": 8161079,
+     "wios": 61440138,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.835525,
+     "full": 63.153685
+    },
+    "io_stalled_s": {
+     "some": 766.847867,
+     "full": 725.775035
+    },
+    "postgres_memory": {
+     "anon": 19107840,
+     "file": 3121610752,
+     "shmem": 1128947712,
+     "file_dirty": 18010112,
+     "workingset_refault_file": 129234974
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      10115,
+      10226457,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      784285,
+      null,
+      null,
+      null,
+      784285
+     ]
+    ]
+   },
+   {
+    "t": 150.01704161101952,
+    "procs": {
+     "27032": [
+      "client backend",
+      2998711428,
+      44677833
+     ],
+     "27044": [
+      "watch",
+      369131685,
+      12044636
+     ],
+     "27045": [
+      "writer",
+      13135735841,
+      111464512
+     ],
+     "27048": [
+      "writer",
+      13108591080,
+      119475575
+     ],
+     "27046": [
+      "writer",
+      13112344542,
+      134537283
+     ],
+     "27047": [
+      "writer",
+      13066263907,
+      130280229
+     ],
+     "33": [
+      "autovacuum launcher",
+      552176972,
+      85938319
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381190429545,
+      55947515945
+     ],
+     "28": [
+      "io worker",
+      341037587116,
+      63586584251
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6793137035,
+      8655396683
+     ],
+     "32": [
+      "walwriter",
+      13349084212,
+      14238441016
+     ],
+     "26501": [
+      "io worker",
+      5441396250,
+      124501033
+     ],
+     "26502": [
+      "io worker",
+      5098072616,
+      140147133
+     ],
+     "26503": [
+      "io worker",
+      4842929949,
+      137312085
+     ],
+     "27011": [
+      "io worker",
+      1944431671,
+      96480777
+     ]
+    },
+    "disk": {
+     "reads": 120165337,
+     "read_bytes": 1636880167936,
+     "read_ms": 25243731,
+     "writes": 237428829,
+     "write_bytes": 3369664241664,
+     "write_ms": 195407974,
+     "busy_ms": 33759870,
+     "flushes": 93044741,
+     "flush_ms": 8047002
+    },
+    "postgres_cpu": {
+     "usage_usec": 8626563684,
+     "user_usec": 4526629995,
+     "system_usec": 4099933689,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 533585051648,
+     "wbytes": 339244474368,
+     "rios": 8161195,
+     "wios": 61459156,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 98.861403,
+     "full": 63.178076
+    },
+    "io_stalled_s": {
+     "some": 767.062035,
+     "full": 725.988316
+    },
+    "postgres_memory": {
+     "anon": 16093184,
+     "file": 3128614912,
+     "shmem": 1128947712,
+     "file_dirty": 1056768,
+     "workingset_refault_file": 129235206
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      10199,
+      10367873,
+      0,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      795894,
+      null,
+      null,
+      null,
+      795894
+     ]
+    ]
+   },
+   {
+    "t": 160.01712961494923,
+    "procs": {
+     "27032": [
+      "client backend",
+      3007521595,
+      47721083
+     ],
+     "27044": [
+      "watch",
+      398356823,
+      23551176
+     ],
+     "27045": [
+      "writer",
+      14088121285,
+      332178911
+     ],
+     "27048": [
+      "writer",
+      14058422746,
+      349985540
+     ],
+     "27046": [
+      "writer",
+      14063986583,
+      339129830
+     ],
+     "27047": [
+      "writer",
+      14009506437,
+      357166487
+     ],
+     "33": [
+      "autovacuum launcher",
+      552646015,
+      85938319
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381874022876,
+      56150444901
+     ],
+     "28": [
+      "io worker",
+      341714912336,
+      63778952842
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6797358949,
+      8656764311
+     ],
+     "32": [
+      "walwriter",
+      13360572670,
+      14255601349
+     ],
+     "26501": [
+      "io worker",
+      6093745220,
+      304761856
+     ],
+     "26502": [
+      "io worker",
+      5705326132,
+      362646993
+     ],
+     "26503": [
+      "io worker",
+      5459859445,
+      340864248
+     ],
+     "27011": [
+      "io worker",
+      2537215820,
+      290236406
+     ],
+     "27450": [
+      "io worker",
+      563276747,
+      227961837
+     ],
+     "27451": [
+      "io worker",
+      471733355,
+      239490153
+     ]
+    },
+    "disk": {
+     "reads": 120175584,
+     "read_bytes": 1637591991296,
+     "read_ms": 25250849,
+     "writes": 237506497,
+     "write_bytes": 3369998184448,
+     "write_ms": 195412283,
+     "busy_ms": 33762811,
+     "flushes": 93083559,
+     "flush_ms": 8049109
+    },
+    "postgres_cpu": {
+     "usage_usec": 8643414425,
+     "user_usec": 4536105056,
+     "system_usec": 4107309368,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 534296875008,
+     "wbytes": 339578109952,
+     "rios": 8171450,
+     "wios": 61536787,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 99.169622,
+     "full": 63.273792
+    },
+    "io_stalled_s": {
+     "some": 768.017413,
+     "full": 726.796026
+    },
+    "postgres_memory": {
+     "anon": 16736256,
+     "file": 3038134272,
+     "shmem": 1128947712,
+     "file_dirty": 4046848,
+     "workingset_refault_file": 129408991
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      10533,
+      10847444,
+      1,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      831555,
+      null,
+      null,
+      null,
+      831555
+     ]
+    ]
+   },
+   {
+    "t": 170.01722324406728,
+    "procs": {
+     "27032": [
+      "client backend",
+      3008090846,
+      47721083
+     ],
+     "27044": [
+      "watch",
+      412985906,
+      23601134
+     ],
+     "27045": [
+      "writer",
+      14922624795,
+      335205616
+     ],
+     "27048": [
+      "writer",
+      14908705187,
+      351903126
+     ],
+     "27046": [
+      "writer",
+      14918961493,
+      340227868
+     ],
+     "27047": [
+      "writer",
+      14858660405,
+      359125652
+     ],
+     "33": [
+      "autovacuum launcher",
+      552646015,
+      85938319
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381874022876,
+      56150444901
+     ],
+     "28": [
+      "io worker",
+      341714912336,
+      63778952842
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6798580157,
+      8657012979
+     ],
+     "32": [
+      "walwriter",
+      13363040757,
+      14255735225
+     ],
+     "26501": [
+      "io worker",
+      6093745220,
+      304761856
+     ],
+     "26502": [
+      "io worker",
+      5705326132,
+      362646993
+     ],
+     "26503": [
+      "io worker",
+      5459859445,
+      340864248
+     ],
+     "27011": [
+      "io worker",
+      2537215820,
+      290236406
+     ],
+     "27450": [
+      "io worker",
+      563276747,
+      227961837
+     ],
+     "27451": [
+      "io worker",
+      471733355,
+      239490153
+     ]
+    },
+    "disk": {
+     "reads": 120175584,
+     "read_bytes": 1637591991296,
+     "read_ms": 25250849,
+     "writes": 237619272,
+     "write_bytes": 3370480939008,
+     "write_ms": 195416053,
+     "busy_ms": 33764864,
+     "flushes": 93139947,
+     "flush_ms": 8051175
+    },
+    "postgres_cpu": {
+     "usage_usec": 8646931402,
+     "user_usec": 4537917506,
+     "system_usec": 4109013896,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 534296875008,
+     "wbytes": 340060790784,
+     "rios": 8171450,
+     "wios": 61649560,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 99.237851,
+     "full": 63.34197
+    },
+    "io_stalled_s": {
+     "some": 768.657976,
+     "full": 727.436396
+    },
+    "postgres_memory": {
+     "anon": 16736256,
+     "file": 3065282560,
+     "shmem": 1128947712,
+     "file_dirty": 9846784,
+     "workingset_refault_file": 129408991
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      11193,
+      11530536,
+      507,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      886617,
+      null,
+      null,
+      null,
+      886617
+     ]
+    ]
+   },
+   {
+    "t": 179.0172878317535,
+    "procs": {
+     "27032": [
+      "client backend",
+      3009200637,
+      47721083
+     ],
+     "27044": [
+      "watch",
+      425108945,
+      23714511
+     ],
+     "27045": [
+      "writer",
+      15808102657,
+      337770827
+     ],
+     "27048": [
+      "writer",
+      15798545173,
+      352598251
+     ],
+     "27046": [
+      "writer",
+      15801632030,
+      342557914
+     ],
+     "27047": [
+      "writer",
+      15751498952,
+      360019731
+     ],
+     "33": [
+      "autovacuum launcher",
+      552646015,
+      85938319
+     ],
+     "34": [
+      "logical replication launcher",
+      90003585,
+      11041665
+     ],
+     "27": [
+      "io worker",
+      381874022876,
+      56150444901
+     ],
+     "28": [
+      "io worker",
+      341714912336,
+      63778952842
+     ],
+     "29": [
+      "checkpointer",
+      34239775404,
+      2817892868
+     ],
+     "30": [
+      "background writer",
+      6799671161,
+      8657192725
+     ],
+     "32": [
+      "walwriter",
+      13366430341,
+      14255849974
+     ],
+     "26501": [
+      "io worker",
+      6093745220,
+      304761856
+     ],
+     "26502": [
+      "io worker",
+      5705326132,
+      362646993
+     ],
+     "26503": [
+      "io worker",
+      5459859445,
+      340864248
+     ],
+     "27011": [
+      "io worker",
+      2537215820,
+      290236406
+     ],
+     "27450": [
+      "io worker",
+      563276747,
+      227961837
+     ],
+     "27451": [
+      "io worker",
+      471733355,
+      239490153
+     ]
+    },
+    "disk": {
+     "reads": 120175584,
+     "read_bytes": 1637591991296,
+     "read_ms": 25250849,
+     "writes": 237747187,
+     "write_bytes": 3371040006144,
+     "write_ms": 195420008,
+     "busy_ms": 33767057,
+     "flushes": 93203897,
+     "flush_ms": 8053306
+    },
+    "postgres_cpu": {
+     "usage_usec": 8650590730,
+     "user_usec": 4539883093,
+     "system_usec": 4110707637,
+     "nice_usec": 0,
+     "nr_periods": 0,
+     "nr_throttled": 0,
+     "throttled_usec": 0,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    },
+    "postgres_io": {
+     "rbytes": 534296875008,
+     "wbytes": 340619755520,
+     "rios": 8171450,
+     "wios": 61777472,
+     "dbytes": 0,
+     "dios": 0
+    },
+    "cpu_stalled_s": {
+     "some": 99.305377,
+     "full": 63.409488
+    },
+    "io_stalled_s": {
+     "some": 769.289692,
+     "full": 728.067905
+    },
+    "postgres_memory": {
+     "anon": 16736256,
+     "file": 3097534464,
+     "shmem": 1128947712,
+     "file_dirty": 6488064,
+     "workingset_refault_file": 129408991
+    },
+    "writers_io": [
+     [
+      "wal",
+      "init",
+      null,
+      0,
+      null,
+      null,
+      null,
+      0
+     ],
+     [
+      "relation",
+      "bulkread",
+      0,
+      0,
+      null,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "init",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "relation",
+      "vacuum",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "normal",
+      0,
+      0,
+      11996,
+      12359105,
+      1310,
+      0
+     ],
+     [
+      "temp relation",
+      "normal",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "relation",
+      "bulkwrite",
+      0,
+      0,
+      0,
+      0,
+      0,
+      null
+     ],
+     [
+      "wal",
+      "normal",
+      0,
+      950236,
+      null,
+      null,
+      null,
+      950236
+     ]
+    ]
+   }
+  ]
+ },
+ "waited_for_autovacuum_s": 0.0,
+ "vacuum_from": 1798522112.9626098,
+ "vacuum": {
+  "seconds": 0.09,
+  "wal_bytes": 131408,
+  "heap": 2692546560,
+  "pk": 422977536,
+  "verbose": [
+   "vacuuming \"trips.core.trips\"",
+   "finished vacuuming \"trips.core.trips\": index scans: 0\npages: 0 removed, 328680 remain, 10775 scanned (3.28% of total), 0 eagerly scanned\ntuples: 414 removed, 18688776 remain, 0 are dead but not yet removable\nremovable cutoff: 108618152, which was 0 XIDs old when operation ended\nfrozen: 0 pages from table (0.00% of total) had 0 tuples frozen\nvisibility map: 1602 pages set all-visible, 0 pages set all-frozen (0 were all-visible)\nindex scan bypassed: 5589 pages from table (1.70% of total) have 101744 dead item identifiers\nindex \"trips_in_progress\": pages: 55 in total, 0 newly deleted, 9 currently deleted, 9 reusable\nindex \"trips_pickup_at\": pages: 12 in total, 0 newly deleted, 0 currently deleted, 0 reusable\navg read rate: 0.000 MB/s, avg write rate: 0.000 MB/s\nbuffer usage: 17751 hits, 0 reads, 0 dirtied\nWAL usage: 2007 records, 0 full page images, 119717 bytes, 0 full page image bytes, 0 buffers full\nmemory usage: dead item storage 0.27 MB accumulated across 1 reset (limit 64.00 MB each)\nsystem usage: CPU: user: 0.08 s, system: 0.00 s, elapsed: 0.08 s",
+   "vacuuming \"trips.pg_toast.pg_toast_17549\"",
+   "finished vacuuming \"trips.pg_toast.pg_toast_17549\": index scans: 0\npages: 0 removed, 0 remain, 0 scanned (100.00% of total), 0 eagerly scanned\ntuples: 0 removed, 0 remain, 0 are dead but not yet removable\nremovable cutoff: 108618152, which was 0 XIDs old when operation ended\nnew relfrozenxid: 108618152, which is 1140804 XIDs ahead of previous value\nfrozen: 0 pages from table (100.00% of total) had 0 tuples frozen\nvisibility map: 0 pages set all-visible, 0 pages set all-frozen (0 were all-visible)\nindex scan not needed: 0 pages from table (100.00% of total) had 0 dead item identifiers removed\navg read rate: 5.143 MB/s, avg write rate: 5.143 MB/s\nbuffer usage: 28 hits, 1 reads, 1 dirtied\nWAL usage: 2 records, 1 full page images, 4387 bytes, 4080 full page image bytes, 0 buffers full\nmemory usage: dead item storage 0.02 MB accumulated across 0 resets (limit 64.00 MB each)\nsystem usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s"
+  ]
+ },
+ "check": {
+  "expected": {
+   "rows": 654363,
+   "ended": 652768,
+   "fare_cents": 1521943845
+  },
+  "got": {
+   "rows": 654363,
+   "ended": 652768,
+   "fare_cents": 1521943845
+  },
+  "ok": true
+ }
+}
