@@ -58,7 +58,7 @@ GROUP BY pickup_zone
 ORDER BY trips DESC, pickup_zone;
 ```
 
-**Look for** `Seq Scan` and `Rows Removed by Filter`: it reads the whole table to find about 2,000 trips.
+**Look for** `Seq Scan` and `Rows Removed by Filter`: it reads the whole table to find 3,650 trips.
 
 ## 2. Add the dispatcher index
 
@@ -130,7 +130,7 @@ SELECT * FROM core.q2_by_hour_zone ORDER BY pickup_hour, pickup_zone;
 SELECT * FROM core.q2_by_hour_zone LIMIT 5;
 ```
 
-Now make it stale. This ends the trip that has been in progress longest, then undoes it:
+Now make it stale. This ends the trip that has been in progress longest, then undoes it. The `UPDATE` can take several seconds, because finding that trip is slow; it isn't stuck.
 
 ```sql
 SELECT sum(trips) AS trips, count(avg_duration) AS groups_with_a_duration, sum(revenue) AS revenue FROM core.q2_by_hour_zone;
