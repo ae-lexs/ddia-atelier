@@ -1,7 +1,9 @@
 """Check that every lab follows docs/lab-template.md. Run with `make check-labs`.
 
 The template is the authority: the README sections, their order and which are
-required come from its section 2 table, and the "Start here" rows from its table.
+required come from its section 2 table, the "Start here" rows from its table, the
+folder names from section 3, the ADR format from section 5, and the labs exempt
+from the structure checks from section 7.
 Standard library only. Prints every problem and exits 1 if there is one.
 
 It checks structure. It can't tell whether a walkthrough still works or reads well.
@@ -15,6 +17,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "docs/lab-template.md"
 WALK = "docs/WALKTHROUGH.md"
+ROOT_FILES = ["compose.yaml", "Makefile", ".gitignore", ".env.example"]
+TOOLS_FILES = ["Dockerfile", "pyproject.toml", "uv.lock", "requirements.txt"]
 SKIP = {".git", "data", "logs", "results", ".tmp", ".venv", "node_modules"}   # git-ignored folders
 STANDARD = ["help", "up", "down", "reset", "ps", "logs", "lock"]
 problems = []
@@ -140,8 +144,7 @@ def check_make(lab):
     text, doc = path.read_text(), readme.read_text()
     targets = set(re.findall(r"^([a-zA-Z0-9_-]+):(?!=)", text, re.M))
     listed = set(re.findall(r"^([a-z0-9_-]+):.*## ", text, re.M))
-    required = STANDARD + (["fetch-data"] if section(doc, "Data") else []) + \
-        (["lecture-pdf"] if list(lab.glob("docs/lectures/*.html")) else [])
+    required = STANDARD + (["fetch-data"] if section(doc, "Data") else [])
     for t in required:
         if t not in listed:
             bad(path, f"no '{t}' target with a ## description")
@@ -152,6 +155,176 @@ def check_make(lab):
         if f.exists():
             for t in sorted(set(re.findall(r"(?:^|`|&& )make ([a-z][a-z0-9_-]*)", f.read_text().split("\n## Changelog")[0], re.M)) - targets):
                 bad(f, f"'make {t}' is not a target")
+
+
+def structure_rules():
+    """The folder names, ADR format and exempt labs, read from the template."""
+    t = TEMPLATE.read_text()
+    tree = re.search(r"^## 3\..*?^```\n(.*?)^```", t, re.S | re.M).group(1)
+    names = [re.split(r"\s{2,}", line.strip("│ "))[0] for line in tree.splitlines()]
+    top = {n for line, x in zip(tree.splitlines(), names) if line[0] in "├└" for n in re.findall(r"([\w-]+)/", line.split(":")[0] if x.startswith("├── <") else x.split("<")[0])}
+    docs = {n for line, x in zip(tree.splitlines(), names) if line.startswith("│") for n in re.findall(r"([\w-]+)/", x)}
+    adr = re.search(r"^## 5\..*?(?=^## 6)", t, re.S | re.M).group(0)
+    fields = re.findall(r"^  - (\w+)[:.]", adr, re.M)
+    sections = [f"{n}. {name}" for n, name in re.findall(r"^  (\d)\. (.+)$", adr, re.M)] + ["References", "Changelog"]
+    exempt = dict(re.findall(r"^\| `([\w-]+-lab)` \| (.+) \|$", t, re.M))
+    if not {"adr", "docs", "reports", "tools"} <= top or "briefs" not in docs or len(fields) < 4 or len(sections) < 8:
+        sys.exit("docs/lab-template.md: can't read its folder tree or its ADR format")
+    return top, docs, fields, sections, exempt
+
+
+def walk(lab):
+    for folder, dirs, files in os.walk(lab):
+        dirs[:] = [d for d in dirs if d not in SKIP and d != "__pycache__"]
+        yield from (pathlib.Path(folder) / f for f in files)
+
+
+def check_pin(path, image):
+    image = re.sub(r"\$\{\w+:?-([^}]*)\}", r"\1", image.strip("\"'"))   # ${VAR:-default}
+    tag = image.rsplit("/", 1)[-1].partition(":")[2]
+    if "$" in image:
+        bad(path, f"image '{image}' has no default, so its version isn't pinned")
+    elif "@sha256:" not in image and not re.search(r"\d+\.\d+|\d{8}", tag):
+        bad(path, f"image '{image}' isn't pinned to at least major.minor, a date or a digest")
+
+
+def check_setup(lab):
+    """Rule: the root files, the tools image in tools/, and pinned images."""
+    for f in ROOT_FILES:
+        if not (lab / f).is_file():
+            bad(lab / f, "missing")
+    for f in TOOLS_FILES:
+        if (lab / f).exists():
+            bad(lab / f, "an image's files live in tools/, or in its service's own folder, not at the lab's root")
+    if (lab / "tools").is_dir() and not (lab / "tools/Dockerfile").exists():
+        bad(lab / "tools", "has no Dockerfile")
+    for path in walk(lab):
+        if path.name.startswith("compose") and path.suffix in (".yaml", ".yml"):
+            lines = [re.sub(r"\s+#.*", "", x) for x in path.read_text().splitlines()]
+            for i, line in enumerate(lines):
+                m = re.match(r"( +)image: *(\S+)", line)
+                if m:
+                    # an image built here is named by the lab: look for build: among the same service's keys
+                    same = []
+                    for step in (-1, 1):
+                        j = i + step
+                        while 0 <= j < len(lines) and (not lines[j].strip() or lines[j].startswith(m.group(1))):
+                            same.append(lines[j])
+                            j += step
+                    if not any(re.match(m.group(1) + r"build:", x) for x in same):
+                        check_pin(path, m.group(2))
+            for block in re.findall(r"^  tools:\n((?:(?:    .*)?\n)+)", path.read_text() + "\n", re.M):
+                m = re.search(r"build: *([^\s{]+)", block) or re.search(r"context: *([^\s,}]+)", block)
+                if m and m.group(1).strip("\"'").removeprefix("./").rstrip("/") != "tools":
+                    bad(path, "the tools image must be built from tools/")
+        elif path.name.startswith("Dockerfile") or path.suffix == ".Dockerfile":
+            args, stages = {}, {"scratch"}
+            for line in path.read_text().splitlines():
+                if m := re.match(r"ARG +(\w+)=(\S+)", line):
+                    args[m.group(1)] = m.group(2)
+                if m := re.match(r"FROM +(?:--\S+ +)*(\S+)(?: +AS +(\S+))?", line, re.I):
+                    image = re.sub(r"\$\{?(\w+)\}?", lambda v: args.get(v.group(1), v.group(0)), m.group(1))
+                    if image not in stages:
+                        check_pin(path, image)
+                    stages |= {m.group(2)} if m.group(2) else set()
+                if m := re.match(r"COPY +.*--from=(\S+)", line):
+                    if m.group(1) not in stages and not m.group(1).isdigit():
+                        check_pin(path, m.group(1))
+        elif path.name == "Makefile" or path.suffix == ".sh":
+            text = path.read_text()
+            for image in re.findall(r"^\w*IMAGE\w* *[:?]?= *([^\s$]+) *(?:#.*)?$", text, re.M):
+                check_pin(path, image)
+            if re.search(r"\S:latest\b", re.sub(r"^\s*#.*", "", text, flags=re.M)):
+                bad(path, "uses an image tagged latest")
+
+
+def check_folders(lab, top, docs):
+    """Rule: the template's folder names keep their meaning; any other folder is in the README's Layout."""
+    readme = lab / "README.md"
+    layout = section(readme.read_text(), "Layout") if readme.exists() else ""
+    for base, known in ((lab, top), (lab / "docs", docs)):
+        for d in sorted(p for p in base.glob("*") if p.is_dir()):
+            if d.name.startswith(".") or d.name in known | SKIP | {"__pycache__"}:
+                continue
+            if not re.search(rf"(?<![\w-]){re.escape(d.name)}/", layout):
+                bad(d, "is not a template folder, and the README's Layout doesn't list it")
+    ignored = (lab / ".gitignore").read_text().splitlines() if (lab / ".gitignore").exists() else []
+    for name in ("data", "logs", "results"):
+        if (lab / name).is_dir() and not any(x.lstrip("/").startswith(name) for x in ignored):
+            bad(lab / ".gitignore", f"doesn't ignore {name}/")
+    for folder, name, what in (("adr", r"ADR-\d{3}-[a-z0-9-]+\.md", "ADR-NNN-<slug>.md"),
+                               ("docs/briefs", r"BRIEF-\d{2}[a-z]?-[a-z0-9-]+\.md", "BRIEF-NN-<slug>.md"),
+                               ("docs/findings", r"README\.md|[a-z0-9-]+\.md", "<scope>-<topic>.md"),
+                               ("docs/lectures", r"[a-z0-9-]+\.html", "<slug>.html"),
+                               ("docs/pdf", r"[a-z0-9-]+\.pdf", "<slug>.pdf")):
+        for p in sorted((lab / folder).glob("*")):
+            if not p.name.startswith(".") and not re.fullmatch(name, p.name):
+                bad(p, f"{folder}/ holds only {what}")
+            if folder == "docs/pdf" and p.suffix == ".pdf" and not (lab / f"docs/lectures/{p.stem}.html").exists():
+                bad(p, "has no lecture with the same name")
+    for p in sorted((lab / "runs").glob("*")):
+        if p.is_file() and not p.name.startswith("."):
+            bad(p, "runs/ holds one folder per run")
+    for p in walk(lab):
+        if re.match(r"(ADR|BRIEF)-\d", p.name) and p.parent not in (lab / "adr", lab / "docs/briefs"):
+            bad(p, "an ADR lives in adr/ and a brief in docs/briefs/")
+
+
+def check_adrs(lab, fields, wanted):
+    """Rule: an ADR's name, front matter and sections follow the template."""
+    seen = {}
+    for path in sorted((lab / "adr").glob("ADR-*.md")):
+        t, number = path.read_text(), path.name[:7]
+        if number in seen:
+            bad(path, f"{number} is also {seen[number]}")
+        seen[number] = path.name
+        if not t.startswith(f"# {number}: "):
+            bad(path, f"title must start with '# {number}: '")
+        front = re.match(r"# .*\n\n((?:- .*\n(?:  .*\n)*)+)", t)
+        items = dict(re.findall(r"^- \*\*(\w[\w ]*):\*\* (.*(?:\n  .*)*)", front.group(1), re.M)) if front else {}
+        if list(items) != fields:
+            bad(path, f"front matter is {', '.join(items) or 'missing'}; expected {', '.join(fields)}")
+        status = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", items.get("Status", ""))
+        if "Status" in items and not re.fullmatch(r"(Proposed|Accepted|(Superseded by|Amends) ADR-\d{3})\.?", status):
+            bad(path, f"Status '{status[:50]}' is not Proposed, Accepted, Superseded by ADR-NNN or Amends ADR-NNN")
+        if "Date" in items and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", items["Date"].strip()):
+            bad(path, "Date is not YYYY-MM-DD")
+        evidence = items.get("Evidence", "")
+        rest = re.sub(r"\[[^\]]*\]\([^)]*\)", "", evidence)
+        if "Evidence" in items and ("](" not in evidence or re.sub(r"[\s,;.]|\band\b", "", rest)):
+            bad(path, "Evidence must be links only")
+        if "Environment" in items and "](../README.md#environment-and-baseline)" not in items["Environment"]:
+            bad(path, "Environment must link ../README.md#environment-and-baseline")
+        if headings(t) != wanted:
+            found = headings(t)
+            missing, extra = [x for x in wanted if x not in found], [x for x in found if x not in wanted]
+            bad(path, "sections don't follow the template: " + "; ".join(
+                ([f"missing {', '.join(missing)}"] if missing else []) + ([f"unexpected {', '.join(extra)}"] if extra else []) or ["wrong order"]))
+
+
+def check_reports(lab):
+    """Rule: a report's name, and the command that made a generated one."""
+    code = "\n".join(p.read_text(errors="ignore") for p in walk(lab)
+                     if p.name == "Makefile" or p.suffix in (".py", ".sh", ".go", ".js", ".ts", ".sql"))
+    targets = set(re.findall(r"^([a-zA-Z0-9_-]+):(?!=)", (lab / "Makefile").read_text(), re.M)) if (lab / "Makefile").exists() else set()
+    for path in sorted((lab / "reports").rglob("*")):
+        if path.name.startswith("."):
+            continue
+        if path.is_dir():
+            if path != lab / "reports/archive":
+                bad(path, "reports/ has no folder but archive/")
+            continue
+        if not re.fullmatch(r"[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-[a-z0-9_]+)*\.md", path.name):
+            bad(path, "a report is named <ROLE>.md or <ROLE>-<token>.md")
+        if path.suffix != ".md":
+            continue
+        t = path.read_text()
+        made = re.match(r"# .*\n\n?Generated by `make ([\w-]+)", t)
+        if made and made.group(1) not in targets:
+            bad(path, f"says it was made by 'make {made.group(1)}', which is not a target")
+        if not made and (re.search(r"^Generated (by|with|from)\b", t, re.M | re.I) or re.search(
+                rf"[\"'](?:[^\"'\s]*/)?{re.escape(path.name)}[\"']|(?:[Ww]rites? |> *)reports/{re.escape(path.name)}", code)):
+            bad(path, "is generated, but doesn't say 'Generated by `make <target>`' right under its title")
 
 
 def slugs(t):
@@ -188,18 +361,27 @@ def main():
     labs = sorted(p for p in ROOT.glob("*-lab") if p.is_dir())
     if not labs:
         sys.exit("no *-lab folders found")
+    top, docs, fields, adr_sections, exempt = structure_rules()
+    for name in exempt:
+        if not (ROOT / name).is_dir():
+            bad(TEMPLATE, f"section 7 exempts {name}, which doesn't exist")
     index = ROOT / "README.md"
     for lab in labs:
         check_readme(lab, sections, start_rows)
         check_walkthrough(lab)
         check_make(lab)
+        if lab.name not in exempt:
+            check_setup(lab)
+            check_folders(lab, top, docs)
+            check_adrs(lab, fields, adr_sections)
+            check_reports(lab)
         row = next((r for r in section(index.read_text(), "Labs").splitlines() if f"]({lab.name}/)" in r), "")
         if f"]({lab.name}/{WALK})" not in row:
             bad(index, f"the Labs table has no row for {lab.name} that links its walkthrough")
     n = check_links()
     for p in problems:
         print(p)
-    print(f"{len(labs)} labs, {n} Markdown files: " + (f"{len(problems)} problems" if problems else "ok"))
+    print(f"{len(labs)} labs ({len(exempt)} exempt from the structure checks), {n} Markdown files: " + (f"{len(problems)} problems" if problems else "ok"))
     sys.exit(bool(problems))
 
 

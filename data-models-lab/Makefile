@@ -5,12 +5,9 @@ COMPOSE := docker compose
 TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 # Credentials for the shells come from .env, read inside each container.
 DB_EXEC := $(COMPOSE) exec
-# Headless Chromium for the lecture PDFs: the figures are drawn by JavaScript.
-# The image ships the browsers, not the Python package: lecture-pdf adds playwright at the same version.
-PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright/python:v1.66.1-noble
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lecture-pdf lock
+.PHONY: help up down reset ps logs psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -73,11 +70,6 @@ results-all: .env ## The one protocol: every query file in all three stores, 1 c
 ledger-event: .env ## One measured schema change: readers run Q1 every 100 ms while CMD runs (logs/ledger/): make ledger-event EVENT=d5-postgres READERS=pg_doc,pg_core CMD="make migrate"
 	@test -n "$(EVENT)" -a -n "$(READERS)" -a -n "$(CMD)" || { echo "EVENT, READERS and CMD are required" >&2; exit 2; }
 	scripts/ledger-event.sh $(EVENT) $(READERS) $(CMD)
-
-lecture-pdf: ## Print every page in docs/lectures/ to docs/pdf/<name>.pdf (headless Chromium, A4, light theme, backgrounds on)
-	docker run --rm --init --ipc=host -v "$(CURDIR):/w" -w /w $(PLAYWRIGHT_IMAGE) sh -c \
-	  'pip -q install --break-system-packages --root-user-action=ignore uv==0.14.0 && \
-	   uv run -q --no-project --with playwright==1.66.1 python -I scripts/lecture_pdf.py'
 
 mongosh: ## Open mongosh in the MongoDB container
 	$(DB_EXEC) mongo sh -c 'mongosh -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD"'

@@ -4,12 +4,14 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 
 ## 1. Repo-wide rules
 
-- Every document is Markdown. **The one exception:** the HTML lectures in `docs/lectures/`, whose figures are drawn in their own code.
+- Every document is Markdown. **The one exception:** the HTML pages in `docs/lectures/`, whose figures are drawn in their own code.
 - Diagrams in Markdown are Mermaid.
 - Everything runs in Docker. A tool on the host is allowed only when it observes the host itself, and the lab lists it under "Host dependencies".
 - Every documented step is a `make` target.
 - Work is committed straight to `main`, with the subject prefixed by the lab's folder name (`metastable-lab: …`), or `docs:` for the root.
 - Numbers are measured under [`measurement-protocol.md`](measurement-protocol.md) and cite it by version.
+- Labs don't use the realtime messaging platform, including for "Tried on". derivation-lab's existing text stays.
+- The code inside a lab is free. Only where it lives is fixed.
 
 ## 2. README sections, in order
 
@@ -32,7 +34,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | 13 | Decisions | R once an ADR exists | One line per ADR |
 | 14 | **Findings** | R | A link to `docs/findings/README.md` |
 | 15 | **What transfers** | R to close a lab | How can I apply this to other systems? See below |
-| 16 | Lectures | O; R with lectures | One line per page, with its PDF |
+| 16 | Lectures | O; R with lectures | One line per page, with its PDF. See "Pages and PDFs" below |
 | 17 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
 | 18 | **References** | R | Two parts: "Readings", what Alexis read for the chapter, and "Other sources": datasets, tools, documentation and the rest |
 | 19 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
@@ -66,21 +68,27 @@ The first section of every README, for a reader who doesn't know the chapter. It
 - **Tested:** every command is run as written. A step that wasn't is labeled "Untested here", with the reason.
 - Mermaid diagrams where they help.
 
+### Pages and PDFs
+
+- **Interactive page:** from the first lab after `derivation-lab` on, every lab also has an interactive page that includes the walkthrough, in `docs/lectures/`. `docs/WALKTHROUGH.md` stays required, and is the source for its steps.
+- **Who makes them:** Claude makes the pages and their PDFs in the chat, Alexis downloads them, and Claude Code only adds and pushes them. No lab generates a PDF.
+- **Names:** `docs/pdf/<slug>.pdf` has the same name as `docs/lectures/<slug>.html`.
+
 ## 3. Folder layout
 
 ```
 <topic>-lab/
-├── README.md, Makefile, compose.yaml, .env.example
+├── README.md, Makefile, compose.yaml, .gitignore, .env.example
 ├── adr/                 ADR-NNN-<slug>.md
 ├── docs/
 │   ├── WALKTHROUGH.md   the main idea, step by step
 │   ├── briefs/          BRIEF-NN-<slug>.md                                (X)
 │   ├── findings/        README.md (index) + <scope>-<topic>.md, append-only
-│   ├── lectures/        <slug>.html                                         (O)
+│   ├── lectures/        <slug>.html, the interactive page too               (O)
 │   ├── pdf/             <slug>.pdf, the same stem as the lecture            (O)
 │   ├── backlog.md                                                           (O)
 │   └── <extension docs> e.g. <MODEL>-DESIGN.md, configuration.md, method.md  (X)
-├── reports/             every human-readable result: <ROLE>-<token>.md; archive/ for superseded ones
+├── reports/             every human-readable result: <ROLE>.md or <ROLE>-<token>.md; archive/ for superseded ones
 ├── runs/<run-id>/       committed raw output that a report or ADR cites
 ├── <experiment inputs>  queries/<store>/, k6/, sql/: named for what they hold
 ├── ingest/, projection/ source → core, core → each projection                (X)
@@ -89,11 +97,23 @@ The first section of every README, for a reader who doesn't know the chapter. It
 └── data/, logs/, results/   git-ignored scratch
 ```
 
+**Setup:**
+
+- `compose.yaml`, `Makefile`, `.gitignore` and `.env.example` are at the lab's root. A lab with no settings keeps an `.env.example` that says so.
+- If the lab has a tools image, its files live in `tools/`: the `Dockerfile` and the dependency and lock files. Another image's files live in that service's own folder.
+- Image versions are pinned: a tag with at least major and minor (`postgres:19.0`), a dated tag, or a digest. Never `latest`, and never a major version alone.
+
+**Folders:** a name in the tree means the same thing in every lab. Any other folder, at the root or in `docs/`, is allowed if the README's Layout lists it.
+
+**Reports:** named `<ROLE>.md` or `<ROLE>-<token>.md`, the role in capitals. A generated report says which command made it, right under its title: "Generated by `make <target>`".
+
+**Briefs:** as many as the lab needs.
+
 **Extension rule:**
 
 - A lab-specific document lives in `docs/` and is linked from the README section it serves.
 - A lab-specific folder sits at the lab root, gets a line in the Layout tree, and is named for its role.
-- A generated report says so in its first line.
+- A lab may add any artifact it needs, linked from the README section it serves. When a second lab needs the same kind, propose adding it here as an optional row.
 - A finding gets its index row in the same commit as the finding.
 
 ## 4. Make targets
@@ -107,7 +127,6 @@ The first section of every README, for a reader who doesn't know the chapter. It
 | `ps`, `logs` | Containers and their logs |
 | `lock` | Re-resolve the lock file in a pinned container (Python: uv) |
 | `fetch-data` | Labs with external data: download into `data/` |
-| `lecture-pdf` | Labs with lectures: print `docs/lectures/*.html` to `docs/pdf/` |
 
 Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` for its parts.
 
@@ -115,7 +134,8 @@ Every target with a `##` description appears in the README's "Run it".
 
 ## 5. ADR format
 
-- **Front matter:**
+- **File name:** `adr/ADR-NNN-<slug>.md`, and the title starts with `# ADR-NNN: `.
+- **Front matter**, a list right under the title, with these fields in this order:
   - Status: one of Proposed, Accepted, Superseded by ADR-NNN, Amends ADR-NNN.
   - Date.
   - Evidence: links only.
@@ -149,6 +169,15 @@ Every target with a `##` description appears in the README's "Run it".
 
 `make check-labs`, from the repo root, checks every lab against this document, and GitHub Actions runs it on every push. It reads the sections, their order and the "Start here" rows from the tables above, so a change here changes the check. It also checks the walkthrough's parts, the `make` targets, the ADR, lecture and findings links, the root README's row, and every internal link.
 
+For new labs it also checks the setup, the folders, the ADRs and the reports against sections 3 and 5, and reads the folder names and ADR sections from there. These labs came before those rules. They are exempt from that part only, and their files are not moved or renamed:
+
+| Exempt lab | Reason |
+|---|---|
+| `snowset-lab` | Its tools image's files are at the root, not in `tools/`, and it has no `.env.example` |
+| `metastable-lab` | No `.env.example`; Postgres pinned to a major version only; a comparison file directly in `runs/`; ADR-001 predates the ADR format |
+| `data-models-lab` | Both ADRs predate the ADR format; three data files in `reports/`; some generated reports don't name their command under the title |
+| `derivation-lab` | It meets these rules today; exempt because it predates them |
+
 It can't tell whether a walkthrough still works or whether the text is clear. Run a changed walkthrough from a clean clone before committing it. On `main` the check reports a problem after the push; it doesn't block it.
 
 ## References
@@ -159,6 +188,7 @@ It can't tell whether a walkthrough still works or whether the text is clear. Ru
 
 ## Changelog
 
+- **2026-12-29**: Setup, folders, ADRs and reports checked in new labs; interactive page; no generated PDFs; new artifacts.
 - **2026-12-29**: "Start here" required, first; working agreement after "Run it"; `make check-labs` checks this document's rules.
 - **2026-12-29**: `docs/WALKTHROUGH.md` required in every lab.
 - **2026-12-29**: References split into "Readings" and "Other sources"; "Run it" is one table; a long Method moves to `docs/method.md`.

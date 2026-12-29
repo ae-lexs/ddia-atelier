@@ -46,7 +46,6 @@ Postgres also reads through the OS page cache inside its limit. The budget bound
 | MongoDB | 9.0.9 |
 | Neo4j | 2026.11.0 Community |
 | Tools image | Python 3.15.3, uv 0.14.0; `psycopg`, `pymongo`, `neo4j`, `polars`, locked in `tools/uv.lock` |
-| Lecture PDFs | `mcr.microsoft.com/playwright/python:v1.66.1-noble` |
 
 **Host dependencies:** none beyond Docker and `make`. Only Neo4j's ports (7474, 7687) are published, on 127.0.0.1.
 
@@ -71,7 +70,7 @@ From an empty checkout, run the first six commands in order.
 | `make project-mongo`, `make project-neo4j`, `make project-artwork_doc`, `make check-artwork_doc-vs-mongo` | The parts of `make project` |
 | `make ledger-event EVENT=… READERS=… CMD="…"` | One measured schema change: Q1 readers every 100 ms while `CMD` runs |
 | `make spike-met` | Re-run the Met constituent ID spike from its cache |
-| `make lecture-pdf`, `make lock` | Lecture PDFs; re-resolve `tools/uv.lock` |
+| `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Working agreement
 
@@ -106,7 +105,7 @@ From an empty checkout, run the first six commands in order.
 ├── projection/           # core.* → MongoDB, Neo4j, core.artwork_doc
 ├── postgres/migrations/  # the relational model, 001–007
 ├── queries/              # one folder per store, one stem per question
-├── scripts/              # the protocol run, the ledger event runner, the lecture PDF
+├── scripts/              # the protocol run, the ledger event runner
 ├── reports/              # every result: PROFILE, INGEST, PROJECTION, REPARSE, EVOLUTION-LEDGER, RESULTS-all; archive/
 ├── runs/                 # the raw runs the reports cite
 ├── adr/                  # ADR-001, ADR-002
@@ -165,6 +164,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: Primary source named.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make logs`.
 - **2026-12-29**: `make ingest` lands Chicago's raw tables if they are missing, so it works from an empty checkout.

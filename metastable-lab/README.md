@@ -78,7 +78,7 @@ From an empty checkout, run the first four commands in order.
 | `make inject-latency`, `make clear-faults`, `make flush-cache`, `make base-latency` | Triggers and faults; `flush-cache` is a trigger, never a setup step |
 | `make annotate TEXT="…"` | Mark a phase change on the dashboard |
 | `make calibrate-cache BYTES="…"` | For each `maxmemory`: set it live, flush, warm, print the settled hit ratio |
-| `make lecture-pdf`, `make lock` | Print `docs/lectures/*.html` to `docs/pdf/`; tidy the service's `go.mod` and `go.sum` |
+| `make lock` | Tidy the service's `go.mod` and `go.sum` |
 
 The UIs: Grafana <http://127.0.0.1:3000> (dashboard `metastable-lab`), Prometheus <http://127.0.0.1:9090>, the service <http://127.0.0.1:8080/item/1>.
 
@@ -104,7 +104,7 @@ Flags, mitigation flags, profiles and metrics: [`docs/configuration.md`](docs/co
 ├── k6/load.js               # the only load script; PROFILE selects the shape
 ├── report/                  # Go: a run → CSVs, via the Prometheus HTTP API
 ├── profiles/                # the system's shape per profile
-├── scripts/                 # warm, sweep, phases, drain, host sleeps, cache calibration, lecture PDF
+├── scripts/                 # warm, sweep, phases, drain, host sleeps, cache calibration
 ├── seed/, toxiproxy/, otel-collector/, prometheus/, grafana/   # infrastructure config
 ├── adr/                     # architecture decision records
 ├── docs/                    # WALKTHROUGH.md, configuration, report format, findings/, lectures/, pdf/
@@ -173,6 +173,7 @@ The references for the flags and metrics are in [`docs/configuration.md`](docs/c
 
 ## Changelog
 
+- **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make lock`.
 - **2026-12-29**: Prometheus keeps metrics for 1 year; its default was 15 days.
 - **2026-12-29**: `docs/WALKTHROUGH.md`.

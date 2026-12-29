@@ -94,7 +94,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 | `make work-mem-windows RUN=…` | The same, with more `work_mem` for the dashboard (15 min) |
 | `make design-windows RUN=…` | ADR-001's design: no reader, paced, non-stop (45 min) |
 | `make baseline-report`, `make reader-report`, `make options-report`, `make design-report` | Copy the runs they are given to `runs/` and write `reports/BASELINE.md`, `READER.md`, `OPTIONS.md` or `DESIGN.md` |
-| `make lecture-pdf`, `make lock` | Print `docs/lectures/*.html` to `docs/pdf/`; re-resolve `tools/uv.lock` |
+| `make lock` | Re-resolve `tools/uv.lock` |
 
 ## Working agreement
 
@@ -150,7 +150,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 ├── replay/         # replay.py (October as live traffic), reset.py
 ├── queries/        # Q1 to Q3, one file per reader
 ├── measure/        # counters, machine load, idle reads, CPU per query, the report generators
-├── scripts/        # one window, one read set, each group of windows, host sleeps, the lecture PDF
+├── scripts/        # one window, one read set, each group of windows, host sleeps
 ├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md, DESIGN.md
 ├── runs/           # raw results of the measured windows
 ├── adr/            # ADR-001
@@ -238,6 +238,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 ## Changelog
 
+- **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it".
 - **2026-12-29**: Chapter 4 lecture, HTML and PDF; `make lecture-pdf`; `WALKTHROUGH.md`.
 - **2026-12-29**: ADR-001 accepted: refresh every 2 minutes, revised triggers; the slow start after a restart as a finding.
