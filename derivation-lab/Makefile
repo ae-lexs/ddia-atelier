@@ -8,9 +8,11 @@ MINUTES ?= 10
 # Replay connections: part of the system being measured, the same for every window.
 export WORKERS ?= 4
 NAME ?= replay-r$(RATE)
+# ADR-001's design, as replay.py options.
+DESIGN ?= --dispatcher-index --pickup-index --view --keep-every 240
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows reader-report part-a part-b pickup-index options-report
+.PHONY: help up down reset ps logs psql lock fetch-data profile row-sizes load-history reset-replay replay replay-full calibrate query baseline baseline-report reader-windows reader-report part-a part-b pickup-index session-2 options-report
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-18s %s\n", $$1, $$2}'
@@ -107,3 +109,7 @@ part-b: .env ## Brief 02, part B, about 30 min: the view and the Parquet copy, w
 pickup-index: .env ## Two indexes and no copy: RUN=pickup-YYYYMMDD WINDOW=explore MINUTES=3, or WINDOW=confirm MINUTES=10
 	@test -n "$(RUN)" -a -n "$(WINDOW)" || { echo "RUN and WINDOW are required" >&2; exit 2; }
 	scripts/pickup-index.sh $(RUN) $(WINDOW) $(MINUTES)
+
+session-2: .env ## Baseline session 2 on ADR-001's design, about 45 min: restarts the containers, then no reader, paced, non-stop: RUN=session2-YYYYMMDD
+	@test -n "$(RUN)" || { echo "RUN is required, e.g. RUN=session2-YYYYMMDD" >&2; exit 2; }
+	scripts/session2.sh $(RUN) $(DESIGN)
