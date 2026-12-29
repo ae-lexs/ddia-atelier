@@ -77,7 +77,7 @@ def check_readme(lab, sections, start_rows):
 
     found = headings(t)
     in_order(path, "section", found, [name for name, _ in sections])
-    adrs, lectures = sorted(lab.glob("adr/ADR-*.md")), sorted(lab.glob("docs/lectures/*.html"))
+    adrs, lectures = sorted(lab.glob("adr/ADR-*.md")), sorted(lab.glob("docs/pdf/*.pdf"))
     required = {name for name, need in sections if need == "R"}
     required |= {"Decisions"} if adrs else set()
     required |= {"Lectures"} if lectures else set()
@@ -95,7 +95,7 @@ def check_readme(lab, sections, start_rows):
         labels = [r for r in rows if r != "I want to…" and not r.startswith("---")]
         in_order(path, "Start here row", labels, start_rows)
         need = {start_rows[0]: WALK, start_rows[-1]: "#run-it"}
-        need |= {start_rows[1]: "docs/lectures/"} if lectures else {}
+        need |= {start_rows[1]: "docs/pdf/"} if lectures else {}
         need |= {start_rows[2]: f"adr/{adrs[-1].name}"} if adrs else {}
         for label, link in need.items():
             if f"]({link}" not in rows.get(label, ""):
@@ -104,12 +104,9 @@ def check_readme(lab, sections, start_rows):
     for a in adrs:
         if f"](adr/{a.name}" not in section(t, "Decisions"):
             bad(path, f"Decisions doesn't link {a.name}")
-    for h in lectures:
-        pdf = f"docs/pdf/{h.stem}.pdf"
-        if not (lab / pdf).exists():
-            bad(path, f"{h.name} has no {pdf}")
-        if f"](docs/lectures/{h.name}" not in section(t, "Lectures"):
-            bad(path, f"Lectures doesn't link {h.name}")
+    for p in lectures:
+        if f"](docs/pdf/{p.name}" not in section(t, "Lectures"):
+            bad(path, f"Lectures doesn't link {p.name}")
     index = lab / "docs/findings/README.md"
     if not index.exists():
         bad(index, "missing")
@@ -177,6 +174,12 @@ def walk(lab):
     for folder, dirs, files in os.walk(lab):
         dirs[:] = [d for d in dirs if d not in SKIP and d != "__pycache__"]
         yield from (pathlib.Path(folder) / f for f in files)
+
+
+def check_html(lab):
+    for p in walk(lab):
+        if p.suffix.lower() in (".html", ".htm"):
+            bad(p, "documentation is Markdown and PDF only: no HTML files in a lab")
 
 
 def check_pin(path, image):
@@ -255,13 +258,10 @@ def check_folders(lab, top, docs):
     for folder, name, what in (("adr", r"ADR-\d{3}-[a-z0-9-]+\.md", "ADR-NNN-<slug>.md"),
                                ("docs/briefs", r"BRIEF-\d{2}[a-z]?-[a-z0-9-]+\.md", "BRIEF-NN-<slug>.md"),
                                ("docs/findings", r"README\.md|[a-z0-9-]+\.md", "<scope>-<topic>.md"),
-                               ("docs/lectures", r"[a-z0-9-]+\.html", "<slug>.html"),
                                ("docs/pdf", r"[a-z0-9-]+\.pdf", "<slug>.pdf")):
         for p in sorted((lab / folder).glob("*")):
             if not p.name.startswith(".") and not re.fullmatch(name, p.name):
                 bad(p, f"{folder}/ holds only {what}")
-            if folder == "docs/pdf" and p.suffix == ".pdf" and not (lab / f"docs/lectures/{p.stem}.html").exists():
-                bad(p, "has no lecture with the same name")
     for p in sorted((lab / "runs").glob("*")):
         if p.is_file() and not p.name.startswith("."):
             bad(p, "runs/ holds one folder per run")
@@ -370,6 +370,7 @@ def main():
         check_readme(lab, sections, start_rows)
         check_walkthrough(lab)
         check_make(lab)
+        check_html(lab)
         if lab.name not in exempt:
             check_setup(lab)
             check_folders(lab, top, docs)

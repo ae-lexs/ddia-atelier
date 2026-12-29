@@ -11,7 +11,7 @@
 | I want to… | Go to | Needs |
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 30 minutes, after a 400 MB download and a load |
-| See the idea in pictures | [Chapter 4 lecture](docs/lectures/ch4-what-a-copy-costs.html) ([PDF](docs/pdf/ch4-what-a-copy-costs.pdf)) | a browser |
+| See the idea in pictures | [Chapter 4 lecture](docs/pdf/ch4-what-a-copy-costs.pdf), a PDF snapshot | nothing |
 | Know what was decided, and why | [ADR-001](adr/ADR-001-serve-the-dashboard-from-a-view.md) | nothing |
 | Check the numbers | [`OPTIONS.md`](reports/OPTIONS.md), [`DESIGN.md`](reports/DESIGN.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker; 10 minutes to about an hour per run, on a quiet machine |
@@ -154,7 +154,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 ├── reports/        # PROFILE.md, BASELINE.md, READER.md, OPTIONS.md, DESIGN.md
 ├── runs/           # raw results of the measured windows
 ├── adr/            # ADR-001
-├── docs/           # method.md, WALKTHROUGH.md, UPDATE-PATH.md, predictions.md, briefs/, findings/, lectures/, pdf/
+├── docs/           # method.md, WALKTHROUGH.md, UPDATE-PATH.md, predictions.md, briefs/, findings/, pdf/
 └── data/, logs/, results/   # downloads and scratch output (git-ignored)
 ```
 
@@ -210,7 +210,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 ## Lectures
 
-- [Chapter 4: what a copy costs](docs/lectures/ch4-what-a-copy-costs.html) ([PDF](docs/pdf/ch4-what-a-copy-costs.pdf)): the accepted design, the price list of a copy, the break-even as a simulator, and how a copy loses data. GitHub shows the PDF, a static snapshot; open the HTML file locally for the interactive figures.
+- [Chapter 4: what a copy costs](docs/pdf/ch4-what-a-copy-costs.pdf): the accepted design, the price list of a copy, the break-even between two copies, and how a copy loses data. It now includes the walkthrough, pictures of the indexes and the view, and the DuckDB shell. The PDF is a snapshot of an interactive page.
 
 ## If I came back
 
@@ -238,6 +238,7 @@ From an empty checkout, run the first four commands in order. `make help` lists 
 
 ## Changelog
 
+- **2026-12-29**: The HTML page is removed; the lecture is a PDF snapshot, now with the walkthrough, pictures of the indexes and the view, and the DuckDB shell.
 - **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it".
 - **2026-12-29**: Chapter 4 lecture, HTML and PDF; `make lecture-pdf`; `WALKTHROUGH.md`.

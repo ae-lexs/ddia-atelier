@@ -11,7 +11,7 @@
 | I want to… | Go to | Needs |
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 30 minutes, Docker |
-| See the idea in pictures | [Concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)), then the [lectures](#lectures) | a browser |
+| See the idea in pictures | [Concept map](docs/pdf/concept-map.pdf), then the [lectures](#lectures), as PDF snapshots | nothing |
 | Know what was decided, and why | [ADR-001](adr/ADR-001-overload-protection.md) | nothing |
 | Check the numbers | [Results](#results), from the runs in [`runs/`](runs/) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker; about 16 minutes of load per phase run |
@@ -22,7 +22,7 @@ Sessions 1–4 are done: the knee, the trigger with and without retries, and fou
 
 ## Concepts and readings
 
-The chapter's six concepts (load, capacity, queue, tail, retries, metastability) are drawn as one chain in the [concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)). The papers are under [Readings](#readings).
+The chapter's six concepts (load, capacity, queue, tail, retries, metastability) are drawn as one chain in the [concept map](docs/pdf/concept-map.pdf). The papers are under [Readings](#readings).
 
 ## Method
 
@@ -107,16 +107,16 @@ Flags, mitigation flags, profiles and metrics: [`docs/configuration.md`](docs/co
 ├── scripts/                 # warm, sweep, phases, drain, host sleeps, cache calibration
 ├── seed/, toxiproxy/, otel-collector/, prometheus/, grafana/   # infrastructure config
 ├── adr/                     # architecture decision records
-├── docs/                    # WALKTHROUGH.md, configuration, report format, findings/, lectures/, pdf/
+├── docs/                    # WALKTHROUGH.md, configuration, report format, findings/, pdf/
 ├── runs/                    # committed runs that the ADR and lectures cite
 └── results/                 # scratch runs (git-ignored)
 ```
 
 ## Results
 
-- Past the knee of the `knee-v1` sweep, goodput falls to the cache-hit share ([lecture 2](docs/lectures/lecture-2-offered-load-and-goodput.html); [`runs/knee-v1/sweep.csv`](runs/knee-v1/sweep.csv)).
-- The same cache flush recovers without retries and becomes a sustained failure with them, through a load cut ([lecture 3](docs/lectures/lecture-3-retries-and-the-trigger.html); [`trigger-control`](runs/trigger-control/summary.txt), [`trigger-retries`](runs/trigger-retries/summary.txt)).
-- Of the four mitigations, bounding the database queue recovers fastest, and adding the other layers doesn't speed it up ([lecture 4](docs/lectures/lecture-4-the-fixes.html); [`runs/compare-session4.csv`](runs/compare-session4.csv)).
+- Past the knee of the `knee-v1` sweep, goodput falls to the cache-hit share ([lecture 2](docs/pdf/lecture-2-offered-load-and-goodput.pdf); [`runs/knee-v1/sweep.csv`](runs/knee-v1/sweep.csv)).
+- The same cache flush recovers without retries and becomes a sustained failure with them, through a load cut ([lecture 3](docs/pdf/lecture-3-retries-and-the-trigger.pdf); [`trigger-control`](runs/trigger-control/summary.txt), [`trigger-retries`](runs/trigger-retries/summary.txt)).
+- Of the four mitigations, bounding the database queue recovers fastest, and adding the other layers doesn't speed it up ([lecture 4](docs/pdf/lecture-4-the-fixes.pdf); [`runs/compare-session4.csv`](runs/compare-session4.csv)).
 
 ## Decisions
 
@@ -128,13 +128,13 @@ Flags, mitigation flags, profiles and metrics: [`docs/configuration.md`](docs/co
 
 ## Lectures
 
-Open the HTML pages in a browser for the interactive versions (sliders, run pickers, hover details). The PDFs are static snapshots.
+Each PDF is a snapshot of an interactive page.
 
-- [Concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)): the six concepts as one chain, each with its formula, units, panel and measured number.
-- [Lecture 1: percentiles](docs/lectures/lecture-1-percentiles.html) ([PDF](docs/pdf/lecture-1-percentiles.pdf)): p50 measures the cache and p99 the database.
-- [Lecture 2: offered load and goodput](docs/lectures/lecture-2-offered-load-and-goodput.html) ([PDF](docs/pdf/lecture-2-offered-load-and-goodput.pdf)): the knee, and why goodput past it falls to the hit share.
-- [Lecture 3: retries and the trigger](docs/lectures/lecture-3-retries-and-the-trigger.html) ([PDF](docs/pdf/lecture-3-retries-and-the-trigger.pdf)): the loop that kept the failure alive.
-- [Lecture 4: the fixes](docs/lectures/lecture-4-the-fixes.html) ([PDF](docs/pdf/lecture-4-the-fixes.pdf)): the four Session 4 runs as a race in hit ratio after the flush.
+- [Concept map](docs/pdf/concept-map.pdf): the six concepts as one chain, each with its formula, units, panel and measured number.
+- [Lecture 1: percentiles](docs/pdf/lecture-1-percentiles.pdf): p50 measures the cache and p99 the database.
+- [Lecture 2: offered load and goodput](docs/pdf/lecture-2-offered-load-and-goodput.pdf): the knee, and why goodput past it falls to the hit share.
+- [Lecture 3: retries and the trigger](docs/pdf/lecture-3-retries-and-the-trigger.pdf): the loop that kept the failure alive.
+- [Lecture 4: the fixes](docs/pdf/lecture-4-the-fixes.pdf): the four Session 4 runs as a race in hit ratio after the flush.
 
 ## If I came back
 
@@ -173,6 +173,7 @@ The references for the flags and metrics are in [`docs/configuration.md`](docs/c
 
 ## Changelog
 
+- **2026-12-29**: The HTML pages are removed; the lectures are PDF snapshots.
 - **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make lock`.
 - **2026-12-29**: Prometheus keeps metrics for 1 year; its default was 15 days.

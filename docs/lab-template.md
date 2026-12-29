@@ -4,7 +4,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 
 ## 1. Repo-wide rules
 
-- Every document is Markdown. **The one exception:** the HTML pages in `docs/lectures/`, whose figures are drawn in their own code.
+- Documentation is Markdown and PDF only, with no HTML pages. The PDFs are snapshots of interactive pages, in `docs/pdf/`.
 - Diagrams in Markdown are Mermaid.
 - Everything runs in Docker. A tool on the host is allowed only when it observes the host itself, and the lab lists it under "Host dependencies".
 - Every documented step is a `make` target.
@@ -35,7 +35,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | 13 | Decisions | R once an ADR exists | One line per ADR |
 | 14 | **Findings** | R | A link to `docs/findings/README.md` |
 | 15 | **What transfers** | R to close a lab | How can I apply this to other systems? See below |
-| 16 | Lectures | O; R with lectures | One line per page, with its PDF. See "Pages and PDFs" below |
+| 16 | Lectures | O; R with a PDF in `docs/pdf/` | One line per PDF, linking it. See "Pages and PDFs" below |
 | 17 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
 | 18 | **References** | R | Two parts: "Readings", what Alexis read for the chapter, and "Other sources": datasets, tools, documentation and the rest |
 | 19 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
@@ -53,7 +53,7 @@ The first section of every README, for a reader who doesn't know the chapter. It
 | Row | When | Links |
 |---|---|---|
 | Understand it by doing | always | `docs/WALKTHROUGH.md`, in bold |
-| See the idea in pictures | if there are lectures | the concept map or lecture, with its PDF |
+| See the idea in pictures | if `docs/pdf/` has a PDF | the concept map or lecture, in `docs/pdf/` |
 | Know what was decided, and why | if there is an ADR | the ADRs |
 | Check the numbers | if there are results | the reports, runs or findings that hold them |
 | Run the experiments | always | the "Run it" section |
@@ -71,9 +71,9 @@ The first section of every README, for a reader who doesn't know the chapter. It
 
 ### Pages and PDFs
 
-- **Interactive page:** from the first lab after `derivation-lab` on, every lab also has an interactive page that includes the walkthrough, in `docs/lectures/`. `docs/WALKTHROUGH.md` stays required, and is the source for its steps.
-- **Who makes them:** Claude makes the pages and their PDFs in the chat, Alexis downloads them, and Claude Code only adds and pushes them. No lab generates a PDF.
-- **Names:** `docs/pdf/<slug>.pdf` has the same name as `docs/lectures/<slug>.html`. Every page has one, the interactive page too.
+- **Interactive page:** from `derivation-lab` on, every lab also has an interactive page that includes the walkthrough. It lives in Alexis's Claude account, and the repo gets only its PDF, a snapshot. `docs/WALKTHROUGH.md` stays required, and is the source for its steps.
+- **Who makes them:** Claude makes the page and its PDF in the chat, Alexis downloads the PDF, and Claude Code only adds and pushes it. No lab generates a PDF.
+- **Names:** `docs/pdf/<slug>.pdf`. A new version replaces the file and keeps its name.
 
 ## 3. Folder layout
 
@@ -85,8 +85,7 @@ The first section of every README, for a reader who doesn't know the chapter. It
 │   ├── WALKTHROUGH.md   the main idea, step by step
 │   ├── briefs/          BRIEF-NN-<slug>.md                                (X)
 │   ├── findings/        README.md (index) + <scope>-<topic>.md, append-only
-│   ├── lectures/        <slug>.html, the interactive page too               (O)
-│   ├── pdf/             <slug>.pdf, the same stem as the lecture            (O)
+│   ├── pdf/             <slug>.pdf, snapshots of the interactive pages      (O)
 │   ├── backlog.md                                                           (O)
 │   └── <extension docs> e.g. <MODEL>-DESIGN.md, configuration.md, method.md  (X)
 ├── reports/             every human-readable result: <ROLE>.md or <ROLE>-<token>.md; archive/ for superseded ones
@@ -168,7 +167,7 @@ Every target with a `##` description appears in the README's "Run it".
 
 ## 7. The check
 
-`make check-labs`, from the repo root, checks every lab against this document, and GitHub Actions runs it on every push. It reads the sections, their order and the "Start here" rows from the tables above, so a change here changes the check. It also checks the walkthrough's parts, the `make` targets, the ADR, lecture and findings links, the root README's row, and every internal link.
+`make check-labs`, from the repo root, checks every lab against this document, and GitHub Actions runs it on every push. It reads the sections, their order and the "Start here" rows from the tables above, so a change here changes the check. It also checks the walkthrough's parts, the `make` targets, the ADR, lecture and findings links, the root README's row, and every internal link. An `.html` file in any lab fails it.
 
 For `derivation-lab` and every later lab it also checks the setup, the folders, the ADRs and the reports against sections 3 and 5, and reads the folder names and ADR sections from there. Three labs came before those rules. They are exempt from that part only, and their files are not moved or renamed:
 
@@ -188,6 +187,7 @@ It can't tell whether a walkthrough still works or whether the text is clear. Ru
 
 ## Changelog
 
+- **2026-12-29**: Documentation is Markdown and PDF only; `docs/lectures/` removed; an `.html` file in a lab fails the check.
 - **2026-12-29**: Exploratory and full-length windows (protocol §1.4); `derivation-lab` no longer exempt from the structure checks.
 - **2026-12-29**: Setup, folders, ADRs and reports checked in new labs; interactive page; no generated PDFs; new artifacts.
 - **2026-12-29**: "Start here" required, first; working agreement after "Run it"; `make check-labs` checks this document's rules.

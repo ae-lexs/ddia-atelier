@@ -11,7 +11,7 @@
 | I want to… | Go to | Needs |
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 40 minutes, after 10 to 15 minutes of loading |
-| See the idea in pictures | [Chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) | a browser |
+| See the idea in pictures | [Chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf), a PDF snapshot | nothing |
 | Know what was decided, and why | [ADR-001](adr/ADR-001-data-model-selection.md), which model; [ADR-002](adr/ADR-002-schema-evolution.md), how it changes | nothing |
 | Check the numbers | [`RESULTS-all.md`](reports/RESULTS-all.md), [`EVOLUTION-LEDGER.md`](reports/EVOLUTION-LEDGER.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker with about 8 GB of memory; 465 MB download |
@@ -22,7 +22,7 @@ Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by 
 
 ## Concepts and readings
 
-The [chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
+The [chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
 
 ## Method
 
@@ -109,7 +109,7 @@ From an empty checkout, run the first six commands in order.
 ├── reports/              # every result: PROFILE, INGEST, PROJECTION, REPARSE, EVOLUTION-LEDGER, RESULTS-all; archive/
 ├── runs/                 # the raw runs the reports cite
 ├── adr/                  # ADR-001, ADR-002
-├── docs/                 # WALKTHROUGH.md, design docs and their index, briefs/, findings/, backlog, lectures/, pdf/
+├── docs/                 # WALKTHROUGH.md, design docs and their index, briefs/, findings/, backlog, pdf/
 └── data/raw/, logs/      # downloads and scratch output (git-ignored)
 ```
 
@@ -132,7 +132,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Lectures
 
-- [Chapter 3: five concepts, measured](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)). GitHub shows the PDF, a static snapshot of the page's default state. It doesn't render the HTML: for the interactive figures (toggles, budget sliders, the depth stepper), open the HTML file locally.
+- [Chapter 3: five concepts, measured](docs/pdf/ch3-five-concepts.pdf). The PDF is a snapshot of an interactive page, in its default state.
 
 ## If I came back
 
@@ -164,6 +164,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-29**: The HTML pages are removed; the lectures are PDF snapshots.
 - **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: Primary source named.
 - **2026-12-29**: "Start here" at the top; working agreement below "Run it"; `make logs`.

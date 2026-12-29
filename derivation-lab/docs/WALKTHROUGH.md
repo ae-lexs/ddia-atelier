@@ -180,6 +180,61 @@ PY
 
 **Look for** `'ok': True`: the copy and the table hold the same trips and fares. Nothing but that comparison would tell you if one were missing.
 
+### Explore the files in DuckDB's own shell (optional)
+
+DuckDB also has a shell, much like `psql`. This downloads it into a throwaway container, about 24 MB, and opens it:
+
+```sh
+docker compose run --rm -it tools uv tool run --from duckdb-cli==2.0.1 duckdb
+```
+
+Point it at the files. Nothing is loaded: this is a plain view, so every question reads the files.
+
+```sql
+.timer on
+CREATE VIEW trips AS FROM read_parquet('/copy/walkthrough/trips-*.parquet');
+SELECT count(*) FROM trips;
+```
+
+**Look for** the time. It counts 18 million trips in milliseconds, because each Parquet file stores its own row counts.
+
+How much space does each column take?
+
+```sql
+SELECT path_in_schema AS column_name, round(sum(total_compressed_size) / 1e6, 1) AS mb
+FROM parquet_metadata('/copy/walkthrough/trips-*.parquet')
+GROUP BY column_name
+ORDER BY mb DESC;
+```
+
+**Look for** `written_at` at the bottom and `trip_id` near the top. The history was loaded in bulk, so `written_at` repeats and costs almost nothing. Every `trip_id` is different.
+
+The analyst's question, Q3, without one of its averages:
+
+```sql
+SELECT date_trunc('month', pickup_at) AS month,
+       count(*) AS trips, avg(tip_amount / fare_amount) AS avg_tip_share
+FROM trips
+WHERE payment_type = 1 AND passenger_count >= 2 AND trip_distance BETWEEN 1 AND 5
+  AND tolls_amount = 0 AND fare_amount > 0
+GROUP BY month
+ORDER BY month;
+```
+
+**Look for** `real` and `user` + `sys`: the time you waited, and the time all the cores worked. Then add up the sizes of the 7 columns it uses. DuckDB can skip the other 16.
+**Who pays:** the machine's other users, for the cores; and anyone who wants one whole trip, which is spread over 23 columns.
+
+A question nobody planned for, the busiest hours:
+
+```sql
+SELECT hour(pickup_at) AS hour, count(*) AS trips, bar(count(*), 0, 1500000, 40) AS chart
+FROM trips
+GROUP BY hour
+ORDER BY hour;
+```
+
+Leave with `.quit`.
+
 ## 8. Put everything back
 
 ```sh
@@ -193,10 +248,12 @@ It drops both indexes and the view, and deletes October's trips. The next measur
 - PostgreSQL, partial indexes. <https://www.postgresql.org/docs/current/indexes-partial.html>
 - PostgreSQL, BRIN indexes. <https://www.postgresql.org/docs/current/brin.html>
 - PostgreSQL, `REFRESH MATERIALIZED VIEW`. <https://www.postgresql.org/docs/current/sql-refreshmaterializedview.html>
+- DuckDB, command-line client. <https://duckdb.org/docs/stable/clients/cli/overview>
 - DuckDB, reading Parquet files. <https://duckdb.org/docs/stable/data/parquet/overview>
 
 ## Changelog
 
+- **2026-12-29**: Step 7 continues in DuckDB's own shell.
 - **2026-12-29**: Time, first commands and what it changes, at the top; References.
 - **2026-12-29**: Trips in progress corrected to 3,650; a note about the slow `UPDATE`.
 - **2026-12-29**: Added.

@@ -37,6 +37,7 @@ What Alexis read for each chapter. Full citations are in each lab's README.
 
 ## Changelog
 
+- **2026-12-29**: Documentation is Markdown and PDF only; the seven HTML lecture pages are removed, and their PDF snapshots stay.
 - **2026-12-29**: `make check-labs` also checks a new lab's setup, folders, ADRs and reports; labs no longer generate PDFs.
 - **2026-12-29**: "Start here" in every lab; `make check-labs`, also in GitHub Actions.
 - **2026-12-29**: A walkthrough for every lab, required by the lab template.
