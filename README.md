@@ -6,10 +6,10 @@ Hands-on experiments with ideas from data-intensive systems. Each lab is a self-
 
 | Lab | Chapter | Question | Status |
 |---|---|---|---|
-| [`snowset-lab/`](snowset-lab/) | 1 | Do the COST argument and "Big Data Is Dead" hold on Snowflake's Snowset trace? | Phase 1 (DuckDB): session 1 findings |
+| [`snowset-lab/`](snowset-lab/) | 1 | Do the COST argument and "Big Data Is Dead" hold on Snowflake's Snowset trace? | Session 1 done (DuckDB); Spark not started |
 | [`metastable-lab/`](metastable-lab/) | 2 | Can a metastable failure be reproduced in a small cached service, measured, and removed one mitigation at a time? | Sessions 1–4 done; ADR-001 accepted |
 | [`data-models-lab/`](data-models-lab/) | 3, 5 | What does each data model make easy, painful or impossible for one domain, and what does a schema change cost in each? | Phase 2 done; ADR-001 and ADR-002 accepted |
-| [`derivation-lab/`](derivation-lab/) | 4 | Which derived copy of one Postgres table (index, materialized view, columnar copy) earns its place for a read target and a freshness budget, and who pays for it? | Both sessions and brief 02 measured; ADR-001 proposed |
+| [`derivation-lab/`](derivation-lab/) | 4 | Which derived copy of one Postgres table (index, materialized view, columnar copy) earns its place for a read target and a freshness budget, and who pays for it? | Two sessions measured; ADR-001 proposed |
 
 Each lab's README has the details: its working agreement, baseline, results and how to pick it up again.
 
@@ -19,18 +19,25 @@ Each lab's README has the details: its working agreement, baseline, results and 
 - [`docs/measurement-protocol.md`](docs/measurement-protocol.md): protocol v1, which labs cite instead of restating.
 - [`docs/lab-structure-audit.md`](docs/lab-structure-audit.md): the audit the template came from.
 
+## Readings by chapter
+
+What Alexis read for each chapter. Full citations are in each lab's README.
+
+- **1. Trade-Offs in Data Systems Architecture** ([`snowset-lab/`](snowset-lab/)): [Building An Elastic Query Engine on Disaggregated Storage](https://www.usenix.org/conference/nsdi20/presentation/vuppalapati); [Scalability! But at what COST?](https://www.usenix.org/conference/hotos15/workshop-program/presentation/mcsherry); [Big Data Is Dead](https://motherduck.com/blog/big-data-is-dead/); [Dapper, a Large-Scale Distributed Systems Tracing Infrastructure](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/); [Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases](https://doi.org/10.1145/3035918.3056101); [Datensparsamkeit](https://martinfowler.com/bliki/Datensparsamkeit.html).
+- **2. Defining Nonfunctional Requirements** ([`metastable-lab/`](metastable-lab/)): [The Tail at Scale](https://www.barroso.org/publications/TheTailAtScale.pdf); [Monitoring Distributed Systems (*Site Reliability Engineering*, ch. 6)](https://sre.google/sre-book/monitoring-distributed-systems/); [Addressing Cascading Failures (*Site Reliability Engineering*, ch. 22)](https://sre.google/sre-book/addressing-cascading-failures/); [Metastable Failures in the Wild](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang); [How Complex Systems Fail](https://how.complexsystems.fail/); [When Imperfect Systems are Good, Actually: Bluesky's Lossy Timelines](https://jazco.dev/2025/02/19/imperfection/).
+- **3. Data Models and Query Languages** ([`data-models-lab/`](data-models-lab/)): [A Relational Model of Data for Large Shared Data Banks](https://doi.org/10.1145/362384.362685); [Schemaless Data Structures](https://martinfowler.com/articles/schemaless/); [What Goes Around Comes Around... And Around...](https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf); [TAO: Facebook's Distributed Data Store for the Social Graph](https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson); [gh-ost: GitHub's online schema migration tool for MySQL](https://github.blog/news-insights/company-news/gh-ost-github-s-online-migration-tool-for-mysql/).
+- **4. Storage and Retrieval** ([`derivation-lab/`](derivation-lab/)): [Designing Access Methods: The RUM Conjecture](https://doi.org/10.5441/002/edbt.2016.42); [The Internals of PostgreSQL](https://www.interdb.jp/pg/); [Evolution of Development Priorities in Key-value Stores Serving Large-scale Applications: The RocksDB Experience](https://www.usenix.org/conference/fast21/presentation/dong); [Column-Stores vs. Row-Stores: How Different Are They Really?](https://doi.org/10.1145/1376616.1376712); [OLTP Through the Looking Glass, and What We Found There](https://doi.org/10.1145/1376616.1376713).
+
 ## References
 
-- Frank McSherry, Michael Isard, Derek G. Murray, "Scalability! But at what COST?", *HotOS XV*, 2015. <https://www.usenix.org/conference/hotos15/workshop-program/presentation/mcsherry>
-- Jordan Tigani, "Big Data is Dead", MotherDuck blog, 2023. <https://motherduck.com/blog/big-data-is-dead/>
 - Snowset dataset. <https://github.com/resource-disaggregation/snowset>
-- Lexiang Huang et al., "Metastable Failures in the Wild", *OSDI '22*. <https://www.usenix.org/conference/osdi22/presentation/huang-lexiang>
 - The Metropolitan Museum of Art, Open Access CSV. <https://github.com/metmuseum/openaccess>
 - NYC TLC, trip record data. <https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page>
 - Art Institute of Chicago, API data dump. <https://github.com/art-institute-of-chicago/api-data>
 
 ## Changelog
 
+- **2026-12-29**: "Readings by chapter" added.
 - **2026-12-28**: `derivation-lab` added.
 - **2026-12-26**: Lab template and protocol v1 applied to every lab; `snowset-cost` renamed `snowset-lab`.
 - **2026-12-26**: Cross-lab structure audit (1c0cf9a).

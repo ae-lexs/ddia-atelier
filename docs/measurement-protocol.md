@@ -16,7 +16,7 @@ Every lab that reports a number cites this protocol by version and section, for 
 
 ## 2. Profile A: repeated queries
 
-For a fixed query run against a store: data-models-lab, snowset-lab.
+For a fixed query run against a store: data-models-lab, snowset-lab, derivation-lab's reads.
 
 1. **Cold, then warm.** Restart the engine's container, then run once cold and then 10 or more times warm. "Cold" means the engine's own cache is empty. The VM's page cache is not dropped, and the report says so.
 2. **One uniform client harness per lab.** Time is `perf_counter` (or the equivalent) around sending the statement through the store's driver and reading every row. The connection is open before the clock starts. Writes include their commit.
@@ -26,7 +26,7 @@ For a fixed query run against a store: data-models-lab, snowset-lab.
 
 ## 3. Profile B: open-loop load
 
-For a service under offered load: metastable-lab.
+For a service under offered load: metastable-lab, derivation-lab's replay.
 
 1. **Open loop.** Arrivals follow a constant-arrival-rate schedule whatever the service does, so there is no coordinated omission. The schedule sizes the VU pool so that it never runs dry: a dropped iteration is a measurement error, not a result.
 2. **The state is controlled.** Warm the cache until the hit ratio is stable: the last 3 rounds all lie within ±0.01 of their mean. Then wait until nothing is in flight.
@@ -51,4 +51,5 @@ For a service under offered load: metastable-lab.
 
 ## Changelog
 
+- **2026-12-29**: `derivation-lab` named under both profiles; no rule changed.
 - **2026-12-26**: v1. Profile A from data-models-lab's protocol, profile B from metastable-lab's phase report; 100-sample rule for tails.

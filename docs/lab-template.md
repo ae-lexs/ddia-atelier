@@ -21,9 +21,9 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | 2 | **Status** | R | At most 3 lines, linking the latest ADR, report or finding. No history |
 | 3 | **Working agreement** | R | Table: artifact · written by. The actual split, after the fact. "Not recorded" when nobody knows |
 | 4 | Concepts and readings | O | Links to the lecture or concept map, and the readings |
-| 5 | Method | O | Which protocol profile is used, and this lab's deviations from it |
+| 5 | Method | O | Which protocol profile is used, and this lab's deviations from it. Past about 15 lines the detail moves to `docs/method.md`, and the README links it |
 | 6 | **Environment and baseline** | R | Fixed rows: CPUs, VM memory, per-container CPU and memory limits, engine memory settings, measured on, how. Then the pinned versions. A "why this one" column is **X**. Then the host dependencies |
-| 7 | **Run it** | R | The standard targets, then the lab's own; one line each |
+| 7 | **Run it** | R | One table, command and what it does: first the commands that start from an empty checkout, in order, then the other standard targets and the lab's own |
 | 8 | Configuration | X | Flags, profiles, metrics. Past about 15 lines it moves to `docs/configuration.md`, and the README links it |
 | 9 | Data | X; R with external data | Source, license, size, status |
 | 10 | **Layout** | R | A tree, one comment per folder |
@@ -33,7 +33,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 | 14 | **What transfers** | R to close a lab | How can I apply this to other systems? See below |
 | 15 | Lectures | O | One line per page, with its PDF |
 | 16 | **If I came back** | R | At most 6 bullets: what is local and git-ignored, the commands that restore it, the next open question, traps. Where the work stands lives in the vault's STATUS.md |
-| 17 | **References** | R | Primary sources |
+| 17 | **References** | R | Two parts: "Readings", what Alexis read for the chapter, and "Other sources": datasets, tools, documentation and the rest |
 | 18 | **Changelog** | R | One line per entry: date, at most 20 words, commit hash |
 
 **What transfers** has three parts. A lab can't be closed without them; until they can be written, the section is left out, not left empty. It applies from `derivation-lab` on; earlier labs keep their text.
@@ -54,7 +54,7 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 │   ├── lectures/        <slug>.html                                         (O)
 │   ├── pdf/             <slug>.pdf, the same stem as the lecture            (O)
 │   ├── backlog.md                                                           (O)
-│   └── <extension docs> e.g. <MODEL>-DESIGN.md, configuration.md          (X)
+│   └── <extension docs> e.g. <MODEL>-DESIGN.md, configuration.md, method.md  (X)
 ├── reports/             every human-readable result: <ROLE>-<token>.md; archive/ for superseded ones
 ├── runs/<run-id>/       committed raw output that a report or ADR cites
 ├── <experiment inputs>  queries/<store>/, k6/, sql/: named for what they hold
@@ -126,5 +126,6 @@ Lab-specific targets are named `<verb>` for an umbrella and `<verb>-<object>` fo
 
 ## Changelog
 
+- **2026-12-29**: References split into "Readings" and "Other sources"; "Run it" is one table; a long Method moves to `docs/method.md`.
 - **2026-12-28**: "What transfers" added after Findings, required to close a lab, from `derivation-lab` on.
 - **2026-12-26**: Created from the audit, with the decisions on O1–O10.

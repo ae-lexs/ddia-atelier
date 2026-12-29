@@ -55,15 +55,14 @@ A query that spills writes to the host through the bind mount, which is slower t
 
 ## Run it
 
-```sh
-make download   # 8.2 GB into data/, resumable: re-run it if interrupted
-make extract    # unpack into data/snowset-main.parquet/ (once)
-make sql        # DuckDB CLI; make sql FILE=sql/q.sql runs a file
-make up         # JupyterLab at http://127.0.0.1:8888/lab
-```
+From an empty checkout, run the first four commands in order.
 
 | Command | What it does |
 |---|---|
+| `make download` | Download the Snowset archive into `data/` (8.2 GB); resumable, so re-run it if interrupted |
+| `make extract` | Unpack it into `data/snowset-main.parquet/` (once) |
+| `make sql [FILE=sql/q.sql]` | The DuckDB CLI, or run one file |
+| `make up` | JupyterLab at <http://127.0.0.1:8888/lab> |
 | `make down` / `make reset` | Stop / also delete the image and the `.tmp/` spill; `data/` is kept by both |
 | `make ps`, `make logs` | The container and its logs |
 | `make shell`, `make python`, `make run SCRIPT=…` | A shell, a REPL, a script |
@@ -111,9 +110,17 @@ Paths inside the container are relative to `/work`, so `data/…` names the same
 
 ## References
 
+### Readings
+
+- Midhul Vuppalapati et al. "Building An Elastic Query Engine on Disaggregated Storage." *NSDI '20*, pp. 449–462. <https://www.usenix.org/conference/nsdi20/presentation/vuppalapati>
 - Frank McSherry, Michael Isard, Derek G. Murray. "Scalability! But at what COST?" *HotOS XV*, 2015. <https://www.usenix.org/conference/hotos15/workshop-program/presentation/mcsherry>
 - Jordan Tigani. "Big Data Is Dead." MotherDuck blog, 2023. <https://motherduck.com/blog/big-data-is-dead/>
-- Midhul Vuppalapati et al. "Building An Elastic Query Engine on Disaggregated Storage." *NSDI '20*, pp. 449–462. <https://www.usenix.org/conference/nsdi20/presentation/vuppalapati>
+- Benjamin H. Sigelman et al. "Dapper, a Large-Scale Distributed Systems Tracing Infrastructure." Google Technical Report, 2010. <https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/>
+- Alexandre Verbitski et al. "Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases." *SIGMOD '17*. <https://doi.org/10.1145/3035918.3056101>
+- Martin Fowler. "Datensparsamkeit." 2013. <https://martinfowler.com/bliki/Datensparsamkeit.html>
+
+### Other sources
+
 - Snowset dataset (Apache-2.0): <https://github.com/resource-disaggregation/snowset>
 - DuckDB, reading Parquet files: <https://duckdb.org/docs/stable/data/parquet/overview>
 - DuckDB CLI: <https://duckdb.org/docs/stable/clients/cli/overview>
@@ -121,6 +128,7 @@ Paths inside the container are relative to `/work`, so `data/…` names the same
 
 ## Changelog
 
+- **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.
 - **2026-12-26**: Renamed from `snowset-cost`; README to the lab template; findings in `docs/findings/`; `reset`, `ps`, containerized download.
 - **2026-11-21**: Session 1 findings, Q1–Q6 (3696c46).
 - **2026-11-21**: Measured single-machine baseline; DuckDB spill folder git-ignored (a7d056e).

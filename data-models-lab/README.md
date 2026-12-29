@@ -21,7 +21,7 @@ Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by 
 
 ## Concepts and readings
 
-The [chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The references are below.
+The [chapter 3 lecture](docs/lectures/ch3-five-concepts.html) ([PDF](docs/pdf/ch3-five-concepts.pdf)) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
 
 ## Method
 
@@ -51,17 +51,16 @@ Postgres also reads through the OS page cache inside its limit. The budget bound
 
 ## Run it
 
-```sh
-make up          # Postgres, MongoDB, Neo4j healthy; builds the tools image; output in logs/
-make fetch-data  # the Met (~340 MB) and Chicago (~125 MB) into data/raw/; FORCE=1 downloads again
-make migrate     # postgres/migrations/*.sql, each once
-make ingest      # every source -> core.*: the Met, then Chicago
-make project     # core.* -> MongoDB, Neo4j, core.artwork_doc
-make results-all # every query in all three stores -> reports/RESULTS-all.md (about 25 min)
-```
+From an empty checkout, run the first six commands in order.
 
 | Command | What it does |
 |---|---|
+| `make up` | Start Postgres, MongoDB and Neo4j, wait until healthy, build the tools image; output in `logs/` |
+| `make fetch-data` | Download the Met (~340 MB) and Chicago (~125 MB) into `data/raw/`; `FORCE=1` downloads again |
+| `make migrate` | Apply `postgres/migrations/*.sql`, each once |
+| `make ingest` | Load every source into `core.*`: the Met, then Chicago |
+| `make project` | Rebuild MongoDB, Neo4j and `core.artwork_doc` from `core.*` |
+| `make results-all` | Run every query in all three stores into `reports/RESULTS-all.md` (about 25 min) |
 | `make down` / `make reset` | Stop, keeping the volumes / stop and delete them |
 | `make ps` | Services and their health |
 | `make query FILE=queries/<store>/<file>` | Run one query file in its store, chosen by extension |
@@ -131,6 +130,16 @@ make results-all # every query in all three stores -> reports/RESULTS-all.md (ab
 
 ## References
 
+### Readings
+
+- E. F. Codd. "A Relational Model of Data for Large Shared Data Banks." *Communications of the ACM*, 1970. <https://doi.org/10.1145/362384.362685>
+- Martin Fowler. "Schemaless Data Structures." 2013. <https://martinfowler.com/articles/schemaless/>
+- Michael Stonebraker, Andrew Pavlo. "What Goes Around Comes Around... And Around..." *SIGMOD Record*, June 2024. <https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf>
+- Nathan Bronson et al. "TAO: Facebook's Distributed Data Store for the Social Graph." *USENIX ATC '13*. <https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson>
+- Shlomi Noach. "gh-ost: GitHub's online schema migration tool for MySQL." GitHub blog, 2016. <https://github.blog/news-insights/company-news/gh-ost-github-s-online-migration-tool-for-mysql/>
+
+### Other sources
+
 - Martin Kleppmann and Chris Riccomini, *Designing Data-Intensive Applications*, 2nd ed., O'Reilly, chapters 3 and 5.
 - The Metropolitan Museum of Art, Open Access: <https://github.com/metmuseum/openaccess>
 - Art Institute of Chicago, API data dump: <https://github.com/art-institute-of-chicago/api-data>; API docs: <https://api.artic.edu/docs>
@@ -141,6 +150,7 @@ make results-all # every query in all three stores -> reports/RESULTS-all.md (ab
 
 ## Changelog
 
+- **2026-12-29**: Readings for chapter 3 added, separated from other sources; "Run it" as one table.
 - **2026-12-26**: README to the lab template; results in `reports/`, raw runs in `runs/`, `compose.yaml`, `make ledger-event`; empty PREDICTIONS and RESULT blocks removed.
 - **2026-12-26**: Chapter 3 concepts lecture, HTML and PDF; `make lecture-pdf` (2febcf5).
 - **2026-12-26**: ADR-002, schema evolution (2d6f379); `artwork_doc` rebuilt shadow-then-swap (5bc9a7e).

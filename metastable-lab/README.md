@@ -18,7 +18,7 @@ Sessions 1–4 are done: the knee, the trigger with and without retries, and fou
 
 ## Concepts and readings
 
-The chapter's six concepts (load, capacity, queue, tail, retries, metastability) are drawn as one chain in the [concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)). The readings are under References.
+The chapter's six concepts (load, capacity, queue, tail, retries, metastability) are drawn as one chain in the [concept map](docs/lectures/concept-map.html) ([PDF](docs/pdf/concept-map.pdf)). The papers are under [Readings](#readings).
 
 ## Method
 
@@ -59,15 +59,14 @@ All three ship with macOS.
 
 ## Run it
 
-```sh
-make up            # build and start the stack (profile knee), wait until healthy, apply base DB latency
-make seed          # 100,000 items in Postgres, empty cache
-make sweep         # warm, then capacity sweep, retries off; writes results/<run>/sweep.csv
-make phases RUN_ID=trigger-control CLIENT_RETRIES=1   # drain, warm, phases A–E, report
-```
+From an empty checkout, run the first four commands in order.
 
 | Command | What it does |
 |---|---|
+| `make up` | Build and start the stack (profile `knee`), wait until healthy, apply the base DB latency |
+| `make seed` | 100,000 items in Postgres, empty cache |
+| `make sweep` | Warm, then the capacity sweep with retries off; writes `results/<run>/sweep.csv` |
+| `make phases RUN_ID=trigger-control CLIENT_RETRIES=1` | Drain, warm, run phases A–E, report |
 | `make down` / `make reset` | Stop, keeping the volumes / stop and delete them |
 | `make ps`, `make logs`, `make config` | Containers, service logs, the service's active configuration |
 | `make warm`, `make drain`, `make service` | Warm until the hit ratio is stable; wait until nothing is in flight; recreate the service with the shell's flags |
@@ -133,8 +132,18 @@ Open the HTML pages in a browser for the interactive versions (sliders, run pick
 
 ## References
 
+### Readings
+
+- Jeffrey Dean, Luiz André Barroso. "The Tail at Scale." *Communications of the ACM*, 2013. <https://www.barroso.org/publications/TheTailAtScale.pdf>
+- Betsy Beyer et al. (eds.). *Site Reliability Engineering*. O'Reilly, 2016. Ch. 6, "Monitoring Distributed Systems." <https://sre.google/sre-book/monitoring-distributed-systems/>
+- The same book, ch. 22, "Addressing Cascading Failures." <https://sre.google/sre-book/addressing-cascading-failures/>
 - Lexiang Huang et al. "Metastable Failures in the Wild." *OSDI '22*. <https://www.usenix.org/conference/osdi22/presentation/huang-lexiang>
-- Betsy Beyer et al. (eds.). *Site Reliability Engineering*. O'Reilly, 2016. Ch. 6 "Monitoring Distributed Systems", Ch. 21 "Handling Overload", Ch. 22 "Addressing Cascading Failures". <https://sre.google/sre-book/table-of-contents/>
+- Richard I. Cook. "How Complex Systems Fail." <https://how.complexsystems.fail/>
+- Jaz Volpert. "When Imperfect Systems are Good, Actually: Bluesky's Lossy Timelines." 2025. <https://jazco.dev/2025/02/19/imperfection/>
+
+### Other sources
+
+- Betsy Beyer et al. (eds.). *Site Reliability Engineering*. O'Reilly, 2016. Ch. 21, "Handling Overload." <https://sre.google/sre-book/table-of-contents/>
 - Brendan Gregg. "The USE Method." <https://www.brendangregg.com/usemethod.html>
 - Brendan Gregg. "Thinking Methodically about Performance." *ACM Queue* 10(12), 2012. <https://queue.acm.org/detail.cfm?id=2413037>
 - Tom Wilkie. "The RED Method: How to Instrument Your Services." Grafana Labs blog, 2018. <https://grafana.com/blog/the-red-method-how-to-instrument-your-services/>
@@ -151,6 +160,7 @@ The references for the flags and metrics are in [`docs/configuration.md`](docs/c
 
 ## Changelog
 
+- **2026-12-29**: Readings separated from other sources, three added; "Run it" as one table.
 - **2026-12-26**: README to the lab template; `runs/`, `docs/configuration.md`, `docs/report-format.md`, findings index; `down` keeps volumes, `reset` deletes them.
 - **2026-12-20**: PDF snapshots of the concept map and lectures (7090fe6).
 - **2026-12-20**: ADR-001, concept map, four lectures; the user contract: SLO, SLI and burn-rate rules (ddcdf26).
