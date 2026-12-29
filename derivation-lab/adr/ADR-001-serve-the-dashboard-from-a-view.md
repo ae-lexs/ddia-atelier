@@ -3,12 +3,12 @@
 - **Status:** Proposed
 - **Date:** 2026-12-28
 - **Evidence:** [`reports/DESIGN.md`](../reports/DESIGN.md), [`reports/OPTIONS.md`](../reports/OPTIONS.md), [`reports/READER.md`](../reports/READER.md), [`reports/BASELINE.md`](../reports/BASELINE.md)
-- **Environment:** the [README baseline](../README.md#environment-and-baseline), no differences. Two sessions on the same night, one run per window.
+- **Environment:** the [README baseline](../README.md#environment-and-baseline), no differences. One run per window.
 
 **The write target is missed in two of session 2's three windows.** With the paced readers, every target is met.
 
-- **An analyst who never stops asking** pushes commit p95 to 3.27 ms (limit 0.99), and only 74% of events are sent in time. This design does nothing for Q3.
-- **Right after a restart,** with no reader at all, p95 was 1.87 ms and the replay ran up to 97 s late. It recovered within about 4 minutes.
+- **A non-stop analyst** pushes commit p95 to 3.27 ms (limit 0.99), and only 74% of events are sent in time. This design does nothing for Q3.
+- **Right after a restart,** with no reader, p95 was 1.87 ms and the replay ran up to 97 s late. It recovered within about 4 minutes.
 
 ## 1. Decision
 
@@ -39,15 +39,15 @@ The [targets](../README.md#readers-and-targets) differ per reader, so each got t
 
 - **The partial index** buys reads with update cost. The end of a trip changes a column in its condition, so no such update can be heap-only (HOT): the share went from 45% to 0.
 - **BRIN** stays tiny by being imprecise. It works because trips are stored almost in pickup order.
-- **The view** buys reads with staleness, and with a refresh that is paid whether or not anyone reads.
+- **The view** buys reads with staleness, and a refresh paid whether or not anyone reads.
 
 **When a copy pays.** Refreshing the view costs about as much as running its query once (2.5 against 2.4 CPU-seconds, session 1). So it saves work once it is read more than about once per refresh. The dashboard reads it 8 times.
 
 ## 4. Genealogy
 
-- **Materialized views:** Blakeley, Larson and Tompa (1986) maintain a view from the changes alone. Postgres's `REFRESH` recomputes it in full, so its input matters.
-- **BRIN:** Moerkotte's small materialized aggregates (1998) keep a summary per bucket of rows, to skip buckets. BRIN keeps one per block range.
-- **Columnar copies:** C-Store (2005) stores columns apart for read-mostly work. Parquet with DuckDB is that idea in files.
+- **Materialized views:** Blakeley, Larson and Tompa (1986) maintain a view from the changes alone. Postgres's `REFRESH` recomputes it in full.
+- **BRIN:** Moerkotte's small materialized aggregates (1998) keep a summary per bucket of rows. BRIN keeps one per block range.
+- **Columnar copies:** C-Store (2005) stores columns apart for read-mostly work.
 
 ## 5. Evidence
 
@@ -73,7 +73,7 @@ All at `RATE` 2000 with paced readers. Limits: commit p95 0.99 ms, Q2 1 s, Q3 5 
 | No reader: commit p95 | 0.49 to **1.87 ms** (after a restart) |
 
 - **The rules** were fixed before measuring: no copy if Q2's median was at most 1 s with two indexes, then at most 0.9 s with more `work_mem`. Neither was met.
-- **The pickup index earns its place through the refresh:** 8.3 to 2.5 CPU-seconds in session 1, ranges apart. It holds 0.1 MB, with no visible cost to the writers.
+- **The pickup index earns its place through the refresh:** 8.3 to 2.5 CPU-seconds in session 1. It holds 0.1 MB, with no visible cost to the writers.
 - **At a 5-second target for Q2, the dispatcher index alone would meet every target.**
 
 ## 6. Trade-offs: who pays
@@ -85,22 +85,23 @@ All at `RATE` 2000 with paced readers. Limits: commit p95 0.99 ms, Q2 1 s, Q3 5 
 | The operator | A schedule, and an alert on the view's age: a refresh that stops raises no error in the dashboard |
 | The analyst | Response times that grow with history, until trigger 1 |
 
-A bad refresh is repaired by the next one. That, and running nothing outside Postgres, is the view's advantage over the Parquet copy.
+A bad refresh is repaired by the next one. That, and running nothing outside Postgres, is the view's advantage over the copy.
 
 ## 7. Alternatives considered
 
-- **Parquet copy with DuckDB.** Meets every target, and is the fastest for Q3. Against the view as first measured it used a seventh of the CPU; the pickup index and a 4-minute refresh closed that gap. It adds an export, reconciliation, and 1,440 files a day to merge, at a cost not measured. Section 1 says when to move. **Its known trap:** an export "up to now" by timestamp lost a trip for good when a slow transaction committed behind it. Any copy fed by timestamp risks this. Ours stops at the oldest open transaction.
+- **Parquet copy with DuckDB.** Meets every target, and is the fastest for Q3. Against the view as first measured it used a seventh of the CPU; the pickup index and a 4-minute refresh closed that gap. It adds an export, reconciliation, and 1,440 files a day to merge, at a cost not measured. **Its known trap:** an export "up to now" by timestamp lost a trip for good when a slow transaction committed behind it. Any copy fed by timestamp risks this. Ours stops at the oldest open transaction.
 - **Two indexes, no copy.** Misses only Q2, and more `work_mem` on the dashboard's connection didn't fix it. At 512 MB, Q2 groups in memory (about 92 MB per connection) for half the CPU, but without parallel workers: 0.93 to 0.97 s idle, 1.50 s under traffic. Postgres overestimates the groups sixteenfold, so statistics on the hour might help. Not tested.
-- **Read replica. Not measured.** Its benefit is separate hardware, which one laptop can't show. It might protect the writers, but the query would do the same work, so Q2 wouldn't be expected to get under 1 second.
+- **Read replica. Not measured.** Its benefit is separate hardware, which one laptop can't show. It might protect the writers, but the query would do the same work, so Q2 would probably stay over 1 second.
 - **No parallel query for the readers.** Q1 and Q2 still miss.
 - **A change stream (Debezium).** More than these budgets need.
 
 ## 8. Residual risk
 
-1. **The analyst is only paced, not limited.** Nothing stops someone from asking Q3 without a pause.
-2. **Restarts.** The slow start came with many small disk reads and slow WAL flushes. The cause isn't proven, seen once.
-3. **One laptop, one night.** The designs are compared by work done, not by isolation. Flushes here don't reach stable storage, so the slowdown ratios belong to this machine.
+1. **Nothing limits the analyst.** Q3 can be asked without a pause.
+2. **Restarts.** The slow start came with many small disk reads and slow WAL flushes. Seen once, cause not proven.
+3. **One laptop.** The designs are compared by work done, not by isolation. Flushes here don't reach stable storage, so the slowdown ratios belong to this machine.
 4. **BRIN depends on physical order.** A backfill or a rewrite in another order could silently make the refresh read the whole table again. Watch its duration.
+5. The chosen design has one full paced run, and both sessions ran on the same night. A repeat on another day is pending; the write p95 (0.65 ms against 0.99 ms) is the only margin close enough for it to matter.
 
 ## References
 
@@ -112,5 +113,5 @@ A bad refresh is repaired by the next one. That, and running nothing outside Pos
 
 ## Changelog
 
-- **2026-12-29**: Session 2: ranges, two missed windows, trigger 3; `work_mem` tested; Q1 asked every 2 s.
+- **2026-12-29**: Session 2: ranges, two missed windows, trigger 3; `work_mem` tested; Q1 asked every 2 s. Repeat on another day pending.
 - **2026-12-28**: Proposed. Drafted by Claude; the rules that chose the design are Alexis's.
