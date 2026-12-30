@@ -82,7 +82,47 @@ class C(V2):
     extra = {"currency": "usd"}
 
 
-VERSIONS = {"v1": V1, "a": A, "b": B, "c": C}
+class Both(V1):
+    """Change C in steps. This reader understands both forms, and this writer writes both."""
+    number = 2
+    old = V2.fields
+    new = C.fields
+
+    def __init__(self):
+        self.Trip = message("steps")
+
+    def money(self, *dollars):
+        return dict(zip(self.old, dollars)) | dict(zip(self.new, map(cents, dollars)))
+
+    def encode(self, total, fare, surcharge, vendor, payment, pickup, dropoff):
+        return self.Trip(**self.money(total, fare, surcharge), currency="usd", vendor_id=vendor, payment_type=payment,
+                         pickup_ny_local=pickup, dropoff_ny_local=dropoff).SerializeToString()
+
+    def decode(self, payload):
+        t = self.Trip.FromString(payload)
+        return tuple(getattr(t, new) if t.HasField(new) else from_old(t, old) for old, new in zip(self.old, self.new))
+
+    def forms(self, payload):
+        """The money as each form states it, in cents: (old, new). An absent field is None."""
+        t = self.Trip.FromString(payload)
+        return (tuple(from_old(t, f) for f in self.old),
+                tuple(getattr(t, f) if t.HasField(f) else None for f in self.new))
+
+
+def from_old(t, field):
+    """The conversion: an old field's dollars as cents. It knows this one change and nothing else."""
+    return cents(getattr(t, field)) if t.HasField(field) else None
+
+
+class New(Both):
+    """The last step's writer: only the new fields. The reader is the same one."""
+    number = 3
+
+    def money(self, *dollars):
+        return dict(zip(self.new, map(cents, dollars)))
+
+
+VERSIONS = {"v1": V1, "a": A, "b": B, "c": C, "both": Both, "new": New}
 
 
 def current():

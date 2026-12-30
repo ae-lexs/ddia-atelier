@@ -35,15 +35,16 @@ def write(job, table="trip_records"):
     return df.height
 
 
-def write_all():
-    """Every source row, in the version SCHEMA names. Returns the number written."""
+def write_all(slices=None, keep=False):
+    """Every source row, or only some slices, in the version SCHEMA names. Returns the number written.
+    `keep` adds to what that version already holds."""
     number = versions.current().number
     with psycopg.connect(autocommit=True) as conn:
-        if not conn.execute("SELECT to_regclass('trip_records')").fetchone()[0]:
-            conn.execute(open("postgres/schema.sql").read())
-        conn.execute(f"TRUNCATE trip_records_{number}")
+        conn.execute(open("postgres/schema.sql").read())
+        if not keep:
+            conn.execute(f"TRUNCATE trip_records_{number}")
         with multiprocessing.get_context("spawn").Pool(WORKERS, start) as pool:
-            n = sum(pool.imap_unordered(write, source.slices(SLICE)))
+            n = sum(pool.imap_unordered(write, slices or source.slices(SLICE)))
         conn.execute(f"VACUUM ANALYZE trip_records_{number}")
     return n
 

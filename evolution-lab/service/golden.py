@@ -58,13 +58,13 @@ def make():
 
 
 def encoded_by(code):
-    """The same source rows, encoded by another writer: {record id: payload}."""
-    out = {}
+    """The same records, encoded by another writer: {record id: payload}. What it encodes comes
+    from the committed version 1 bytes, so this needs neither the source files nor the store."""
+    Trip, out = versions.VERSIONS["v1"]().Trip, {}
     for r in json.loads(FILE.read_text())["records"]:
-        month, n = r["record_id"].split("/")
-        (rid, *values), = source.rows(month, int(n) - 1, 1).iter_rows()
-        assert rid == r["record_id"]
-        out[rid] = code.encode(*values)
+        t = Trip.FromString(bytes.fromhex(r["payload_hex"]))
+        out[r["record_id"]] = code.encode(*[getattr(t, f) if t.HasField(f) else None for f in FIELDS],
+                                          t.vendor_id, t.payment_type, t.pickup_ny_local, t.dropoff_ny_local)
     return out
 
 

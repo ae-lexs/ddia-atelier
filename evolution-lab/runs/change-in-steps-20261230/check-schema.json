@@ -1,0 +1,304 @@
+{
+ "steps": [
+  {
+   "release": "1. teach the readers",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [],
+    "both forms agree": []
+   }
+  },
+  {
+   "release": "2. write both",
+   "carry both forms": 9,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [],
+    "both forms agree": []
+   }
+  },
+  {
+   "release": "3. stop writing the old field",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [],
+    "both forms agree": []
+   }
+  }
+ ],
+ "a": [
+  {
+   "release": "A in one jump",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [
+     "trip.proto:14:12:Field \"1\" with name \"total_amount\" on message \"Trip\" changed type from \"double\" to \"int64\".",
+     "trip.proto:15:12:Field \"2\" with name \"fare_amount\" on message \"Trip\" changed type from \"double\" to \"int64\".",
+     "trip.proto:16:12:Field \"3\" with name \"congestion_surcharge\" on message \"Trip\" changed type from \"double\" to \"int64\"."
+    ],
+    "golden, new reader on old records": [
+     "a reads v1's 2026-05/0000002 (an ordinary trip): total_amount is None, not 49.81",
+     "a reads v1's 2026-05/0000002 (an ordinary trip): fare_amount is None, not 27.50",
+     "a reads v1's 2026-05/0000002 (an ordinary trip): congestion_surcharge is None, not 2.50",
+     "a reads v1's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is None, not 52.12",
+     "a reads v1's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is None, not 42.72",
+     "a reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is None, not 45.40",
+     "a reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is None, not 35.90",
+     "a reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): congestion_surcharge is None, not 0.00",
+     "a reads v1's 2026-05/0006398 (zero: the whole trip was charged 0): total_amount is None, not 0.00",
+     "a reads v1's 2026-05/0006398 (zero: the whole trip was charged 0): fare_amount is None, not 0.00",
+     "a reads v1's 2026-05/0006398 (zero: the whole trip was charged 0): congestion_surcharge is None, not 0.00",
+     "a reads v1's 2026-05/0000027 (a negative fare): total_amount is None, not -18.55",
+     "a reads v1's 2026-05/0000027 (a negative fare): fare_amount is None, not -12.80",
+     "a reads v1's 2026-05/0000027 (a negative fare): congestion_surcharge is None, not -2.50",
+     "a reads v1's 2026-06/0625969 (the largest fare): total_amount is None, not 7053.50",
+     "a reads v1's 2026-06/0625969 (the largest fare): fare_amount is None, not 7045.00",
+     "a reads v1's 2026-06/0625969 (the largest fare): congestion_surcharge is None, not 0.00",
+     "a reads v1's 2026-06/1392458 (the most negative total): total_amount is None, not -1815.18",
+     "a reads v1's 2026-06/1392458 (the most negative total): fare_amount is None, not -1683.70",
+     "a reads v1's 2026-06/1392458 (the most negative total): congestion_surcharge is None, not 0.00",
+     "a reads v1's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is None, not 24.94",
+     "a reads v1's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is None, not 19.65",
+     "a reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is None, not 24.40",
+     "a reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is None, not 19.65",
+     "a reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is None, not 2.50"
+    ],
+    "golden, old reader on new records": [
+     "v1 reads a's 2026-05/0000002 (an ordinary trip): total_amount is None, not 49.81",
+     "v1 reads a's 2026-05/0000002 (an ordinary trip): fare_amount is None, not 27.50",
+     "v1 reads a's 2026-05/0000002 (an ordinary trip): congestion_surcharge is None, not 2.50",
+     "v1 reads a's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is None, not 52.12",
+     "v1 reads a's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is None, not 42.72",
+     "v1 reads a's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is None, not 45.40",
+     "v1 reads a's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is None, not 35.90",
+     "v1 reads a's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): congestion_surcharge is None, not 0.00",
+     "v1 reads a's 2026-05/0006398 (zero: the whole trip was charged 0): total_amount is None, not 0.00",
+     "v1 reads a's 2026-05/0006398 (zero: the whole trip was charged 0): fare_amount is None, not 0.00",
+     "v1 reads a's 2026-05/0006398 (zero: the whole trip was charged 0): congestion_surcharge is None, not 0.00",
+     "v1 reads a's 2026-05/0000027 (a negative fare): total_amount is None, not -18.55",
+     "v1 reads a's 2026-05/0000027 (a negative fare): fare_amount is None, not -12.80",
+     "v1 reads a's 2026-05/0000027 (a negative fare): congestion_surcharge is None, not -2.50",
+     "v1 reads a's 2026-06/0625969 (the largest fare): total_amount is None, not 7053.50",
+     "v1 reads a's 2026-06/0625969 (the largest fare): fare_amount is None, not 7045.00",
+     "v1 reads a's 2026-06/0625969 (the largest fare): congestion_surcharge is None, not 0.00",
+     "v1 reads a's 2026-06/1392458 (the most negative total): total_amount is None, not -1815.18",
+     "v1 reads a's 2026-06/1392458 (the most negative total): fare_amount is None, not -1683.70",
+     "v1 reads a's 2026-06/1392458 (the most negative total): congestion_surcharge is None, not 0.00",
+     "v1 reads a's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is None, not 24.94",
+     "v1 reads a's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is None, not 19.65",
+     "v1 reads a's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is None, not 24.40",
+     "v1 reads a's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is None, not 19.65",
+     "v1 reads a's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is None, not 2.50"
+    ],
+    "both forms agree": []
+   }
+  }
+ ],
+ "b": [
+  {
+   "release": "B in one jump",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [
+     "b reads v1's 2026-05/0000002 (an ordinary trip): total_amount is 0.50, not 49.81",
+     "b reads v1's 2026-05/0000002 (an ordinary trip): fare_amount is 0.28, not 27.50",
+     "b reads v1's 2026-05/0000002 (an ordinary trip): congestion_surcharge is 0.02, not 2.50",
+     "b reads v1's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is 0.52, not 52.12",
+     "b reads v1's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is 0.43, not 42.72",
+     "b reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is 0.45, not 45.40",
+     "b reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is 0.36, not 35.90",
+     "b reads v1's 2026-05/0000027 (a negative fare): total_amount is -0.19, not -18.55",
+     "b reads v1's 2026-05/0000027 (a negative fare): fare_amount is -0.13, not -12.80",
+     "b reads v1's 2026-05/0000027 (a negative fare): congestion_surcharge is -0.02, not -2.50",
+     "b reads v1's 2026-06/0625969 (the largest fare): total_amount is 70.54, not 7053.50",
+     "b reads v1's 2026-06/0625969 (the largest fare): fare_amount is 70.45, not 7045.00",
+     "b reads v1's 2026-06/1392458 (the most negative total): total_amount is -18.15, not -1815.18",
+     "b reads v1's 2026-06/1392458 (the most negative total): fare_amount is -16.84, not -1683.70",
+     "b reads v1's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is 0.25, not 24.94",
+     "b reads v1's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is 0.20, not 19.65",
+     "b reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is 0.24, not 24.40",
+     "b reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is 0.20, not 19.65",
+     "b reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is 0.02, not 2.50"
+    ],
+    "golden, old reader on new records": [
+     "v1 reads b's 2026-05/0000002 (an ordinary trip): total_amount is 4981.00, not 49.81",
+     "v1 reads b's 2026-05/0000002 (an ordinary trip): fare_amount is 2750.00, not 27.50",
+     "v1 reads b's 2026-05/0000002 (an ordinary trip): congestion_surcharge is 250.00, not 2.50",
+     "v1 reads b's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is 5212.00, not 52.12",
+     "v1 reads b's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is 4272.00, not 42.72",
+     "v1 reads b's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is 4540.00, not 45.40",
+     "v1 reads b's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is 3590.00, not 35.90",
+     "v1 reads b's 2026-05/0000027 (a negative fare): total_amount is -1855.00, not -18.55",
+     "v1 reads b's 2026-05/0000027 (a negative fare): fare_amount is -1280.00, not -12.80",
+     "v1 reads b's 2026-05/0000027 (a negative fare): congestion_surcharge is -250.00, not -2.50",
+     "v1 reads b's 2026-06/0625969 (the largest fare): total_amount is 705350.00, not 7053.50",
+     "v1 reads b's 2026-06/0625969 (the largest fare): fare_amount is 704500.00, not 7045.00",
+     "v1 reads b's 2026-06/1392458 (the most negative total): total_amount is -181518.00, not -1815.18",
+     "v1 reads b's 2026-06/1392458 (the most negative total): fare_amount is -168370.00, not -1683.70",
+     "v1 reads b's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is 2494.00, not 24.94",
+     "v1 reads b's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is 1965.00, not 19.65",
+     "v1 reads b's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is 2440.00, not 24.40",
+     "v1 reads b's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is 1965.00, not 19.65",
+     "v1 reads b's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is 250.00, not 2.50"
+    ],
+    "both forms agree": []
+   }
+  }
+ ],
+ "c": [
+  {
+   "release": "C in one jump",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [
+     "trip.proto:11:1:Previously present field \"1\" with name \"total_amount\" on message \"Trip\" was deleted.",
+     "trip.proto:11:1:Previously present field \"2\" with name \"fare_amount\" on message \"Trip\" was deleted.",
+     "trip.proto:11:1:Previously present field \"3\" with name \"congestion_surcharge\" on message \"Trip\" was deleted."
+    ],
+    "golden, new reader on old records": [
+     "c reads v1's 2026-05/0000002 (an ordinary trip): total_amount is None, not 49.81",
+     "c reads v1's 2026-05/0000002 (an ordinary trip): fare_amount is None, not 27.50",
+     "c reads v1's 2026-05/0000002 (an ordinary trip): congestion_surcharge is None, not 2.50",
+     "c reads v1's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is None, not 52.12",
+     "c reads v1's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is None, not 42.72",
+     "c reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is None, not 45.40",
+     "c reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is None, not 35.90",
+     "c reads v1's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): congestion_surcharge is None, not 0.00",
+     "c reads v1's 2026-05/0006398 (zero: the whole trip was charged 0): total_amount is None, not 0.00",
+     "c reads v1's 2026-05/0006398 (zero: the whole trip was charged 0): fare_amount is None, not 0.00",
+     "c reads v1's 2026-05/0006398 (zero: the whole trip was charged 0): congestion_surcharge is None, not 0.00",
+     "c reads v1's 2026-05/0000027 (a negative fare): total_amount is None, not -18.55",
+     "c reads v1's 2026-05/0000027 (a negative fare): fare_amount is None, not -12.80",
+     "c reads v1's 2026-05/0000027 (a negative fare): congestion_surcharge is None, not -2.50",
+     "c reads v1's 2026-06/0625969 (the largest fare): total_amount is None, not 7053.50",
+     "c reads v1's 2026-06/0625969 (the largest fare): fare_amount is None, not 7045.00",
+     "c reads v1's 2026-06/0625969 (the largest fare): congestion_surcharge is None, not 0.00",
+     "c reads v1's 2026-06/1392458 (the most negative total): total_amount is None, not -1815.18",
+     "c reads v1's 2026-06/1392458 (the most negative total): fare_amount is None, not -1683.70",
+     "c reads v1's 2026-06/1392458 (the most negative total): congestion_surcharge is None, not 0.00",
+     "c reads v1's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is None, not 24.94",
+     "c reads v1's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is None, not 19.65",
+     "c reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is None, not 24.40",
+     "c reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is None, not 19.65",
+     "c reads v1's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is None, not 2.50"
+    ],
+    "golden, old reader on new records": [
+     "v1 reads c's 2026-05/0000002 (an ordinary trip): total_amount is None, not 49.81",
+     "v1 reads c's 2026-05/0000002 (an ordinary trip): fare_amount is None, not 27.50",
+     "v1 reads c's 2026-05/0000002 (an ordinary trip): congestion_surcharge is None, not 2.50",
+     "v1 reads c's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is None, not 52.12",
+     "v1 reads c's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is None, not 42.72",
+     "v1 reads c's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is None, not 45.40",
+     "v1 reads c's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is None, not 35.90",
+     "v1 reads c's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): congestion_surcharge is None, not 0.00",
+     "v1 reads c's 2026-05/0006398 (zero: the whole trip was charged 0): total_amount is None, not 0.00",
+     "v1 reads c's 2026-05/0006398 (zero: the whole trip was charged 0): fare_amount is None, not 0.00",
+     "v1 reads c's 2026-05/0006398 (zero: the whole trip was charged 0): congestion_surcharge is None, not 0.00",
+     "v1 reads c's 2026-05/0000027 (a negative fare): total_amount is None, not -18.55",
+     "v1 reads c's 2026-05/0000027 (a negative fare): fare_amount is None, not -12.80",
+     "v1 reads c's 2026-05/0000027 (a negative fare): congestion_surcharge is None, not -2.50",
+     "v1 reads c's 2026-06/0625969 (the largest fare): total_amount is None, not 7053.50",
+     "v1 reads c's 2026-06/0625969 (the largest fare): fare_amount is None, not 7045.00",
+     "v1 reads c's 2026-06/0625969 (the largest fare): congestion_surcharge is None, not 0.00",
+     "v1 reads c's 2026-06/1392458 (the most negative total): total_amount is None, not -1815.18",
+     "v1 reads c's 2026-06/1392458 (the most negative total): fare_amount is None, not -1683.70",
+     "v1 reads c's 2026-06/1392458 (the most negative total): congestion_surcharge is None, not 0.00",
+     "v1 reads c's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is None, not 24.94",
+     "v1 reads c's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is None, not 19.65",
+     "v1 reads c's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is None, not 24.40",
+     "v1 reads c's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is None, not 19.65",
+     "v1 reads c's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is None, not 2.50"
+    ],
+    "both forms agree": []
+   }
+  }
+ ],
+ "wrong-unit-new": [
+  {
+   "release": "1. teach the readers",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [],
+    "both forms agree": []
+   }
+  },
+  {
+   "release": "2. write both, dollars in the new field",
+   "carry both forms": 9,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [
+     "both reads wrong-unit-new's 2026-05/0000002 (an ordinary trip): total_amount is 0.50, not 49.81",
+     "both reads wrong-unit-new's 2026-05/0000002 (an ordinary trip): fare_amount is 0.28, not 27.50",
+     "both reads wrong-unit-new's 2026-05/0000002 (an ordinary trip): congestion_surcharge is 0.02, not 2.50",
+     "both reads wrong-unit-new's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): total_amount is 0.52, not 52.12",
+     "both reads wrong-unit-new's 2026-05/3135466 (null: the congestion surcharge wasn't recorded): fare_amount is 0.43, not 42.72",
+     "both reads wrong-unit-new's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): total_amount is 0.45, not 45.40",
+     "both reads wrong-unit-new's 2026-05/0000001 (zero: the congestion surcharge was recorded as 0): fare_amount is 0.36, not 35.90",
+     "both reads wrong-unit-new's 2026-05/0000027 (a negative fare): total_amount is -0.19, not -18.55",
+     "both reads wrong-unit-new's 2026-05/0000027 (a negative fare): fare_amount is -0.13, not -12.80",
+     "both reads wrong-unit-new's 2026-05/0000027 (a negative fare): congestion_surcharge is -0.02, not -2.50",
+     "both reads wrong-unit-new's 2026-06/0625969 (the largest fare): total_amount is 70.54, not 7053.50",
+     "both reads wrong-unit-new's 2026-06/0625969 (the largest fare): fare_amount is 70.45, not 7045.00",
+     "both reads wrong-unit-new's 2026-06/1392458 (the most negative total): total_amount is -18.15, not -1815.18",
+     "both reads wrong-unit-new's 2026-06/1392458 (the most negative total): fare_amount is -16.84, not -1683.70",
+     "both reads wrong-unit-new's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): total_amount is 0.25, not 24.94",
+     "both reads wrong-unit-new's 2026-07/2904614 (one trip, first of two rows (Flex Fare)): fare_amount is 0.20, not 19.65",
+     "both reads wrong-unit-new's 2026-07/0906014 (one trip, second of two rows (credit card)): total_amount is 0.24, not 24.40",
+     "both reads wrong-unit-new's 2026-07/0906014 (one trip, second of two rows (credit card)): fare_amount is 0.20, not 19.65",
+     "both reads wrong-unit-new's 2026-07/0906014 (one trip, second of two rows (credit card)): congestion_surcharge is 0.02, not 2.50"
+    ],
+    "both forms agree": [
+     "2026-05/0000002: old (4981, 2750, 250), new (50, 28, 2), in cents",
+     "2026-05/3135466: old (5212, 4272, None), new (52, 43, None), in cents",
+     "2026-05/0000001: old (4540, 3590, 0), new (45, 36, 0), in cents",
+     "2026-05/0000027: old (-1855, -1280, -250), new (-19, -13, -2), in cents",
+     "2026-06/0625969: old (705350, 704500, 0), new (7054, 7045, 0), in cents",
+     "2026-06/1392458: old (-181518, -168370, 0), new (-1815, -1684, 0), in cents",
+     "2026-07/2904614: old (2494, 1965, None), new (25, 20, None), in cents",
+     "2026-07/0906014: old (2440, 1965, 250), new (24, 20, 2), in cents"
+    ]
+   }
+  }
+ ],
+ "wrong-unit-old": [
+  {
+   "release": "1. teach the readers",
+   "carry both forms": 0,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [],
+    "both forms agree": []
+   }
+  },
+  {
+   "release": "2. write both, cents in the old field",
+   "carry both forms": 9,
+   "problems": {
+    "schema": [],
+    "golden, new reader on old records": [],
+    "golden, old reader on new records": [],
+    "both forms agree": [
+     "2026-05/0000002: old (498100, 275000, 25000), new (4981, 2750, 250), in cents",
+     "2026-05/3135466: old (521200, 427200, None), new (5212, 4272, None), in cents",
+     "2026-05/0000001: old (454000, 359000, 0), new (4540, 3590, 0), in cents",
+     "2026-05/0000027: old (-185500, -128000, -25000), new (-1855, -1280, -250), in cents",
+     "2026-06/0625969: old (70535000, 70450000, 0), new (705350, 704500, 0), in cents",
+     "2026-06/1392458: old (-18151800, -16837000, 0), new (-181518, -168370, 0), in cents",
+     "2026-07/2904614: old (249400, 196500, None), new (2494, 1965, None), in cents",
+     "2026-07/0906014: old (244000, 196500, 25000), new (2440, 1965, 250), in cents"
+    ]
+   }
+  }
+ ]
+}

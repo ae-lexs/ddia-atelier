@@ -11,13 +11,12 @@ import json
 import multiprocessing
 import os
 import pathlib
-import subprocess
 import sys
 import time
 
 import psycopg
 
-from service import golden, reader, source, versions, writer
+from service import check_schema, golden, reader, source, versions, writer
 
 RUN = pathlib.Path("runs") / os.environ.get("RUN", "direct-change")
 VARIANTS = ["a", "b", "c"]
@@ -85,18 +84,7 @@ def grid(slices):
 
 def buf():
     """buf breaking, each variant against version 1, once per rule category."""
-    out = {}
-    for v in ("v1", *VARIANTS):
-        subprocess.run(["buf", "build", f"schema/{v}", "-o", f"/tmp/{v}.binpb"], check=True)
-    for v in VARIANTS:
-        for c in CATEGORIES:
-            config = json.dumps({"version": "v2", "breaking": {"use": [c]}})
-            p = subprocess.run(["buf", "breaking", f"/tmp/{v}.binpb", "--against", "/tmp/v1.binpb", "--config", config],
-                               capture_output=True, text=True)
-            if p.returncode not in (0, 100):        # 100: breaking changes were found
-                sys.exit(f"buf breaking {v} {c}: {p.stderr}")
-            out[f"{v} {c}"] = p.stdout.strip().splitlines()
-    return out
+    return {f"{v} {c}": check_schema.breaking(v, "v1", c) for v in VARIANTS for c in CATEGORIES}
 
 
 def golden_records():
