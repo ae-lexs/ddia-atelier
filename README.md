@@ -10,6 +10,7 @@ Hands-on experiments with ideas from data-intensive systems. Each lab is a self-
 | [`metastable-lab/`](metastable-lab/) | **[Walkthrough](metastable-lab/docs/WALKTHROUGH.md)** | 2 | Can a metastable failure be reproduced in a small cached service, measured, and removed one mitigation at a time? | Sessions 1–4 done; ADR-001 accepted |
 | [`data-models-lab/`](data-models-lab/) | **[Walkthrough](data-models-lab/docs/WALKTHROUGH.md)** | 3, 5 | What does each data model make easy, painful or impossible for one domain, and what does a schema change cost in each? | Phase 2 done; ADR-001 and ADR-002 accepted |
 | [`derivation-lab/`](derivation-lab/) | **[Walkthrough](derivation-lab/docs/WALKTHROUGH.md)** | 4 | Which derived copy of one Postgres table (index, materialized view, columnar copy) earns its place for a read target and a freshness budget, and who pays for it? | ADR-001 accepted; repeat run pending |
+| [`evolution-lab/`](evolution-lab/) | [README](evolution-lab/README.md); no walkthrough yet | 5 | When a stored record's meaning or shape changes while old and new code run side by side, which check catches which break, and who pays for keeping every reader correct? | Raw data profiled; version 1 not built |
 
 New here? Pick a lab and open its walkthrough: it rebuilds the main idea step by step, from a clean clone, with Docker and `make`. Each lab's README opens with "Start here", which says what the lab is about and where everything is.
 
@@ -27,6 +28,7 @@ What Alexis read for each chapter. Full citations are in each lab's README.
 - **2. Defining Nonfunctional Requirements** ([`metastable-lab/`](metastable-lab/)): [The Tail at Scale](https://www.barroso.org/publications/TheTailAtScale.pdf); [Monitoring Distributed Systems (*Site Reliability Engineering*, ch. 6)](https://sre.google/sre-book/monitoring-distributed-systems/); [Addressing Cascading Failures (*Site Reliability Engineering*, ch. 22)](https://sre.google/sre-book/addressing-cascading-failures/); [Metastable Failures in the Wild](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang); [How Complex Systems Fail](https://how.complexsystems.fail/); [When Imperfect Systems are Good, Actually: Bluesky's Lossy Timelines](https://jazco.dev/2025/02/19/imperfection/).
 - **3. Data Models and Query Languages** ([`data-models-lab/`](data-models-lab/)): [A Relational Model of Data for Large Shared Data Banks](https://doi.org/10.1145/362384.362685); [Schemaless Data Structures](https://martinfowler.com/articles/schemaless/); [What Goes Around Comes Around... And Around...](https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf); [TAO: Facebook's Distributed Data Store for the Social Graph](https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson); [gh-ost: GitHub's online schema migration tool for MySQL](https://github.blog/news-insights/company-news/gh-ost-github-s-online-migration-tool-for-mysql/).
 - **4. Storage and Retrieval** ([`derivation-lab/`](derivation-lab/)): [Designing Access Methods: The RUM Conjecture](https://doi.org/10.5441/002/edbt.2016.42); [The Internals of PostgreSQL](https://www.interdb.jp/pg/); [Evolution of Development Priorities in Key-value Stores Serving Large-scale Applications: The RocksDB Experience](https://www.usenix.org/conference/fast21/presentation/dong); [Column-Stores vs. Row-Stores: How Different Are They Really?](https://doi.org/10.1145/1376616.1376712); [OLTP Through the Looking Glass, and What We Found There](https://doi.org/10.1145/1376616.1376713).
+- **5. Encoding and Evolution** ([`evolution-lab/`](evolution-lab/)): [Data on the Outside versus Data on the Inside](https://cacm.acm.org/?p=114230); [Ensuring rollback safety during deployments](https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments); [Understanding and Detecting Software Upgrade Failures in Distributed Systems](https://doi.org/10.1145/3477132.3483577); [APIs as infrastructure: future-proofing Stripe with versioning](https://stripe.com/blog/api-versioning); [Automating Large-Scale Data Quality Verification](https://doi.org/10.14778/3229863.3229867); [Online, Asynchronous Schema Change in F1](https://doi.org/10.14778/2536222.2536230).
 
 ## References
 
@@ -37,6 +39,7 @@ What Alexis read for each chapter. Full citations are in each lab's README.
 
 ## Changelog
 
+- **2026-12-29**: `evolution-lab` added; chapter 5 readings.
 - **2026-12-29**: Documentation is Markdown and PDF only; the seven HTML lecture pages are removed, and their PDF snapshots stay.
 - **2026-12-29**: `make check-labs` also checks a new lab's setup, folders, ADRs and reports; labs no longer generate PDFs.
 - **2026-12-29**: "Start here" in every lab; `make check-labs`, also in GitHub Actions.

@@ -1,0 +1,9 @@
+# The tools container. There is no long-running service yet: part A only reads files.
+
+services:
+  # Not started by `make up`: `docker compose run --rm tools ...` runs one command.
+  tools:
+    build: tools
+    profiles: [tools]
+    volumes:
+      - .:/lab
