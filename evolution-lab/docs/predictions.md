@@ -45,3 +45,8 @@ Agreed with Alexis on 2026-12-30, before the steps were written or run. Alexis c
 > Built in steps, change C keeps every reader correct through every step and every single rollback, and what it costs is extra storage and extra deployments.
 
 One wrong record at any step, or after rolling back any one step, disproves it. The steps are in [brief 02](briefs/BRIEF-02-the-change-in-steps.md). “Wrong” means the same as in the grid above.
+
+**Outcome,** added on 2026-12-30, after the run. The numbers are in [`reports/STEPS.md`](../reports/STEPS.md).
+
+- **Every reader stays correct: held.** 0 records are read wrongly by a live reader, in every step, half-moved state and rollback.
+- **It costs extra storage and extra deployments: incomplete.** It costs both, and also the writer's time while both fields are written, and the reader's time for as long as old records are kept.

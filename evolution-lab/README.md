@@ -6,20 +6,20 @@
 
 ## Start here
 
-**In short:** a taxi trip's money is stored as dollars (`23.75`) and has to become a whole number of cents plus a currency (`2375`, `usd`). You'll see what the real data holds, and then what breaks when old and new programs meet.
+**In short:** a taxi trip's money is stored as dollars (`23.75`) and has to become a whole number of cents plus a currency (`2375`, `usd`). You'll see what the real data holds, what breaks when old and new programs meet after one jump, and what the same change costs when it's made in steps.
 
 | I want to… | Go to | Needs |
 |---|---|---|
-| Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md), [`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md) | nothing |
+| Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md), [`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), [`STEPS.md`](reports/STEPS.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 5 GB of disk; the grid takes about 20 minutes |
 
 ## Status
 
-Brief 01 is done: version 1 matches the source, and the direct change was run three ways ([`reports/DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md)). Next, Alexis chooses what brief 02 builds. The walkthrough doesn't exist yet.
+Briefs 01 and 02 are done: the direct change breaks readers silently ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md)), and the same change in steps keeps every reader correct ([`STEPS.md`](reports/STEPS.md)). Next: the ADR, the walkthrough, the sources table and the practice card.
 
 ## Method
 
-The report's results are counts, which don't vary between runs. The one timing, reading the files, follows [protocol v1](../docs/measurement-protocol.md) §2, with a new container in place of a restarted engine.
+Most results are counts, which don't vary between runs. The timings, in `PROFILE.md` and in section 4 of `STEPS.md`, follow [protocol v1](../docs/measurement-protocol.md) §2, with a new container in place of a restarted engine.
 
 **Version 1**, as decided on 2026-12-29:
 
@@ -27,6 +27,7 @@ The report's results are counts, which don't vary between runs. The one timing, 
 - **Envelope:** [`postgres/schema.sql`](postgres/schema.sql). The record id is a row in a pinned file, not a trip. The time is the drop-off, New York local time without a zone.
 - **Reader:** trips, total money and congestion surcharge per day, with “surcharge not recorded” counted apart from zero. A null that is read as 0 is a wrong value.
 - **Version 2,** three variants in [`schema/a`](schema/a/trip.proto), [`b`](schema/b/trip.proto) and [`c`](schema/c/trip.proto). Their rules are in [`docs/predictions.md`](docs/predictions.md).
+- **The change in steps:** [`schema/steps`](schema/steps/trip.proto) holds both forms of the money. The reader takes the new field if it's there, and converts the old one if not.
 - **Golden records:** [`golden/v1.json`](golden/v1.json), nine stored records with the values a correct reader must return, taken from the source.
 
 ## Environment and baseline
@@ -58,6 +59,11 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | `make check-v1` | Compare version 1's report with the source, per day and to the cent, and write `reports/VERSION-1.md` |
 | `make direct-change` | The grid: every writer against every reader over every record, twice, into `runs/`, then `reports/DIRECT-CHANGE.md` (about 20 min) |
 | `make direct-change-report` | Only the report, from the committed run |
+| `make check-schema` | Check a schema change before it ships: `buf breaking`, golden records both ways, and both forms agree. Needs no database and no download. `CANDIDATE=a`, `b`, `c`, `wrong-unit-new` or `wrong-unit-old` checks a change that must fail |
+| `make check-schema-proof` | Every candidate at once: the steps must pass and the rest must fail |
+| `make steps` | The change in steps, twice, over every record: 27 to 40 min on this machine |
+| `make costs` | Time and disk for each form, one month, two sessions: about 20 min. Run it alone, after `make up` and `make fetch-data` |
+| `make steps-report` | Write `reports/STEPS.md` from the committed runs |
 | `make read SCHEMA=v1 STORED=1` | The reader's report as CSV, in `results/` |
 | `make check-golden SCHEMA=v1`, `make golden` | Read the golden records and compare; pick them again from the source |
 | `make estimate` | Time and disk for version 1 and three variants, from a 600,000-row sample |
@@ -79,8 +85,10 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | The three variants and the grid's rules | proposed by Claude, accepted by Alexis |
 | [Predictions](docs/predictions.md) | Alexis; the outcomes, Claude |
 | One hypothesis per brief, agreed before the run, from brief 02 on | Alexis |
-| Brief 01 | Claude |
-| Schema, writer, reader, checks, golden records, profile, findings, this README | Claude |
+| Change C for brief 02 | Alexis |
+| Brief 02's hypothesis | agreed with Alexis before the run |
+| Briefs 01 and 02 | Claude |
+| Schema, writer, reader, checks, the steps, the cost runs, golden records, profile, findings, this README | Claude |
 
 ## Data
 
@@ -97,13 +105,13 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 ├── compose.yaml, Makefile, .env.example   # Postgres and a tools container
 ├── tools/          # the tools image: Dockerfile, pyproject.toml, uv.lock
 ├── ingest/         # fetch.py, its pinned sources.json, profile.py
-├── schema/         # one folder per schema version: trip.proto
+├── schema/         # one folder per schema version, and steps/ with both forms: trip.proto
 ├── postgres/       # schema.sql, the table of envelopes
 ├── service/        # writer.py, reader.py, what each version knows (versions.py), and the checks
 ├── golden/         # the golden records
-├── measure/        # estimate.py (time and disk before loading), grid.py and its report
-├── reports/        # PROFILE.md, VERSION-1.md, DIRECT-CHANGE.md
-├── runs/           # raw output of the estimate and the grid
+├── measure/        # estimate.py (time and disk before loading), grid.py, steps.py, costs.py, and their reports
+├── reports/        # PROFILE.md, VERSION-1.md, DIRECT-CHANGE.md, STEPS.md
+├── runs/           # raw output of the estimate, the grid, the steps and the costs
 ├── docs/           # predictions.md, briefs/, findings/
 └── data/, logs/, results/    # downloads and scratch output (git-ignored)
 ```
@@ -116,9 +124,13 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 - **Version 1's report matches the source** on every day, on records, money and nulls ([`VERSION-1.md`](reports/VERSION-1.md)).
 - **No reader raised an error in any pairing.** When old and new meet in one jump, every break is silent ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 1).
-- **A new unit in the same field passes every schema check,** as predicted, and puts the report off by a factor of 100. Nothing in the lab's setup catches the old reader on new records ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), sections 1 and 3).
+- **A new unit in the same field passes every schema check,** as predicted, and puts the report off by a factor of 100. The golden records catch the new reader on old records; nothing in brief 01's setup caught the old reader on new ones ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), sections 1 and 3).
 - **A new type in the same field is read as empty,** in both directions, as predicted ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 2).
 - **Whether `buf` flags the new field depends on the rule category:** `FILE` and `PACKAGE` do, `WIRE_JSON` and `WIRE` don't ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 3).
+- **In steps, no live reader is wrong,** in any step, half-moved state or rollback ([`STEPS.md`](reports/STEPS.md), section 2).
+- **Version 1 readers can't return after the first record that holds only the new field,** and rolling the writers back doesn't reopen that ([`STEPS.md`](reports/STEPS.md), section 3).
+- **The steps cost more than storage and releases:** the writer pays while it writes both fields, and the reader pays for as long as old records are kept ([`STEPS.md`](reports/STEPS.md), section 4).
+- **Cents written into the old field get past `buf` and the golden records.** Only comparing both fields catches them ([`STEPS.md`](reports/STEPS.md), section 5).
 
 ## Findings
 
@@ -127,8 +139,8 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
-- The database volume is local; `make up && make write` rebuilds it.
-- Next: what brief 02 builds, and its one hypothesis.
+- The database volume is local; `make up && make write` rebuilds version 1's records.
+- Next: the ADR, the walkthrough, the sources table and the practice card.
 - The repo's template check fails for this lab until it has a walkthrough, so its commits stay local.
 
 ## References
@@ -151,6 +163,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 ## Changelog
 
+- **2026-12-30**: The change in steps: `make check-schema`, every step and rollback, costs, `STEPS.md`.
 - **2026-12-29**: The direct change, three ways: predictions, grid, `DIRECT-CHANGE.md`.
 - **2026-12-29**: Version 1: schema, envelopes, writer, reader, golden records, `VERSION-1.md`; two findings.
 - **2026-12-29**: Created: tools image, three pinned months of trips, `PROFILE.md`.

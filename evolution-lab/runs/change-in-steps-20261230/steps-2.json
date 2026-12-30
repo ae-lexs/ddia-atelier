@@ -1,0 +1,553 @@
+{
+ "steps": [
+  {
+   "state": "0",
+   "live readers": [
+    "v1"
+   ],
+   "live writers": [
+    "v1"
+   ],
+   "stored": {
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "1, half of the readers",
+   "live readers": [
+    "v1",
+    "both"
+   ],
+   "live writers": [
+    "v1"
+   ],
+   "stored": {
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "1, all readers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "v1"
+   ],
+   "stored": {
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "1, rolled back",
+   "live readers": [
+    "v1"
+   ],
+   "live writers": [
+    "v1"
+   ],
+   "stored": {
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "2, half of the writers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "v1",
+    "both"
+   ],
+   "stored": {
+    "both": {
+     "carry both forms": 5658193,
+     "forms disagree": 0,
+     "payload bytes": 471967408,
+     "records": 5658193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "both -> both": {
+     "error in the total, cents": 0,
+     "right": 5658193
+    },
+    "both -> v1": {
+     "error in the total, cents": 0,
+     "right": 5658193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "2, all writers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "both"
+   ],
+   "stored": {
+    "both": {
+     "carry both forms": 11458193,
+     "forms disagree": 0,
+     "payload bytes": 955943375,
+     "records": 11458193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "both -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "both -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "2, rolled back",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "v1"
+   ],
+   "stored": {
+    "both": {
+     "carry both forms": 11458193,
+     "forms disagree": 0,
+     "payload bytes": 955943375,
+     "records": 11458193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "both -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "both -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "3, half of the writers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "both",
+    "new"
+   ],
+   "stored": {
+    "both": {
+     "carry both forms": 11458193,
+     "forms disagree": 0,
+     "payload bytes": 955943375,
+     "records": 11458193
+    },
+    "new": {
+     "payload bytes": 332319934,
+     "records": 5658193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "both -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "both -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> both": {
+     "error in the total, cents": 0,
+     "right": 5658193
+    },
+    "new -> v1": {
+     "error in the total, cents": -17151376276,
+     "fare: recorded, read as not recorded": 5658193,
+     "surcharge: recorded, read as not recorded": 4200000,
+     "surcharge: right": 1458193,
+     "total: recorded, read as not recorded": 5658193,
+     "wrong value": 5658193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "3, all writers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "new"
+   ],
+   "stored": {
+    "both": {
+     "carry both forms": 11458193,
+     "forms disagree": 0,
+     "payload bytes": 955943375,
+     "records": 11458193
+    },
+    "new": {
+     "payload bytes": 673019546,
+     "records": 11458193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "both -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "both -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> v1": {
+     "error in the total, cents": -34785983311,
+     "fare: recorded, read as not recorded": 11458193,
+     "surcharge: recorded, read as not recorded": 8519595,
+     "surcharge: right": 2938598,
+     "total: recorded, read as not recorded": 11458193,
+     "wrong value": 11458193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "3, rolled back",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "both"
+   ],
+   "stored": {
+    "both": {
+     "carry both forms": 11458193,
+     "forms disagree": 0,
+     "payload bytes": 955943375,
+     "records": 11458193
+    },
+    "new": {
+     "payload bytes": 673019546,
+     "records": 11458193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "both -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "both -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> v1": {
+     "error in the total, cents": -34785983311,
+     "fare: recorded, read as not recorded": 11458193,
+     "surcharge: recorded, read as not recorded": 8519595,
+     "surcharge: right": 2938598,
+     "total: recorded, read as not recorded": 11458193,
+     "wrong value": 11458193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  }
+ ],
+ "without step 2": [
+  {
+   "state": "3, half of the writers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "v1",
+    "new"
+   ],
+   "stored": {
+    "new": {
+     "payload bytes": 332319934,
+     "records": 5658193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "new -> both": {
+     "error in the total, cents": 0,
+     "right": 5658193
+    },
+    "new -> v1": {
+     "error in the total, cents": -17151376276,
+     "fare: recorded, read as not recorded": 5658193,
+     "surcharge: recorded, read as not recorded": 4200000,
+     "surcharge: right": 1458193,
+     "total: recorded, read as not recorded": 5658193,
+     "wrong value": 5658193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "3, all writers",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "new"
+   ],
+   "stored": {
+    "new": {
+     "payload bytes": 673019546,
+     "records": 11458193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "new -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> v1": {
+     "error in the total, cents": -34785983311,
+     "fare: recorded, read as not recorded": 11458193,
+     "surcharge: recorded, read as not recorded": 8519595,
+     "surcharge: right": 2938598,
+     "total: recorded, read as not recorded": 11458193,
+     "wrong value": 11458193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  },
+  {
+   "state": "3, rolled back",
+   "live readers": [
+    "both"
+   ],
+   "live writers": [
+    "v1"
+   ],
+   "stored": {
+    "new": {
+     "payload bytes": 673019546,
+     "records": 11458193
+    },
+    "v1": {
+     "payload bytes": 804123511,
+     "records": 11458193
+    }
+   },
+   "read": {
+    "new -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "new -> v1": {
+     "error in the total, cents": -34785983311,
+     "fare: recorded, read as not recorded": 11458193,
+     "surcharge: recorded, read as not recorded": 8519595,
+     "surcharge: right": 2938598,
+     "total: recorded, read as not recorded": 11458193,
+     "wrong value": 11458193
+    },
+    "v1 -> both": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    },
+    "v1 -> v1": {
+     "error in the total, cents": 0,
+     "right": 11458193
+    }
+   }
+  }
+ ],
+ "sizes": {
+  "both 2026-05": {
+   "payload bytes": 342511670,
+   "records": 4090836
+  },
+  "both 2026-06": {
+   "payload bytes": 319767016,
+   "records": 3837248
+  },
+  "both 2026-07": {
+   "payload bytes": 293664689,
+   "records": 3530109
+  },
+  "new 2026-05": {
+   "payload bytes": 240657437,
+   "records": 4090836
+  },
+  "new 2026-06": {
+   "payload bytes": 225282820,
+   "records": 3837248
+  },
+  "new 2026-07": {
+   "payload bytes": 207079289,
+   "records": 3530109
+  },
+  "v1 2026-05": {
+   "payload bytes": 288121947,
+   "records": 4090836
+  },
+  "v1 2026-06": {
+   "payload bytes": 268970604,
+   "records": 3837248
+  },
+  "v1 2026-07": {
+   "payload bytes": 247030960,
+   "records": 3530109
+  }
+ }
+}

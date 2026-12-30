@@ -86,7 +86,7 @@ steps: .env ## Change C in steps, twice, over every record: each step, half-move
 # Session 2 runs the cells in reverse, so that no form always goes first. Each cell starts with a restarted Postgres.
 COST := $(COMPOSE) run --rm -T -e RUN=$(STEPS_RUN) -e WARM=$(WARM) tools python -m measure.costs
 costs: .env ## Time and disk for each form, one month, two sessions of 1 cold and WARM=10 warm runs, into runs/<STEPS_RUN>/costs/
-	set -e; cells=("write v1" "write both" "write new" "read v1 v1" "read v1 both" "read both both" "read new both"); \
+	set -eo pipefail; cells=("write v1" "write both" "write new" "read v1 v1" "read v1 both" "read both both" "read new both"); \
 	for s in 1 2; do for i in 0 1 2 3 4 5 6; do \
 	  c=$${cells[$$((s == 1 ? i : 6 - i))]}; \
 	  $(COMPOSE) restart postgres >/dev/null 2>&1; $(COMPOSE) up -d --wait postgres >/dev/null 2>&1; \
