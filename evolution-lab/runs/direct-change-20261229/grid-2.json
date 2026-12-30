@@ -1,0 +1,114 @@
+{
+ "v1 -> v1": {
+  "fare: right": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 2938598,
+  "report surcharge, cents": 1921693715,
+  "report total, cents": 34785983311,
+  "right": 11458193,
+  "surcharge: right": 11458193,
+  "total: right": 11458193
+ },
+ "v1 -> a": {
+  "fare: recorded, read as not recorded": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 11458193,
+  "report surcharge, cents": 0,
+  "report total, cents": 0,
+  "surcharge: recorded, read as not recorded": 8519595,
+  "surcharge: right": 2938598,
+  "total: recorded, read as not recorded": 11458193,
+  "wrong value": 11458193
+ },
+ "v1 -> b": {
+  "fare: read as another value": 11449364,
+  "fare: right": 8829,
+  "records": 11458193,
+  "report surcharge not recorded": 2938598,
+  "report surcharge, cents": 15373603,
+  "report total, cents": 348017065,
+  "right": 1569,
+  "surcharge: read as another value": 7756684,
+  "surcharge: right": 3701509,
+  "total: read as another value": 11456300,
+  "total: right": 1893,
+  "wrong value": 11456624
+ },
+ "v1 -> c": {
+  "fare: recorded, read as not recorded": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 11458193,
+  "report surcharge, cents": 0,
+  "report total, cents": 0,
+  "surcharge: recorded, read as not recorded": 8519595,
+  "surcharge: right": 2938598,
+  "total: recorded, read as not recorded": 11458193,
+  "wrong value": 11458193
+ },
+ "a -> v1": {
+  "fare: recorded, read as not recorded": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 11458193,
+  "report surcharge, cents": 0,
+  "report total, cents": 0,
+  "surcharge: recorded, read as not recorded": 8519595,
+  "surcharge: right": 2938598,
+  "total: recorded, read as not recorded": 11458193,
+  "wrong value": 11458193
+ },
+ "a -> a": {
+  "fare: right": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 2938598,
+  "report surcharge, cents": 1921693715,
+  "report total, cents": 34785983311,
+  "right": 11458193,
+  "surcharge: right": 11458193,
+  "total: right": 11458193
+ },
+ "b -> v1": {
+  "fare: read as another value": 11449364,
+  "fare: right": 8829,
+  "records": 11458193,
+  "report surcharge not recorded": 2938598,
+  "report surcharge, cents": 192169371500,
+  "report total, cents": 3478598331100,
+  "right": 1569,
+  "surcharge: read as another value": 7756684,
+  "surcharge: right": 3701509,
+  "total: read as another value": 11456300,
+  "total: right": 1893,
+  "wrong value": 11456624
+ },
+ "b -> b": {
+  "fare: right": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 2938598,
+  "report surcharge, cents": 1921693715,
+  "report total, cents": 34785983311,
+  "right": 11458193,
+  "surcharge: right": 11458193,
+  "total: right": 11458193
+ },
+ "c -> v1": {
+  "fare: recorded, read as not recorded": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 11458193,
+  "report surcharge, cents": 0,
+  "report total, cents": 0,
+  "surcharge: recorded, read as not recorded": 8519595,
+  "surcharge: right": 2938598,
+  "total: recorded, read as not recorded": 11458193,
+  "wrong value": 11458193
+ },
+ "c -> c": {
+  "fare: right": 11458193,
+  "records": 11458193,
+  "report surcharge not recorded": 2938598,
+  "report surcharge, cents": 1921693715,
+  "report total, cents": 34785983311,
+  "right": 11458193,
+  "surcharge: right": 11458193,
+  "total: right": 11458193
+ }
+}

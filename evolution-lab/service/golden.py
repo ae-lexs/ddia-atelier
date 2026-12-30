@@ -57,12 +57,24 @@ def make():
     print(f"wrote {FILE}: {len(out)} records")
 
 
-def check(code):
-    """[(record id, why, field, expected, what the reader returned)] for every difference."""
+def encoded_by(code):
+    """The same source rows, encoded by another writer: {record id: payload}."""
+    out = {}
+    for r in json.loads(FILE.read_text())["records"]:
+        month, n = r["record_id"].split("/")
+        (rid, *values), = source.rows(month, int(n) - 1, 1).iter_rows()
+        assert rid == r["record_id"]
+        out[rid] = code.encode(*values)
+    return out
+
+
+def check(code, payloads=None):
+    """[(record id, why, field, expected, what the reader returned)] for every difference.
+    Without `payloads`, the committed version 1 records are read."""
     wrong = []
     for r in json.loads(FILE.read_text())["records"]:
         try:
-            got = [None if c is None else f"{c / 100:.2f}" for c in code.decode(bytes.fromhex(r["payload_hex"]))]
+            got = [None if c is None else f"{c / 100:.2f}" for c in code.decode(payloads[r["record_id"]] if payloads else bytes.fromhex(r["payload_hex"]))]
         except Exception as e:
             got = [f"error: {type(e).__name__}"] * len(FIELDS)
         wrong += [(r["record_id"], r["why"], f, r["expected"][f], g) for f, g in zip(FIELDS, got) if g != r["expected"][f]]

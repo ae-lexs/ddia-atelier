@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+// A finished yellow taxi trip, as the TLC published it.
+//
+// The record id in the envelope, such as "2026-05/0000123", names a ROW in a
+// pinned source file: the file's month and the row's position in it, from 1.
+// It doesn't name a trip. The files have no trip id, and one trip can be two
+// rows (the second copies, or a charge and its refund).
+package taxi;
+
+message Trip {
+  // Variant C: version 1's money fields are gone, and their numbers and names can't be reused.
+  reserved 1, 2, 3;
+  reserved "total_amount", "fare_amount", "congestion_surcharge";
+
+  int32 vendor_id = 4;
+  int32 payment_type = 5;
+
+  // New York local time, WITHOUT a zone, as published: "2026-05-01 00:07:12".
+  // Not UTC, and not an instant: converting it needs the America/New_York rules.
+  string pickup_ny_local = 6;
+  string dropoff_ny_local = 7;
+
+  // Money in the currency's smallest unit: 2375 with "usd" is 23 dollars and 75 cents.
+  // `optional` keeps "not recorded" (absent) apart from zero (present, 0).
+  optional int64 total_minor = 8;
+  optional int64 fare_minor = 9;
+  optional int64 congestion_surcharge_minor = 10;
+  // ISO 4217 code in lower case, as in Stripe's API.
+  string currency = 11;
+}

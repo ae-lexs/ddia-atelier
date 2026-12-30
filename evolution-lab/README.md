@@ -10,12 +10,12 @@
 
 | I want to… | Go to | Needs |
 |---|---|---|
-| Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md) | nothing |
-| Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 2.5 GB of disk |
+| Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md), [`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md) | nothing |
+| Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 5 GB of disk; the grid takes about 20 minutes |
 
 ## Status
 
-Version 1 is built and matches the source to the cent ([`reports/VERSION-1.md`](reports/VERSION-1.md)). The direct change ([brief 01](docs/briefs/BRIEF-01-profile-and-direct-change.md), part B) waits for Alexis's predictions. The walkthrough doesn't exist yet.
+Brief 01 is done: version 1 matches the source, and the direct change was run three ways ([`reports/DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md)). Next, Alexis chooses what brief 02 builds. The walkthrough doesn't exist yet.
 
 ## Method
 
@@ -26,6 +26,7 @@ The report's results are counts, which don't vary between runs. The one timing, 
 - **Record:** [`schema/v1/trip.proto`](schema/v1/trip.proto). Total, fare and congestion surcharge as `optional double` dollars; vendor, payment type, pickup and drop-off.
 - **Envelope:** [`postgres/schema.sql`](postgres/schema.sql). The record id is a row in a pinned file, not a trip. The time is the drop-off, New York local time without a zone.
 - **Reader:** trips, total money and congestion surcharge per day, with “surcharge not recorded” counted apart from zero. A null that is read as 0 is a wrong value.
+- **Version 2,** three variants in [`schema/a`](schema/a/trip.proto), [`b`](schema/b/trip.proto) and [`c`](schema/c/trip.proto). Their rules are in [`docs/predictions.md`](docs/predictions.md).
 - **Golden records:** [`golden/v1.json`](golden/v1.json), nine stored records with the values a correct reader must return, taken from the source.
 
 ## Environment and baseline
@@ -55,6 +56,8 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | `make fetch-data` | Download May, June and July 2026 into `data/raw/` (about 200 MB), checked against pinned checksums |
 | `make write SCHEMA=v1` | Run the writer over every row: 11,458,193 records, 2.3 GB (under a minute) |
 | `make check-v1` | Compare version 1's report with the source, per day and to the cent, and write `reports/VERSION-1.md` |
+| `make direct-change` | The grid: every writer against every reader over every record, twice, into `runs/`, then `reports/DIRECT-CHANGE.md` (about 20 min) |
+| `make direct-change-report` | Only the report, from the committed run |
 | `make read SCHEMA=v1 STORED=1` | The reader's report as CSV, in `results/` |
 | `make check-golden SCHEMA=v1`, `make golden` | Read the golden records and compare; pick them again from the source |
 | `make estimate` | Time and disk for version 1 and three variants, from a 600,000-row sample |
@@ -73,7 +76,9 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | Protocol Buffers for the encoding | proposed by Claude, chosen by Alexis over Avro |
 | Version 1's fields and types, record id, time, months, store | proposed by Claude, accepted by Alexis with four conditions |
 | Null must reach the reader and be reported apart from zero; the time and the record id say what they are | Alexis |
-| The three variants | proposed by Claude; not yet run |
+| The three variants and the grid's rules | proposed by Claude, accepted by Alexis |
+| [Predictions](docs/predictions.md) | Alexis; the outcomes, Claude |
+| One hypothesis per brief, agreed before the run, from brief 02 on | Alexis |
 | Brief 01 | Claude |
 | Schema, writer, reader, checks, golden records, profile, findings, this README | Claude |
 
@@ -96,10 +101,10 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 ├── postgres/       # schema.sql, the table of envelopes
 ├── service/        # writer.py, reader.py, what each version knows (versions.py), and the checks
 ├── golden/         # the golden records
-├── measure/        # estimate.py, time and disk before loading
-├── reports/        # PROFILE.md, VERSION-1.md
-├── runs/           # raw output of the estimate
-├── docs/           # briefs/, findings/
+├── measure/        # estimate.py (time and disk before loading), grid.py and its report
+├── reports/        # PROFILE.md, VERSION-1.md, DIRECT-CHANGE.md
+├── runs/           # raw output of the estimate and the grid
+├── docs/           # predictions.md, briefs/, findings/
 └── data/, logs/, results/    # downloads and scratch output (git-ignored)
 ```
 
@@ -110,6 +115,10 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 - **The second copies of July show in the pair count,** and not in the row count, the totals or the null rates ([`PROFILE.md`](reports/PROFILE.md), section 3).
 
 - **Version 1's report matches the source** on every day, on records, money and nulls ([`VERSION-1.md`](reports/VERSION-1.md)).
+- **No reader raised an error in any pairing.** When old and new meet in one jump, every break is silent ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 1).
+- **A new unit in the same field passes every schema check,** as predicted, and puts the report off by a factor of 100. Nothing in the lab's setup catches the old reader on new records ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), sections 1 and 3).
+- **A new type in the same field is read as empty,** in both directions, as predicted ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 2).
+- **Whether `buf` flags the new field depends on the rule category:** `FILE` and `PACKAGE` do, `WIRE_JSON` and `WIRE` don't ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 3).
 
 ## Findings
 
@@ -119,7 +128,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - The database volume is local; `make up && make write` rebuilds it.
-- Next: Alexis's predictions, then the grid of [brief 01](docs/briefs/BRIEF-01-profile-and-direct-change.md).
+- Next: what brief 02 builds, and its one hypothesis.
 - The repo's template check fails for this lab until it has a walkthrough, so its commits stay local.
 
 ## References
@@ -142,5 +151,6 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 ## Changelog
 
+- **2026-12-29**: The direct change, three ways: predictions, grid, `DIRECT-CHANGE.md`.
 - **2026-12-29**: Version 1: schema, envelopes, writer, reader, golden records, `VERSION-1.md`; two findings.
 - **2026-12-29**: Created: tools image, three pinned months of trips, `PROFILE.md`.

@@ -40,7 +40,49 @@ class V1:
                 round(t.congestion_surcharge * 100) if t.HasField("congestion_surcharge") else None)
 
 
-VERSIONS = {"v1": V1}
+def cents(dollars):
+    return None if dollars is None else round(dollars * 100)
+
+
+class V2(V1):
+    """What the three variants share: the source's dollars are written as whole cents, and read back as they are."""
+    number = 2
+    schema = None
+    fields = ("total_amount", "fare_amount", "congestion_surcharge")
+    unit = staticmethod(cents)
+    extra = {}
+
+    def __init__(self):
+        self.Trip = message(self.schema)
+
+    def encode(self, total, fare, surcharge, vendor, payment, pickup, dropoff):
+        money = dict(zip(self.fields, map(self.unit, (total, fare, surcharge))))
+        return self.Trip(**money, **self.extra, vendor_id=vendor, payment_type=payment,
+                         pickup_ny_local=pickup, dropoff_ny_local=dropoff).SerializeToString()
+
+    def decode(self, payload):
+        t = self.Trip.FromString(payload)
+        return tuple(round(getattr(t, f)) if t.HasField(f) else None for f in self.fields)
+
+
+class A(V2):
+    """New type, same field: int64 cents."""
+    schema = "a"
+
+
+class B(V2):
+    """New unit, same type: a double that holds cents."""
+    schema = "b"
+
+
+class C(V2):
+    """New fields and a currency. The reader doesn't check the currency."""
+    schema = "c"
+    fields = ("total_minor", "fare_minor", "congestion_surcharge_minor")
+    extra = {"currency": "usd"}
+
+
+VERSIONS = {"v1": V1, "a": A, "b": B, "c": C}
 
 
 def current():

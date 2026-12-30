@@ -1,0 +1,1014 @@
+{
+ "v1 -> v1": {
+  "records wrong": 0,
+  "values": []
+ },
+ "v1 -> a": {
+  "records wrong": 9,
+  "values": [
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "total_amount",
+    "49.81",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "fare_amount",
+    "27.50",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "total_amount",
+    "52.12",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "fare_amount",
+    "42.72",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "total_amount",
+    "45.40",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "fare_amount",
+    "35.90",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "total_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "fare_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "total_amount",
+    "-18.55",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "fare_amount",
+    "-12.80",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "congestion_surcharge",
+    "-2.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "total_amount",
+    "7053.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "fare_amount",
+    "7045.00",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "total_amount",
+    "-1815.18",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "fare_amount",
+    "-1683.70",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "total_amount",
+    "24.94",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "total_amount",
+    "24.40",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ]
+  ]
+ },
+ "v1 -> b": {
+  "records wrong": 8,
+  "values": [
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "total_amount",
+    "49.81",
+    "0.50"
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "fare_amount",
+    "27.50",
+    "0.28"
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "congestion_surcharge",
+    "2.50",
+    "0.02"
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "total_amount",
+    "52.12",
+    "0.52"
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "fare_amount",
+    "42.72",
+    "0.43"
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "total_amount",
+    "45.40",
+    "0.45"
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "fare_amount",
+    "35.90",
+    "0.36"
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "total_amount",
+    "-18.55",
+    "-0.19"
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "fare_amount",
+    "-12.80",
+    "-0.13"
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "congestion_surcharge",
+    "-2.50",
+    "-0.02"
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "total_amount",
+    "7053.50",
+    "70.54"
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "fare_amount",
+    "7045.00",
+    "70.45"
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "total_amount",
+    "-1815.18",
+    "-18.15"
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "fare_amount",
+    "-1683.70",
+    "-16.84"
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "total_amount",
+    "24.94",
+    "0.25"
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "fare_amount",
+    "19.65",
+    "0.20"
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "total_amount",
+    "24.40",
+    "0.24"
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "fare_amount",
+    "19.65",
+    "0.20"
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "congestion_surcharge",
+    "2.50",
+    "0.02"
+   ]
+  ]
+ },
+ "v1 -> c": {
+  "records wrong": 9,
+  "values": [
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "total_amount",
+    "49.81",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "fare_amount",
+    "27.50",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "total_amount",
+    "52.12",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "fare_amount",
+    "42.72",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "total_amount",
+    "45.40",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "fare_amount",
+    "35.90",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "total_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "fare_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "total_amount",
+    "-18.55",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "fare_amount",
+    "-12.80",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "congestion_surcharge",
+    "-2.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "total_amount",
+    "7053.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "fare_amount",
+    "7045.00",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "total_amount",
+    "-1815.18",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "fare_amount",
+    "-1683.70",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "total_amount",
+    "24.94",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "total_amount",
+    "24.40",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ]
+  ]
+ },
+ "a -> v1": {
+  "records wrong": 9,
+  "values": [
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "total_amount",
+    "49.81",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "fare_amount",
+    "27.50",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "total_amount",
+    "52.12",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "fare_amount",
+    "42.72",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "total_amount",
+    "45.40",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "fare_amount",
+    "35.90",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "total_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "fare_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "total_amount",
+    "-18.55",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "fare_amount",
+    "-12.80",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "congestion_surcharge",
+    "-2.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "total_amount",
+    "7053.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "fare_amount",
+    "7045.00",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "total_amount",
+    "-1815.18",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "fare_amount",
+    "-1683.70",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "total_amount",
+    "24.94",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "total_amount",
+    "24.40",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ]
+  ]
+ },
+ "a -> a": {
+  "records wrong": 0,
+  "values": []
+ },
+ "b -> v1": {
+  "records wrong": 8,
+  "values": [
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "total_amount",
+    "49.81",
+    "4981.00"
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "fare_amount",
+    "27.50",
+    "2750.00"
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "congestion_surcharge",
+    "2.50",
+    "250.00"
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "total_amount",
+    "52.12",
+    "5212.00"
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "fare_amount",
+    "42.72",
+    "4272.00"
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "total_amount",
+    "45.40",
+    "4540.00"
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "fare_amount",
+    "35.90",
+    "3590.00"
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "total_amount",
+    "-18.55",
+    "-1855.00"
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "fare_amount",
+    "-12.80",
+    "-1280.00"
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "congestion_surcharge",
+    "-2.50",
+    "-250.00"
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "total_amount",
+    "7053.50",
+    "705350.00"
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "fare_amount",
+    "7045.00",
+    "704500.00"
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "total_amount",
+    "-1815.18",
+    "-181518.00"
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "fare_amount",
+    "-1683.70",
+    "-168370.00"
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "total_amount",
+    "24.94",
+    "2494.00"
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "fare_amount",
+    "19.65",
+    "1965.00"
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "total_amount",
+    "24.40",
+    "2440.00"
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "fare_amount",
+    "19.65",
+    "1965.00"
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "congestion_surcharge",
+    "2.50",
+    "250.00"
+   ]
+  ]
+ },
+ "b -> b": {
+  "records wrong": 0,
+  "values": []
+ },
+ "c -> v1": {
+  "records wrong": 9,
+  "values": [
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "total_amount",
+    "49.81",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "fare_amount",
+    "27.50",
+    null
+   ],
+   [
+    "2026-05/0000002",
+    "an ordinary trip",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "total_amount",
+    "52.12",
+    null
+   ],
+   [
+    "2026-05/3135466",
+    "null: the congestion surcharge wasn't recorded",
+    "fare_amount",
+    "42.72",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "total_amount",
+    "45.40",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "fare_amount",
+    "35.90",
+    null
+   ],
+   [
+    "2026-05/0000001",
+    "zero: the congestion surcharge was recorded as 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "total_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "fare_amount",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0006398",
+    "zero: the whole trip was charged 0",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "total_amount",
+    "-18.55",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "fare_amount",
+    "-12.80",
+    null
+   ],
+   [
+    "2026-05/0000027",
+    "a negative fare",
+    "congestion_surcharge",
+    "-2.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "total_amount",
+    "7053.50",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "fare_amount",
+    "7045.00",
+    null
+   ],
+   [
+    "2026-06/0625969",
+    "the largest fare",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "total_amount",
+    "-1815.18",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "fare_amount",
+    "-1683.70",
+    null
+   ],
+   [
+    "2026-06/1392458",
+    "the most negative total",
+    "congestion_surcharge",
+    "0.00",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "total_amount",
+    "24.94",
+    null
+   ],
+   [
+    "2026-07/2904614",
+    "one trip, first of two rows (Flex Fare)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "total_amount",
+    "24.40",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "fare_amount",
+    "19.65",
+    null
+   ],
+   [
+    "2026-07/0906014",
+    "one trip, second of two rows (credit card)",
+    "congestion_surcharge",
+    "2.50",
+    null
+   ]
+  ]
+ },
+ "c -> c": {
+  "records wrong": 0,
+  "values": []
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "a FILE": [
+  "trip.proto:14:12:Field \"1\" with name \"total_amount\" on message \"Trip\" changed type from \"double\" to \"int64\".",
+  "trip.proto:15:12:Field \"2\" with name \"fare_amount\" on message \"Trip\" changed type from \"double\" to \"int64\".",
+  "trip.proto:16:12:Field \"3\" with name \"congestion_surcharge\" on message \"Trip\" changed type from \"double\" to \"int64\"."
+ ],
+ "a PACKAGE": [
+  "trip.proto:14:12:Field \"1\" with name \"total_amount\" on message \"Trip\" changed type from \"double\" to \"int64\".",
+  "trip.proto:15:12:Field \"2\" with name \"fare_amount\" on message \"Trip\" changed type from \"double\" to \"int64\".",
+  "trip.proto:16:12:Field \"3\" with name \"congestion_surcharge\" on message \"Trip\" changed type from \"double\" to \"int64\"."
+ ],
+ "a WIRE_JSON": [
+  "trip.proto:14:12:Field \"1\" with name \"total_amount\" on message \"Trip\" changed type from \"double\" to \"int64\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules and https://developers.google.com/protocol-buffers/docs/proto3#json for JSON compatibility rules.",
+  "trip.proto:15:12:Field \"2\" with name \"fare_amount\" on message \"Trip\" changed type from \"double\" to \"int64\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules and https://developers.google.com/protocol-buffers/docs/proto3#json for JSON compatibility rules.",
+  "trip.proto:16:12:Field \"3\" with name \"congestion_surcharge\" on message \"Trip\" changed type from \"double\" to \"int64\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules and https://developers.google.com/protocol-buffers/docs/proto3#json for JSON compatibility rules."
+ ],
+ "a WIRE": [
+  "trip.proto:14:12:Field \"1\" with name \"total_amount\" on message \"Trip\" changed type from \"double\" to \"int64\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules.",
+  "trip.proto:15:12:Field \"2\" with name \"fare_amount\" on message \"Trip\" changed type from \"double\" to \"int64\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules.",
+  "trip.proto:16:12:Field \"3\" with name \"congestion_surcharge\" on message \"Trip\" changed type from \"double\" to \"int64\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules."
+ ],
+ "b FILE": [],
+ "b PACKAGE": [],
+ "b WIRE_JSON": [],
+ "b WIRE": [],
+ "c FILE": [
+  "trip.proto:11:1:Previously present field \"1\" with name \"total_amount\" on message \"Trip\" was deleted.",
+  "trip.proto:11:1:Previously present field \"2\" with name \"fare_amount\" on message \"Trip\" was deleted.",
+  "trip.proto:11:1:Previously present field \"3\" with name \"congestion_surcharge\" on message \"Trip\" was deleted."
+ ],
+ "c PACKAGE": [
+  "trip.proto:11:1:Previously present field \"1\" with name \"total_amount\" on message \"Trip\" was deleted.",
+  "trip.proto:11:1:Previously present field \"2\" with name \"fare_amount\" on message \"Trip\" was deleted.",
+  "trip.proto:11:1:Previously present field \"3\" with name \"congestion_surcharge\" on message \"Trip\" was deleted."
+ ],
+ "c WIRE_JSON": [],
+ "c WIRE": []
+}

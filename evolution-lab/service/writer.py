@@ -4,6 +4,7 @@ Replaces whatever that schema version already holds.
 """
 
 import multiprocessing
+import os
 import time
 
 import psycopg
@@ -34,18 +35,23 @@ def write(job, table="trip_records"):
     return df.height
 
 
-def main():
-    source.check_pins()
+def write_all():
+    """Every source row, in the version SCHEMA names. Returns the number written."""
     number = versions.current().number
     with psycopg.connect(autocommit=True) as conn:
         if not conn.execute("SELECT to_regclass('trip_records')").fetchone()[0]:
             conn.execute(open("postgres/schema.sql").read())
         conn.execute(f"TRUNCATE trip_records_{number}")
-        t = time.perf_counter()
         with multiprocessing.get_context("spawn").Pool(WORKERS, start) as pool:
             n = sum(pool.imap_unordered(write, source.slices(SLICE)))
-        print(f"wrote {n:,} records as schema version {number} in {time.perf_counter() - t:.0f} s")
         conn.execute(f"VACUUM ANALYZE trip_records_{number}")
+    return n
+
+
+def main():
+    source.check_pins()
+    t = time.perf_counter()
+    print(f"wrote {write_all():,} records with version {os.environ['SCHEMA']} in {time.perf_counter() - t:.0f} s")
 
 
 if __name__ == "__main__":
