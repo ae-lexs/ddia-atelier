@@ -31,7 +31,17 @@ By cell of the grid in [brief 01](briefs/BRIEF-01-profile-and-direct-change.md),
 
 Added on 2026-12-29, after the run. The numbers are in [`reports/DIRECT-CHANGE.md`](../reports/DIRECT-CHANGE.md).
 
-- **B gets past every shape check: held.** `buf breaking` reports nothing for B in any category. C also gets past two of the four, `WIRE_JSON` and `WIRE`, which the prediction doesn't mention.
+- **B gets past every shape check: held in one direction only.** `buf breaking` reports nothing for B in any category. The golden records do catch it when a new reader opens old records (8 of 9 are read wrongly). When an old reader opens new records, nothing catches it. C also gets past two of `buf`'s four categories, `WIRE_JSON` and `WIRE`, which the prediction doesn't mention.
 - **A is read as empty, both ways: held.** In every record, the total and the fare are read as “not recorded”, by the new reader and by the old one. The parser raises no error.
 
 From brief 02 on, there is no prediction grid: each brief tests one hypothesis, agreed before the run (Alexis, 2026-12-29).
+
+**Corrected on 2026-12-30, by Alexis:** the outcome for B said only “held”. It left out that the golden records caught it in one direction.
+
+## Brief 02: one hypothesis
+
+Agreed with Alexis on 2026-12-30, before the steps were written or run. Alexis chose change C for this brief: a new field, both fields written for a while, and the old one no longer written at the end.
+
+> Built in steps, change C keeps every reader correct through every step and every single rollback, and what it costs is extra storage and extra deployments.
+
+One wrong record at any step, or after rolling back any one step, disproves it. The steps are in [brief 02](briefs/BRIEF-02-the-change-in-steps.md). “Wrong” means the same as in the grid above.
