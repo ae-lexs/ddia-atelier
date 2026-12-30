@@ -49,4 +49,4 @@ One wrong record at any step, or after rolling back any one step, disproves it. 
 **Outcome,** added on 2026-12-30, after the run. The numbers are in [`reports/STEPS.md`](../reports/STEPS.md).
 
 - **Every reader stays correct: held.** 0 records are read wrongly by a live reader, in every step, half-moved state and rollback.
-- **It costs extra storage and extra deployments: incomplete.** It costs both, and also the writer's time while both fields are written, and the reader's time for as long as old records are kept.
+- **It costs extra storage and extra deployments: incomplete.** It costs both, and also the reader's time for as long as old records are kept. (First written with the writer's time as well. The clean clone didn't reproduce that difference, so it was withdrawn the same day.)

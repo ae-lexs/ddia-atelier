@@ -129,7 +129,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 - **Whether `buf` flags the new field depends on the rule category:** `FILE` and `PACKAGE` do, `WIRE_JSON` and `WIRE` don't ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), section 3).
 - **In steps, no live reader is wrong,** in any step, half-moved state or rollback ([`STEPS.md`](reports/STEPS.md), section 2).
 - **Version 1 readers can't return after the first record that holds only the new field,** and rolling the writers back doesn't reopen that ([`STEPS.md`](reports/STEPS.md), section 3).
-- **The steps cost more than storage and releases:** the writer pays while it writes both fields, and the reader pays for as long as old records are kept ([`STEPS.md`](reports/STEPS.md), section 4).
+- **The steps cost more than storage and releases:** the reader pays for as long as old records are kept. The writer's time didn't differ beyond the noise ([`STEPS.md`](reports/STEPS.md), section 4).
 - **Cents written into the old field get past `buf` and the golden records.** Only comparing both fields catches them ([`STEPS.md`](reports/STEPS.md), section 5).
 
 ## Findings

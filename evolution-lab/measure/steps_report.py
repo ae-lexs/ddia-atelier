@@ -64,8 +64,8 @@ def main():
     disk = {f: statistics.mean(c["disk_bytes"] for c in cost["write", f, None].values()) / m for f in NAMES}
 
     def more(a, b):
-        """How much longer cell a takes than cell b: the medians of the same session, compared in each session."""
-        return span([(statistics.median(cost[a][s]["warm_s"]) / statistics.median(cost[b][s]["warm_s"]) - 1) * 100 for s in cost[a]], "{:.0f}%")
+        """How much longer cell a takes than cell b, in %: the medians of the same session, compared in each session."""
+        return [(statistics.median(cost[a][s]["warm_s"]) / statistics.median(cost[b][s]["warm_s"]) - 1) * 100 for s in cost[a]]
 
     old_w, both_w, new_w = (("write", f, None) for f in NAMES)
     converts, direct = ("read", "v1", "both"), ("read", "new", "both")
@@ -84,11 +84,14 @@ def main():
     else:
         w(f"**Readers stay correct: held.** In all {len(steps)} states, the live readers read 0 records wrongly. The whole sequence ran twice, with identical counts.")
     w()
-    w(f"**What it costs: the hypothesis is incomplete.** Step 2 does take extra storage, {disk['both'] - disk['v1']:.0f} bytes per record on disk ({(disk['both'] / disk['v1'] - 1) * 100:.0f}%), and there are 2 extra releases. It leaves out two costs in time:")
+    w(f"**What it costs: the hypothesis is incomplete.** Step 2 does take extra storage, {disk['both'] - disk['v1']:.0f} bytes per record on disk ({(disk['both'] / disk['v1'] - 1) * 100:.0f}%), and there are 2 extra releases. It leaves out the reader's time:")
     w()
-    w(f"- **The writer pays during step 2:** writing both fields takes {more(both_w, old_w)} longer than writing the old one.")
-    w(f"- **The reader pays for as long as old records are kept:** reading them with the conversion takes {more(converts, direct)} longer than reading records with only the new field. "
-      f"Size doesn't explain it: records with both fields are the largest, and need no conversion, and they read about as fast as the smallest ({more(('read', 'both', 'both'), direct)}).")
+    slower, writing, larger = more(converts, direct), more(both_w, old_w), more(("read", "both", "both"), direct)
+    if min(slower) <= 0 or min(writing) > 0:
+        raise SystemExit("the timings no longer support the sentences below: rewrite them")
+    w(f"- **The reader pays for as long as old records are kept:** reading them with the conversion takes {span(slower, '{:.0f}%')} longer than reading records with only the new field, and is slower in all {len(slower)} sessions. "
+      f"Part of that may be size: records with both fields, which are larger and need no conversion, took {span(larger, '{:+.0f}%')}.")
+    w(f"- **No cost in the writer's time was established:** writing both fields took {span(writing, '{:+.0f}%')} against writing the old one, depending on the session. The difference between forms is smaller than the variation between sessions.")
     w()
     w(f"After step 3 the storage cost reverses: a record with only the new field takes {disk['v1'] - disk['new']:.0f} bytes less on disk than an old one.")
     w()
@@ -141,8 +144,8 @@ def main():
     w()
     w("### The timings")
     w()
-    w(f"[Protocol v1](../../docs/measurement-protocol.md) §2, profile A: {month['month']}, {m:,} records, two sessions, each with 1 cold run after a restart of Postgres and {warm_runs} warm runs. "
-      "The table above gives the range of the two sessions' warm medians. Percentages compare cells within a session, because one session can be slower than the other as a whole. The clock covers the lab's own services, with six worker processes, so a write includes reading the source file and encoding. "
+    w(f"[Protocol v1](../../docs/measurement-protocol.md) §2, profile A: {month['month']}, {m:,} records, {len(cost[old_w])} sessions, each with 1 cold run after a restart of Postgres and {warm_runs} warm runs. "
+      "The table above gives the range of the sessions' warm medians. `make costs` runs two sessions, the second with the cells in reverse order. Sessions 3 and 4 are the same command in a clean clone. Percentages compare cells within a session, because one session can be slower than the other as a whole. The clock covers the lab's own services, with six worker processes, so a write includes reading the source file and encoding. "
       "One deviation: the services open a connection per 200,000 rows inside the clock, in every cell alike.")
     w()
     rows = []
