@@ -1,0 +1,113 @@
+{
+  "note": "Money in US dollars, from the source file. null: not recorded. The time is New York local time, without a zone. record_id is a row in a pinned file, not a trip.",
+  "records": [
+    {
+      "why": "an ordinary trip",
+      "record_id": "2026-05/0000002",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-05-01 00:59:47",
+      "payload_hex": "0948e17a14aee74840110000000000803b40190000000000000440200228013213323032362d30352d30312030303a33373a30353a13323032362d30352d30312030303a35393a3437",
+      "expected": {
+        "total_amount": "49.81",
+        "fare_amount": "27.50",
+        "congestion_surcharge": "2.50"
+      }
+    },
+    {
+      "why": "null: the congestion surcharge wasn't recorded",
+      "record_id": "2026-05/3135466",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-05-01 00:38:46",
+      "payload_hex": "098fc2f5285c0f4a40115c8fc2f5285c454020023213323032362d30352d30312030303a30313a31353a13323032362d30352d30312030303a33383a3436",
+      "expected": {
+        "total_amount": "52.12",
+        "fare_amount": "42.72",
+        "congestion_surcharge": null
+      }
+    },
+    {
+      "why": "zero: the congestion surcharge was recorded as 0",
+      "record_id": "2026-05/0000001",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-05-01 00:32:48",
+      "payload_hex": "093333333333b34640113333333333f34140190000000000000000200228023213323032362d30352d30312030303a30343a35393a13323032362d30352d30312030303a33323a3438",
+      "expected": {
+        "total_amount": "45.40",
+        "fare_amount": "35.90",
+        "congestion_surcharge": "0.00"
+      }
+    },
+    {
+      "why": "zero: the whole trip was charged 0",
+      "record_id": "2026-05/0006398",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-05-01 05:44:57",
+      "payload_hex": "090000000000000000110000000000000000190000000000000000200228023213323032362d30352d30312030353a34343a33383a13323032362d30352d30312030353a34343a3537",
+      "expected": {
+        "total_amount": "0.00",
+        "fare_amount": "0.00",
+        "congestion_surcharge": "0.00"
+      }
+    },
+    {
+      "why": "a negative fare",
+      "record_id": "2026-05/0000027",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-05-01 00:25:27",
+      "payload_hex": "09cdcccccccc8c32c0119a999999999929c01900000000000004c0200228043213323032362d30352d30312030303a31333a33363a13323032362d30352d30312030303a32353a3237",
+      "expected": {
+        "total_amount": "-18.55",
+        "fare_amount": "-12.80",
+        "congestion_surcharge": "-2.50"
+      }
+    },
+    {
+      "why": "the largest fare",
+      "record_id": "2026-06/0625969",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-06-07 07:16:20",
+      "payload_hex": "0900000000808dbb4011000000000085bb40190000000000000000200728043213323032362d30362d30372030373a31363a32303a13323032362d30362d30372030373a31363a3230",
+      "expected": {
+        "total_amount": "7053.50",
+        "fare_amount": "7045.00",
+        "congestion_surcharge": "0.00"
+      }
+    },
+    {
+      "why": "the most negative total",
+      "record_id": "2026-06/1392458",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-06-15 03:56:23",
+      "payload_hex": "091f85eb51b85c9cc011cdcccccccc4e9ac0190000000000000000200228023213323032362d30362d31342032333a34383a31323a13323032362d30362d31352030333a35363a3233",
+      "expected": {
+        "total_amount": "-1815.18",
+        "fare_amount": "-1683.70",
+        "congestion_surcharge": "0.00"
+      }
+    },
+    {
+      "why": "one trip, first of two rows (Flex Fare)",
+      "record_id": "2026-07/2904614",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-07-13 00:17:11",
+      "payload_hex": "09713d0ad7a3f03840116666666666a6334020013213323032362d30372d31332030303a30313a30313a13323032362d30372d31332030303a31373a3131",
+      "expected": {
+        "total_amount": "24.94",
+        "fare_amount": "19.65",
+        "congestion_surcharge": null
+      }
+    },
+    {
+      "why": "one trip, second of two rows (credit card)",
+      "record_id": "2026-07/0906014",
+      "schema_version": 1,
+      "true_at_ny_local": "2026-07-13 00:17:11",
+      "payload_hex": "096666666666663840116666666666a63340190000000000000440200128013213323032362d30372d31332030303a30313a30313a13323032362d30372d31332030303a31373a3131",
+      "expected": {
+        "total_amount": "24.40",
+        "fare_amount": "19.65",
+        "congestion_surcharge": "2.50"
+      }
+    }
+  ]
+}

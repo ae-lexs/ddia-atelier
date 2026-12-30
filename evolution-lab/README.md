@@ -10,16 +10,23 @@
 
 | I want to… | Go to | Needs |
 |---|---|---|
-| Check the numbers | [`PROFILE.md`](reports/PROFILE.md) | nothing |
-| Run the experiments | [Run it](#run-it) | Docker; a 200 MB download |
+| Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md) | nothing |
+| Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 2.5 GB of disk |
 
 ## Status
 
-The raw data is profiled ([`reports/PROFILE.md`](reports/PROFILE.md)). Version 1 and the direct change ([brief 01](docs/briefs/BRIEF-01-profile-and-direct-change.md), part B) wait for Alexis's decisions. The walkthrough doesn't exist yet.
+Version 1 is built and matches the source to the cent ([`reports/VERSION-1.md`](reports/VERSION-1.md)). The direct change ([brief 01](docs/briefs/BRIEF-01-profile-and-direct-change.md), part B) waits for Alexis's predictions. The walkthrough doesn't exist yet.
 
 ## Method
 
 The report's results are counts, which don't vary between runs. The one timing, reading the files, follows [protocol v1](../docs/measurement-protocol.md) §2, with a new container in place of a restarted engine.
+
+**Version 1**, as decided on 2026-12-29:
+
+- **Record:** [`schema/v1/trip.proto`](schema/v1/trip.proto). Total, fare and congestion surcharge as `optional double` dollars; vendor, payment type, pickup and drop-off.
+- **Envelope:** [`postgres/schema.sql`](postgres/schema.sql). The record id is a row in a pinned file, not a trip. The time is the drop-off, New York local time without a zone.
+- **Reader:** trips, total money and congestion surcharge per day, with “surcharge not recorded” counted apart from zero. A null that is read as 0 is a wrong value.
+- **Golden records:** [`golden/v1.json`](golden/v1.json), nine stored records with the values a correct reader must return, taken from the source.
 
 ## Environment and baseline
 
@@ -27,26 +34,32 @@ The report's results are counts, which don't vary between runs. The one timing, 
 |---|---|---|
 | CPUs | 10 | `docker info` |
 | VM memory | 8,321,712,128 bytes (≈7.75 GiB) | `docker info` |
-| Container limits | tools: none | `compose.yaml` |
-| Engine memory | no engine yet | |
+| Container limits | Postgres 3 GiB memory, no CPU limit; tools: none | `compose.yaml` |
+| Engine memory | `shared_buffers` 1 GB; the rest are defaults | `compose.yaml` |
 | Measured | 2026-12-29 | |
 
 | Piece | Version |
 |---|---|
-| Tools image | Python 3.15.3, uv 0.14.0; `polars` 2.2.0, locked in `tools/uv.lock` |
+| Postgres | 19.0 |
+| Tools image | Python 3.15.3, uv 0.14.0, `buf` 1.76.0; `polars` 2.2.0, `protobuf` 7.37.1, `psycopg` 3.3.11, locked in `tools/uv.lock` |
 
 **Host dependencies:** none beyond Docker and `make`. No port is published.
 
 ## Run it
 
-From an empty checkout, run the first three commands in order. `make help` lists every target.
+From an empty checkout, run the first four commands in order; `make profile` needs only the first two. `make help` lists every target.
 
 | Command | What it does |
 |---|---|
-| `make up` | Build the tools image; there is no service to start yet |
+| `make up` | Start Postgres, wait until healthy, build the tools image |
 | `make fetch-data` | Download May, June and July 2026 into `data/raw/` (about 200 MB), checked against pinned checksums |
+| `make write SCHEMA=v1` | Run the writer over every row: 11,458,193 records, 2.3 GB (under a minute) |
+| `make check-v1` | Compare version 1's report with the source, per day and to the cent, and write `reports/VERSION-1.md` |
+| `make read SCHEMA=v1 STORED=1` | The reader's report as CSV, in `results/` |
+| `make check-golden SCHEMA=v1`, `make golden` | Read the golden records and compare; pick them again from the source |
+| `make estimate` | Time and disk for version 1 and three variants, from a 600,000-row sample |
 | `make profile` | Profile the raw files into `reports/PROFILE.md` (under a minute) |
-| `make down` / `make reset` | Stop the containers / also delete any volume; `data/` is kept |
+| `make down` / `make reset` | Stop, keeping the volume / stop and delete it |
 | `make ps`, `make logs` | Containers and their logs |
 | `make lock` | Re-resolve `tools/uv.lock` |
 
@@ -58,9 +71,11 @@ From an empty checkout, run the first three commands in order. `make help` lists
 | Stripe's format for the money | proposed by Alexis |
 | The six concepts, the dataset and the money change | proposed by Claude, accepted by Alexis |
 | Protocol Buffers for the encoding | proposed by Claude, chosen by Alexis over Avro |
-| The three variants and the candidate decisions | proposed by Claude, not yet accepted |
+| Version 1's fields and types, record id, time, months, store | proposed by Claude, accepted by Alexis with four conditions |
+| Null must reach the reader and be reported apart from zero; the time and the record id say what they are | Alexis |
+| The three variants | proposed by Claude; not yet run |
 | Brief 01 | Claude |
-| Profile, tools image, this README | Claude |
+| Schema, writer, reader, checks, golden records, profile, findings, this README | Claude |
 
 ## Data
 
@@ -74,12 +89,18 @@ From an empty checkout, run the first three commands in order. `make help` lists
 
 ```
 .
-├── compose.yaml, Makefile, .env.example   # the tools container
+├── compose.yaml, Makefile, .env.example   # Postgres and a tools container
 ├── tools/          # the tools image: Dockerfile, pyproject.toml, uv.lock
 ├── ingest/         # fetch.py, its pinned sources.json, profile.py
-├── reports/        # PROFILE.md
+├── schema/         # one folder per schema version: trip.proto
+├── postgres/       # schema.sql, the table of envelopes
+├── service/        # writer.py, reader.py, what each version knows (versions.py), and the checks
+├── golden/         # the golden records
+├── measure/        # estimate.py, time and disk before loading
+├── reports/        # PROFILE.md, VERSION-1.md
+├── runs/           # raw output of the estimate
 ├── docs/           # briefs/, findings/
-└── data/, logs/    # downloads and scratch output (git-ignored)
+└── data/, logs/, results/    # downloads and scratch output (git-ignored)
 ```
 
 ## Results
@@ -88,14 +109,17 @@ From an empty checkout, run the first three commands in order. `make help` lists
 - **Empty is not zero:** read as 0, most rows with empty columns come up short, usually by exactly $2.50 ([`PROFILE.md`](reports/PROFILE.md), section 2).
 - **The second copies of July show in the pair count,** and not in the row count, the totals or the null rates ([`PROFILE.md`](reports/PROFILE.md), section 3).
 
+- **Version 1's report matches the source** on every day, on records, money and nulls ([`VERSION-1.md`](reports/VERSION-1.md)).
+
 ## Findings
 
-[`docs/findings/README.md`](docs/findings/README.md): none yet.
+[`docs/findings/README.md`](docs/findings/README.md): `extra` has two meanings, and null is not zero.
 
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
-- Next: the decisions that open part B of [brief 01](docs/briefs/BRIEF-01-profile-and-direct-change.md).
+- The database volume is local; `make up && make write` rebuilds it.
+- Next: Alexis's predictions, then the grid of [brief 01](docs/briefs/BRIEF-01-profile-and-direct-change.md).
 - The repo's template check fails for this lab until it has a walkthrough, so its commits stay local.
 
 ## References
@@ -112,8 +136,11 @@ From an empty checkout, run the first three commands in order. `make help` lists
 ### Other sources
 
 - Martin Kleppmann, Chris Riccomini. *Designing Data-Intensive Applications*, 2nd ed. O'Reilly. Ch. 5.
+- Protocol Buffers, field presence. <https://protobuf.dev/programming-guides/field_presence/>
+- Buf, breaking change detection. <https://buf.build/docs/breaking/>
 - NYC TLC, trip record data. <https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page>
 
 ## Changelog
 
+- **2026-12-29**: Version 1: schema, envelopes, writer, reader, golden records, `VERSION-1.md`; two findings.
 - **2026-12-29**: Created: tools image, three pinned months of trips, `PROFILE.md`.

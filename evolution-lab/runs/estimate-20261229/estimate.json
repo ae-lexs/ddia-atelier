@@ -1,0 +1,14 @@
+{
+  "python": "3.15.3",
+  "protobuf": "7.37.1",
+  "buf": "1.76.0",
+  "sample_rows": 600000,
+  "rows": 11458193,
+  "payload_bytes_mean": 73.0,
+  "disk_bytes_per_row": 182.2,
+  "sample_write_s": 9.3,
+  "sample_read_s": 2.0,
+  "one_version_gb": 2.09,
+  "all_versions_gb": 8.35,
+  "all_versions_minutes_one_process": 18.2
+}

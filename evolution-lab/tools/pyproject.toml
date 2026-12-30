@@ -1,10 +1,12 @@
 [project]
 name = "evolution-lab-tools"
 version = "0.1.0"
-description = "Fetching and profiling for the evolution lab"
+description = "Fetching, profiling, writing and reading for the evolution lab"
 requires-python = ">=3.15"
 dependencies = [
     "polars",
+    "protobuf",
+    "psycopg[binary]",
 ]
 
 [tool.uv]
