@@ -184,20 +184,23 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 **Tried on:** the credit-line parser of [`data-models-lab`](../data-models-lab/). On paper, on 2026-12-31, from its [ADR-002](../data-models-lab/adr/ADR-002-schema-evolution.md) and [`REPARSE-credit.md`](../data-models-lab/reports/REPARSE-credit.md). Version 1 of the parser changed how a museum's credit line is split into donors, and 12 of the Met's artworks were recorded as broken by it.
 
+**The real result,** the same day, once the comparison was built and run on every record of both museums ([`check-credit`](../data-models-lab/ingest/check_credit.py), in that lab): version 1 lost a donor in **8 artworks, 3 in the Met and 5 in Chicago**, which had never been checked. Version 2 fixes 4 of them. The other 4 are known, and listed by name ([`REPARSE-credit-v2.md`](../data-models-lab/reports/REPARSE-credit-v2.md)).
+
 | Slot | Would it have caught them? |
 |---|---|
 | Question | **No,** but it points at another loss. The donors' names changed, and a second program looked them up by the old name: 134 matches were lost ([ledger](../data-models-lab/reports/EVOLUTION-LEDGER.md), change 6) |
 | Measurement | **No.** Every row already carried its parser's version. That says who wrote a row, not whether it's right |
 | Check: schema comparison | **No.** The credit line is text before and after |
 | Check: golden records | **Only by luck.** One of them would have to be an affected line, out of about half a million |
-| Check: old and new side by side, on every record | **Yes.** It's how they were found. But a parser is meant to change some answers, so "both are equal" flags all 731 changed artworks, and somebody has to sort them |
+| Check: old and new side by side, on every record | **Yes.** It's how they were found, all 8. But a parser is meant to change some answers, so "both are equal" flags all 731 changed artworks, and somebody has to sort them |
 | Game day | **Not from the totals.** The number of Met lines with a donor is the same before and after, because two lines lost their only donor and two gained their first. Going back is possible, since the credit line itself is kept |
 
 **What it showed:**
 
-- **For a reader's logic, only the comparison on every record works.** The card needs a second rule there: which differences are expected.
+- **For a reader's logic, only the comparison on every record works.** The card needs a second rule there: which differences are expected. `check-credit` has one: a changed name is fine, a lost one isn't, unless it's on a list of accepted losses with their causes.
 - **An unchanged total can hide a loss.** That is why the game day compares record by record.
-- **The 12 aren't all losses.** In the [list of changed artworks](../data-models-lab/reports/REPARSE-credit-met-changes.csv), 12 have an old donor whose name doesn't begin any new one. In 9 of them the old name was a fragment that version 1 repaired: `Inc. Purchase Fund` became `Warner Communications, Inc. Purchase Fund`. The other 3 lost a donor: objects 11969, 482551 and 489009. That the original count used the same rule is a guess: it gives the same 12, but the rule isn't written down.
+- **The 12 weren't all losses, because the rule wasn't written down.** `check-credit` writes it: a donor is lost if the old name isn't part of any new name, and no new name is part of it. By that rule the Met has 3 losses: objects 11969, 482551 and 489009. The other 9 are repairs: `Inc. Purchase Fund` became `Warner Communications, Inc. Purchase Fund`.
+- **A check covers only the sources it's run on.** The first report listed the Met's changes only, and Chicago had more losses than the Met.
 
 ## Lectures
 
@@ -208,7 +211,6 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - The database volume is local; `make up && make write` rebuilds version 1's records.
 - `make start-reader` leaves a container running; `make stop-reader NAME=…` stops it.
-- Next: the fix for `data-models-lab`'s credit-line parser, which starts from “Tried on” above.
 
 ## References
 
@@ -236,6 +238,7 @@ What each source says, and where it shows: [`docs/sources.md`](docs/sources.md).
 
 ## Changelog
 
+- **2026-12-31**: “Tried on” has the real result, 8 artworks in two museums, and the rule that counts them; the parser fix is done.
 - **2026-12-31**: Chapter 5 lecture, a PDF snapshot; the practice card labeled as the portable tool.
 - **2026-12-31**: ADR-001 accepted; the practice card's question and check order are Alexis's.
 - **2026-12-31**: `make check-readers`; ADR-001 proposed; walkthrough, sources table and practice card.

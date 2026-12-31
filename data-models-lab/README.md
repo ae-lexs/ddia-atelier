@@ -12,13 +12,15 @@
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 40 minutes, after 10 to 15 minutes of loading |
 | See the idea in pictures | [Chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf), a PDF snapshot | nothing |
-| Know what was decided, and why | [ADR-001](adr/ADR-001-data-model-selection.md), which model; [ADR-002](adr/ADR-002-schema-evolution.md), how it changes | nothing |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-data-model-selection.md), which model; [ADR-002](adr/ADR-002-schema-evolution.md), how it changes; [ADR-003](adr/ADR-003-one-meaning-for-external-data.md) (proposed), how outside data gets one meaning | nothing |
 | Check the numbers | [`RESULTS-all.md`](reports/RESULTS-all.md), [`EVOLUTION-LEDGER.md`](reports/EVOLUTION-LEDGER.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker with about 8 GB of memory; 465 MB download |
 
 ## Status
 
 Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by seven measured schema changes. [ADR-001](adr/ADR-001-data-model-selection.md) (data model selection) and [ADR-002](adr/ADR-002-schema-evolution.md) (schema evolution) are accepted.
+
+The credit-line defect left open in chapter 3 was fixed with chapter 5's practice, comparing old and new on every record: [`REPARSE-credit-v2.md`](reports/REPARSE-credit-v2.md), [evolution-lab](../evolution-lab/README.md#what-transfers).
 
 ## Concepts and readings
 
@@ -84,6 +86,7 @@ From an empty checkout, run the first six commands in order.
 | Predictions | 2 partly filled blocks (`q1_one_artwork.sql`, `q2_same_donor.sql`), pending Alexis's confirmation; the rest were never written |
 | Ingest, projections, migrations 002–007, harness, reports, findings | Claude |
 | ADR-001, ADR-002 | not recorded |
+| ADR-003 | drafted by Claude from Alexis's outline; proposed |
 | The chapter 3 lecture | not recorded |
 | The walkthrough | Claude |
 
@@ -109,7 +112,7 @@ From an empty checkout, run the first six commands in order.
 ├── scripts/              # the protocol run, the ledger event runner
 ├── reports/              # every result: PROFILE, INGEST, PROJECTION, REPARSE, EVOLUTION-LEDGER, RESULTS-all; archive/
 ├── runs/                 # the raw runs the reports cite
-├── adr/                  # ADR-001, ADR-002
+├── adr/                  # ADR-001 to ADR-003
 ├── docs/                 # WALKTHROUGH.md, design docs and their index, briefs/, findings/, backlog, pdf/
 └── data/raw/, logs/      # downloads and scratch output (git-ignored)
 ```
@@ -126,6 +129,7 @@ From an empty checkout, run the first six commands in order.
 
 - [ADR-001](adr/ADR-001-data-model-selection.md): Postgres alone, a normalized core plus a JSONB read model; a graph projection only on a measured trigger.
 - [ADR-002](adr/ADR-002-schema-evolution.md): schema-on-write in the core, schema-on-read at two edges, projections rebuilt shadow-then-swap, reader logic versioned.
+- [ADR-003](adr/ADR-003-one-meaning-for-external-data.md) (proposed): other organizations' data gets its meaning in one parser, and what the parser can't read is marked. The marks aren't built.
 
 ## Findings
 
@@ -140,7 +144,7 @@ From an empty checkout, run the first six commands in order.
 - `make down` keeps the three volumes, so `make up` brings the loaded data back. After `make reset`, rebuild with `make migrate ingest project` (`data/raw/` is kept).
 - `data/raw/` is git-ignored; `make fetch-data` downloads it again (about 465 MB).
 - A protocol run writes to the git-ignored `logs/protocol/`. Copy it to `runs/<run-id>/` when a report cites it.
-- The next work is in [`docs/backlog.md`](docs/backlog.md) and ADR-002 §7: parser defects, a version column for provenance, case-sensitive term identity, the unmeasured Mongo and Neo4j shadow rebuilds.
+- Still open: marking what the parser can't understand ([ADR-003](adr/ADR-003-one-meaning-for-external-data.md), decision 4, not built); a credit-line parser v3, funds typed as persons, provenance notes and a version column for them, and case-sensitive terms ([backlog](docs/backlog.md)); the unmeasured Mongo and Neo4j shadow rebuilds (ADR-002 §7).
 - Neo4j's alias-based swap needs Enterprise; the lab runs Community.
 
 ## References
@@ -165,6 +169,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-31**: ADR-003 proposed; the walkthrough gets an optional step for `make check-credit`; Status and open work updated.
 - **2026-12-31**: Credit-line parser v2, checked before it was applied (`make check-credit`); v1's losses corrected to 8 artworks, 4 of them fixed.
 - **2026-12-29**: The HTML pages are removed; the lectures are PDF snapshots.
 - **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.

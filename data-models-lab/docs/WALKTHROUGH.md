@@ -160,7 +160,21 @@ flowchart LR
 
 **Who pays:** the disk, for two copies at once (1,341 MB more at the peak). Before this, the lab emptied the table and filled it again, and a reader waited 96.6 s ([ADR-002](../adr/ADR-002-schema-evolution.md)).
 
-## 7. Stop
+## 7. Optional: catch a lost donor before it's stored
+
+A donor's name is read out of a sentence, the credit line, by a parser. Compare two of its versions with the earlier ones, on every stored line. It changes no data and takes a few seconds:
+
+```sh
+make check-credit CANDIDATE=v1
+make check-credit CANDIDATE=v2
+```
+
+**Look for** `FAIL` at the end of the first, which `make` also reports as an error, and `PASS` at the end of the second. Under `LOST`, v1 names the artworks whose donor disappeared. v2 gives four of them back, and lists as `accepted` the four that are still lost, each with its cause.
+
+The number of Met lines with a donor was the same before and after v1, because two artworks lost their only donor and two gained their first. Only the comparison line by line shows it.
+**Who pays:** whoever writes the new version, who has to tell the repairs from the losses. Without the check it's the reader, who sees no donor and no error ([ledger](../reports/EVOLUTION-LEDGER.md), change 6).
+
+## 8. Stop
 
 ```sh
 make down
@@ -177,4 +191,5 @@ It keeps the loaded data. `make reset` deletes it, and you would have to load it
 
 ## Changelog
 
+- **2026-12-31**: Optional step 7, `make check-credit`; Stop is now step 8. Both commands run on the loaded lab, not from a fresh clone.
 - **2026-12-29**: Created. Every step run from a fresh clone, with the museum files already downloaded.
