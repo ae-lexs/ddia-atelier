@@ -42,9 +42,22 @@ The structure every lab follows: a fixed spine plus extension slots. It was deci
 
 **What transfers** has three parts. A lab can't be closed without them; until they can be written, the section is left out, not left empty. It applies from `derivation-lab` on; earlier labs keep their text.
 
-- **The portable tool:** a checklist, rule or measurement with nothing specific to the lab in it.
+- **The portable tool:** a checklist, rule or measurement with nothing specific to the lab in it. From `evolution-lab` on, its format is the practice card below.
 - **Where it applies, and where it breaks down.**
 - **Tried on:** one other system, and what it showed.
+
+### Practice card
+
+The format of "The portable tool", from `evolution-lab` on: one table, *Slot · What to use · Here*, with these rows in this order. "What to use" has nothing specific to the lab. "Here" says whether the lab built it, with a link or a command, or only proposes it.
+
+| Slot | What it holds |
+|---|---|
+| **Question** | What to ask before making this kind of change or choice |
+| **Measurement** | What a running system should report |
+| **Check** | What to run before going ahead, the strongest first, and what each check can't see |
+| **Game day** | A rehearsal in a test environment: what to do, what counts as a pass, and when to stop |
+
+"Tried on" goes through the card slot by slot, and says what each one would have caught.
 
 ### Start here
 
@@ -69,6 +82,18 @@ The first section of every README, for a reader who doesn't know the chapter. It
 - **Tested:** every command is run as written. A step that wasn't is labeled "Untested here", with the reason.
 - Mermaid diagrams where they help.
 
+### Sources
+
+`docs/sources.md` is required from `evolution-lab` on, and linked from the README. It says what was read for the lab and where each idea shows in it. One table, a row per source, with these columns:
+
+| Column | What it holds |
+|---|---|
+| **Source** | Author and title, linked |
+| **How** | "Read before" for the chapter's readings, "Found" for a source the lab went to because of a question it raised |
+| **Status** | "read" or "to read", by Alexis. Claude's own reading is noted apart |
+| **The idea** | The one idea the lab takes from it, checked against the source |
+| **Where it shows in this lab** | A link to the report, file or ADR; and what the lab did not apply |
+
 ### Pages and PDFs
 
 - **Interactive page:** from `derivation-lab` on, every lab also has an interactive page that includes the walkthrough. It lives in Alexis's Claude account, and the repo gets only its PDF, a snapshot. `docs/WALKTHROUGH.md` stays required, and is the source for its steps.
@@ -83,6 +108,7 @@ The first section of every README, for a reader who doesn't know the chapter. It
 ├── adr/                 ADR-NNN-<slug>.md
 ├── docs/
 │   ├── WALKTHROUGH.md   the main idea, step by step
+│   ├── sources.md       what was read, and where it shows; from evolution-lab on
 │   ├── briefs/          BRIEF-NN-<slug>.md                                (X)
 │   ├── findings/        README.md (index) + <scope>-<topic>.md, append-only
 │   ├── pdf/             <slug>.pdf, snapshots of the interactive pages      (O)
@@ -177,6 +203,10 @@ For `derivation-lab` and every later lab it also checks the setup, the folders, 
 | `metastable-lab` | No `.env.example`; Postgres pinned to a major version only; a comparison file directly in `runs/`; ADR-001 predates the ADR format |
 | `data-models-lab` | Both ADRs predate the ADR format; three data files in `reports/`; some generated reports don't name their command under the title |
 
+For `evolution-lab` and every later lab it also checks `docs/sources.md` and the practice card, with the columns and slots read from section 2. The card is checked once the README has a "What transfers" section.
+
+**Before the sources table and the practice card:** `snowset-lab`, `metastable-lab`, `data-models-lab`, `derivation-lab`. They keep their text.
+
 It can't tell whether a walkthrough still works or whether the text is clear. Run a changed walkthrough from a clean clone before committing it. On `main` the check reports a problem after the push; it doesn't block it.
 
 ## References
@@ -187,6 +217,7 @@ It can't tell whether a walkthrough still works or whether the text is clear. Ru
 
 ## Changelog
 
+- **2026-12-31**: `docs/sources.md` required, and the practice card as the portable tool's format, from `evolution-lab` on; both checked.
 - **2026-12-29**: Documentation is Markdown and PDF only; `docs/lectures/` removed; an `.html` file in a lab fails the check.
 - **2026-12-29**: Exploratory and full-length windows (protocol §1.4); `derivation-lab` no longer exempt from the structure checks.
 - **2026-12-29**: Setup, folders, ADRs and reports checked in new labs; interactive page; no generated PDFs; new artifacts.

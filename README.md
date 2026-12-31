@@ -39,6 +39,7 @@ What Alexis read for each chapter. Full citations are in each lab's README.
 
 ## Changelog
 
+- **2026-12-31**: Chapter 5 lecture; the lab template requires a sources table and a practice card from `evolution-lab` on.
 - **2026-12-31**: `evolution-lab` ADR-001 accepted; walkthrough.
 - **2026-12-30**: `evolution-lab`, the change in steps.
 - **2026-12-29**: `evolution-lab` added; chapter 5 readings.

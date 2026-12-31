@@ -3,7 +3,8 @@
 The template is the authority: the README sections, their order and which are
 required come from its section 2 table, the "Start here" rows from its table, the
 folder names from section 3, the ADR format from section 5, and the labs exempt
-from the structure checks from section 7.
+from the structure checks from section 7. The sources table's columns and the
+practice card's slots come from section 2, and the labs before them from section 7.
 Standard library only. Prints every problem and exits 1 if there is one.
 
 It checks structure. It can't tell whether a walkthrough still works or reads well.
@@ -168,6 +169,63 @@ def structure_rules():
     if not {"adr", "docs", "reports", "tools"} <= top or "briefs" not in docs or len(fields) < 4 or len(sections) < 8:
         sys.exit("docs/lab-template.md: can't read its folder tree or its ADR format")
     return top, docs, fields, sections, exempt
+
+
+def card_rules():
+    """The sources table's columns, the practice card's slots and the labs before both, read from the template."""
+    t = TEMPLATE.read_text()
+
+    def names(heading):
+        m = re.search(rf"^### {heading}\n(.*?)(?=^##)", t, re.S | re.M)
+        return re.findall(r"^\| \*\*(.+?)\*\* \|", m.group(1), re.M) if m else []
+    columns, slots = names("Sources"), names("Practice card")
+    m = re.search(r"^\*\*Before the sources table and the practice card:\*\* (.+)$", t, re.M)
+    before = re.findall(r"`([\w-]+-lab)`", m.group(1)) if m else []
+    if len(columns) < 3 or len(slots) < 3 or not before:
+        sys.exit("docs/lab-template.md: can't read its Sources table, its Practice card table or the labs before them")
+    return columns, slots, before
+
+
+def cells(row):
+    return [c.strip() for c in row.strip().strip("|").split("|")]
+
+
+def check_sources(lab, columns):
+    """Rule: docs/sources.md exists, is linked from the README, and has the template's table."""
+    path, readme = lab / "docs/sources.md", lab / "README.md"
+    if not path.exists():
+        return bad(path, "missing")
+    if readme.exists() and "](docs/sources.md" not in readme.read_text():
+        bad(readme, "doesn't link docs/sources.md")
+    m = re.search(rf"^\| {re.escape(' | '.join(columns))} \|\n\|[-| ]+\|\n((?:\|.*\n?)*)", path.read_text(), re.M)
+    if not m:
+        return bad(path, f"no table with the columns {', '.join(columns)}")
+    rows = m.group(1).splitlines()
+    if not rows:
+        bad(path, "its table has no sources")
+    for row in rows:
+        if len(cells(row)) != len(columns) or not all(cells(row)):
+            bad(path, f"a source with an empty or extra cell: {row[:60]}")
+
+
+def check_card(lab, slots):
+    """Rule: "The portable tool" in "What transfers" is a practice card with the template's slots."""
+    path = lab / "README.md"
+    part = section(path.read_text(), "What transfers") if path.exists() else ""
+    if not part:
+        return   # left out until the lab can be closed
+    if "**The portable tool" not in part:
+        bad(path, "What transfers has no **The portable tool**")
+    m = re.search(r"^\| Slot \| What to use \| Here \|\n\|[-| ]+\|\n((?:\|.*\n?)*)", part, re.M)
+    if not m:
+        return bad(path, "What transfers has no practice card: a table with the columns Slot, What to use, Here")
+    rows = [cells(r) for r in m.group(1).splitlines()]
+    found = [r[0].strip("*") for r in rows]
+    if found != slots:
+        bad(path, f"the practice card's slots are {', '.join(found) or 'missing'}; expected {', '.join(slots)}")
+    for r in rows:
+        if len(r) != 3 or not all(r):
+            bad(path, f"the practice card's slot '{r[0].strip('*')}' has an empty or extra cell")
 
 
 def walk(lab):
@@ -362,9 +420,10 @@ def main():
     if not labs:
         sys.exit("no *-lab folders found")
     top, docs, fields, adr_sections, exempt = structure_rules()
-    for name in exempt:
+    columns, slots, before = card_rules()
+    for name in {*exempt, *before}:
         if not (ROOT / name).is_dir():
-            bad(TEMPLATE, f"section 7 exempts {name}, which doesn't exist")
+            bad(TEMPLATE, f"section 7 names {name}, which doesn't exist")
     index = ROOT / "README.md"
     for lab in labs:
         check_readme(lab, sections, start_rows)
@@ -376,6 +435,9 @@ def main():
             check_folders(lab, top, docs)
             check_adrs(lab, fields, adr_sections)
             check_reports(lab)
+        if lab.name not in before:
+            check_sources(lab, columns)
+            check_card(lab, slots)
         row = next((r for r in section(index.read_text(), "Labs").splitlines() if f"]({lab.name}/)" in r), "")
         if f"]({lab.name}/{WALK})" not in row:
             bad(index, f"the Labs table has no row for {lab.name} that links its walkthrough")

@@ -11,6 +11,7 @@
 | I want to… | Go to | Needs |
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 20 minutes, no download |
+| See the idea in pictures | [Chapter 5 lecture](docs/pdf/ch5-changing-data-safely.pdf), a PDF snapshot | nothing |
 | Know what was decided, and why | [ADR-001](adr/ADR-001-new-field-in-three-steps.md) | nothing |
 | Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md), [`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), [`STEPS.md`](reports/STEPS.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 5 GB of disk; the grid takes about 20 minutes |
@@ -21,6 +22,7 @@ Closed. [ADR-001](adr/ADR-001-new-field-in-three-steps.md) is accepted: add a ne
 
 ## Concepts and readings
 
+- The [chapter 5 lecture](docs/pdf/ch5-changing-data-safely.pdf): six ideas on how a change to stored data goes wrong and how to make it safely, each with its walkthrough step.
 - [`docs/sources.md`](docs/sources.md): what was read, what each source says, and where it shows in this lab.
 - **Two directions:** new code reads old data, and old code reads new data. Side by side, both must work.
 - **A field's meaning isn't in the bytes.** They hold a number and a wire type. The name and the unit are only in the schema.
@@ -104,6 +106,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | ADR-001's rules: always write both fields, the old one is the truth until the check agrees, a disagreement is a bug | Alexis |
 | ADR-001, the text | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-31, with two edits |
 | Walkthrough, sources table | Claude, to Alexis's outline |
+| The chapter 5 lecture | Claude, in the chat |
 | The practice card | the question, and what comes first in the check: Alexis. The rest: drafted by Claude from Alexis's candidates |
 | Briefs 01, 02 and 03 | Claude |
 | Schema, writer, reader, checks, the steps, the cost runs, golden records, profile, findings, this README | Claude |
@@ -131,7 +134,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 ├── reports/        # PROFILE.md, VERSION-1.md, DIRECT-CHANGE.md, STEPS.md
 ├── runs/           # raw output of the estimate, the grid, the steps and the costs
 ├── adr/            # ADR-001
-├── docs/           # WALKTHROUGH.md, sources.md, predictions.md, briefs/, findings/
+├── docs/           # WALKTHROUGH.md, sources.md, predictions.md, briefs/, findings/, pdf/
 └── data/, logs/, results/    # downloads and scratch output (git-ignored)
 ```
 
@@ -162,7 +165,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 ## What transfers
 
-**The practice card,** for a change to stored data that old and new programs share:
+**The portable tool: a practice card** for a change to stored data that old and new programs share:
 
 | Slot | What to use | Here |
 |---|---|---|
@@ -195,6 +198,10 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 - **For a reader's logic, only the comparison on every record works.** The card needs a second rule there: which differences are expected.
 - **An unchanged total can hide a loss.** That is why the game day compares record by record.
 - **The 12 aren't all losses.** In the [list of changed artworks](../data-models-lab/reports/REPARSE-credit-met-changes.csv), 12 have an old donor whose name doesn't begin any new one. In 9 of them the old name was a fragment that version 1 repaired: `Inc. Purchase Fund` became `Warner Communications, Inc. Purchase Fund`. The other 3 lost a donor: objects 11969, 482551 and 489009. That the original count used the same rule is a guess: it gives the same 12, but the rule isn't written down.
+
+## Lectures
+
+- [Chapter 5: changing data safely](docs/pdf/ch5-changing-data-safely.pdf). The PDF is a snapshot of an interactive page.
 
 ## If I came back
 
@@ -229,6 +236,7 @@ What each source says, and where it shows: [`docs/sources.md`](docs/sources.md).
 
 ## Changelog
 
+- **2026-12-31**: Chapter 5 lecture, a PDF snapshot; the practice card labeled as the portable tool.
 - **2026-12-31**: ADR-001 accepted; the practice card's question and check order are Alexis's.
 - **2026-12-31**: `make check-readers`; ADR-001 proposed; walkthrough, sources table and practice card.
 - **2026-12-30**: The change in steps: `make check-schema`, every step and rollback, costs, `STEPS.md`.
