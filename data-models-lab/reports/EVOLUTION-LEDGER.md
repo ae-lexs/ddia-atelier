@@ -108,7 +108,9 @@ The parser is a reader-side schema: it decides what a credit line means. v1 adds
 What v1 did, by source:
 
 - **Met: 88.87% parsed under both versions, and 731 artworks changed parties.** No Met line went from no party to some. The changes are names made whole: 448 `…, Jr.` and 279 `…, Inc.`, plus 4 `Endowment` lines.
-- **Met regression:** 12 artworks lost a v0 party, 2 of them every party. The cause is the `Inc.` rule as specified: when text follows `, Inc.` before the next comma, the segment runs on and matches nothing. For example, object 11969 loses `The J. M. Kaplan Fund` to `The J. M. Kaplan Fund, Inc. and Mrs. Frederick A. Stoughton Gifts`. This is reported, not patched: the rule is D3's.
+- **Losses:** 8 artworks lost a v0 party, 6 of them every party.
+  - **3 in the Met** (11969, 482551, 489009) **and 1 in Chicago** (5567). The cause is the `Inc.` rule as specified: when text follows `, Inc.` before the next comma, the segment runs on and matches nothing. For example, object 11969 loses `The J. M. Kaplan Fund` to `The J. M. Kaplan Fund, Inc. and Mrs. Frederick A. Stoughton Gifts`. This was reported, not patched: the rule is D3's. Parser v2 fixed these 4 on 2026-12-31 ([`REPARSE-credit-v2.md`](REPARSE-credit-v2.md)).
+  - **4 more in Chicago,** never checked at the time and still lost: 90730, 90731 and 90732 (a line break before the year), and 120173 (`Collection, Inc.`).
 - **Chicago: 84.54% → 92.50%.** 19,162 artworks changed. Most names under `purchased with funds provided by` are now the provider, typed `person` even when it is a fund (`Jack A. Jaffe/JRJ Fund`): the rule types X as a person.
 - **Provenance:** resolution fell by 134 events. Names such as `X, Inc.` replaced `X` as parties, so an owner written `X` no longer matches exactly.
 
@@ -176,6 +178,7 @@ The largest before/after changes in warm medians:
 
 ## Changelog
 
+- **2026-12-31**: Change 6, v1's losses corrected from 12 Met artworks to 8 artworks, 3 in the Met and 5 in Chicago: recounted with `make check-credit CANDIDATE=v1`, over every stored credit line of both sources. A party is lost if its old name isn't part of any new name, and no new name is part of it. 9 of the 12 were repairs. The measured times are unchanged.
 - **2026-12-26**: Change 7b, the `artwork_doc` shadow swap.
 - **2026-12-26**: The rerun, the two query-file fixes, and the summary.
 - **2026-12-26**: Change 7 (the re-projection).

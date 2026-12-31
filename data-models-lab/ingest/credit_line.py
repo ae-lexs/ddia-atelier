@@ -9,12 +9,13 @@ artwork_acquisition.parser_version.
   v1        v0 plus Chicago's patterns: "... Endowment" (a fund), "purchased with
             funds provided by X" (X the party, case-insensitive), and no split at
             a comma that comes before "Inc." or "Jr.".
+  v2        v1 plus one rule, tried last: "... Fund, Inc." with text after it is that fund.
 """
 
 import re
 import unicodedata
 
-VERSION = "v1"
+VERSION = "v2"
 YEAR_SEGMENT = re.compile(r"^\d{4}(?:[–-]\d{2,4})?$")
 TRAILING_YEAR = re.compile(r"(\d{4})\s*$")
 RULES_V0 = [  # (mode, party_kind, pattern on one segment; group 1 = party name, if any)
@@ -28,6 +29,10 @@ RULES_V1 = [
     ("purchase", "person", re.compile(r"^purchased with funds provided by (.+)$", re.IGNORECASE)),
     *RULES_V0,
     ("fund", "fund", re.compile(r"^(.+ Endowment)$")),
+]
+RULES_V2 = [
+    *RULES_V1,
+    ("fund", "fund", re.compile(r"^(.+ Fund, Inc\.)(?:\s.*)?$")),
 ]
 SPLIT_V0 = re.compile(r"[,;]")
 SPLIT_V1 = re.compile(r";|,(?!\s*(?:Inc|Jr)\.)")
@@ -60,5 +65,14 @@ def parse_v0(line):
     return _parse(line, SPLIT_V0, RULES_V0)
 
 
-def parse(line):
+def parse_v1(line):
     return _parse(line, SPLIT_V1, RULES_V1)
+
+
+def parse_v2(line):
+    return _parse(line, SPLIT_V1, RULES_V2)
+
+
+# Every version, oldest first, for check_credit.py. `parse` is the one the ingest applies.
+VERSIONS = {"v0-regex": parse_v0, "v1": parse_v1, "v2": parse_v2}
+parse = VERSIONS[VERSION]

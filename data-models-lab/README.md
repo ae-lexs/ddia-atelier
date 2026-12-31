@@ -66,6 +66,7 @@ From an empty checkout, run the first six commands in order.
 | `make query FILE=queries/<store>/<file>` | Run one query file in its store, chosen by extension |
 | `make psql`, `make mongosh`, `make cypher-shell` | A shell in each database; Neo4j browser at <http://127.0.0.1:7474> |
 | `make profile`, `make profile-aic` | Profile the raw files; profile Chicago against `core.*` |
+| `make check-credit CANDIDATE=v2` | Check a credit-line parser version before applying it; changes no data |
 | `make ingest-met`, `make ingest-aic`, `make ingest-met-raw`, `make ingest-aic-raw`, `make reparse-credit` | The parts of `make ingest` |
 | `make project-mongo`, `make project-neo4j`, `make project-artwork_doc`, `make check-artwork_doc-vs-mongo` | The parts of `make project` |
 | `make ledger-event EVENT=… READERS=… CMD="…"` | One measured schema change: Q1 readers every 100 ms while `CMD` runs |
@@ -164,6 +165,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-31**: Credit-line parser v2, checked before it was applied (`make check-credit`); v1's losses corrected to 8 artworks, 4 of them fixed.
 - **2026-12-29**: The HTML pages are removed; the lectures are PDF snapshots.
 - **2026-12-29**: `make lecture-pdf` removed; the committed PDFs stay.
 - **2026-12-29**: Primary source named.
