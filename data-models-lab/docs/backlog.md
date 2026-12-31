@@ -24,6 +24,15 @@ The global edge set (`q3_two_hops.sql`, Q3b) took 2,044 ms, and the indexed loca
 
 v1 doesn't split at a comma before `Inc.`. When text follows `, Inc.` before the next comma, the segment runs on and matches nothing. 12 Met artworks lost a party they had under v0, 2 of them every party (object 11969 loses `The J. M. Kaplan Fund`). The list is `reports/REPARSE-credit-met-changes.csv`. A fix is a v2, diffed against every source before it is applied ([ADR-002](../adr/ADR-002-schema-evolution.md), decision 4).
 
+## To verify: are the 12 Met regressions really 12?
+
+A recount on 2026-12-31, on paper, from `reports/REPARSE-credit-met-changes.csv`. Counting the artworks where an old party's name doesn't begin any new one gives 12, with 2 that lost every party, as reported. Of those 12:
+
+- **9 look like repairs.** The old name was a fragment, and v1 made it whole: `Inc. Purchase Fund` became `Warner Communications, Inc. Purchase Fund`.
+- **3 are real losses:** objects 11969, 482551 and 489009.
+
+To verify: that the original count used this rule, which isn't written down, and each of the 9 by hand. [ADR-002](../adr/ADR-002-schema-evolution.md) says 12 regressed and stays as it is until then. Where it came up: [evolution-lab, "What transfers"](../../evolution-lab/README.md#what-transfers).
+
 ## Credit-line parser v1: funds typed as persons
 
 `purchased with funds provided by X` types X as `person` even when X is a fund (`Jack A. Jaffe/JRJ Fund`). Same route: a v2 with a diff ([ADR-002](../adr/ADR-002-schema-evolution.md)).
@@ -43,6 +52,7 @@ The D7 rule splits on every `;`, so 12,919 segments carry half a bracketed note.
 
 ## Changelog
 
+- **2026-12-31**: The recount of the 12 Met regressions, to verify.
 - **2026-12-26**: Four parser and term defects from brief 05b, pointing to ADR-002.
 - **2026-12-26**: Migration 004 applied.
 - **2026-12-25**: The title split renumbered migration 004: 003 is the fairness indexes.

@@ -10,7 +10,7 @@ Hands-on experiments with ideas from data-intensive systems. Each lab is a self-
 | [`metastable-lab/`](metastable-lab/) | **[Walkthrough](metastable-lab/docs/WALKTHROUGH.md)** | 2 | Can a metastable failure be reproduced in a small cached service, measured, and removed one mitigation at a time? | Sessions 1–4 done; ADR-001 accepted |
 | [`data-models-lab/`](data-models-lab/) | **[Walkthrough](data-models-lab/docs/WALKTHROUGH.md)** | 3, 5 | What does each data model make easy, painful or impossible for one domain, and what does a schema change cost in each? | Phase 2 done; ADR-001 and ADR-002 accepted |
 | [`derivation-lab/`](derivation-lab/) | **[Walkthrough](derivation-lab/docs/WALKTHROUGH.md)** | 4 | Which derived copy of one Postgres table (index, materialized view, columnar copy) earns its place for a read target and a freshness budget, and who pays for it? | ADR-001 accepted; repeat run pending |
-| [`evolution-lab/`](evolution-lab/) | **[Walkthrough](evolution-lab/docs/WALKTHROUGH.md)** | 5 | When a stored record's meaning or shape changes while old and new code run side by side, which check catches which break, and who pays for keeping every reader correct? | Experiments done; ADR-001 proposed |
+| [`evolution-lab/`](evolution-lab/) | **[Walkthrough](evolution-lab/docs/WALKTHROUGH.md)** | 5 | When a stored record's meaning or shape changes while old and new code run side by side, which check catches which break, and who pays for keeping every reader correct? | Closed; ADR-001 accepted |
 
 New here? Pick a lab and open its walkthrough: it rebuilds the main idea step by step, from a clean clone, with Docker and `make`. Each lab's README opens with "Start here", which says what the lab is about and where everything is.
 
@@ -39,6 +39,7 @@ What Alexis read for each chapter. Full citations are in each lab's README.
 
 ## Changelog
 
+- **2026-12-31**: `evolution-lab` ADR-001 accepted; walkthrough.
 - **2026-12-30**: `evolution-lab`, the change in steps.
 - **2026-12-29**: `evolution-lab` added; chapter 5 readings.
 - **2026-12-29**: Documentation is Markdown and PDF only; the seven HTML lecture pages are removed, and their PDF snapshots stay.

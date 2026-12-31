@@ -11,13 +11,13 @@
 | I want to… | Go to | Needs |
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 20 minutes, no download |
-| Know what was decided, and why | [ADR-001](adr/ADR-001-new-field-in-three-steps.md), proposed | nothing |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-new-field-in-three-steps.md) | nothing |
 | Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md), [`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), [`STEPS.md`](reports/STEPS.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 5 GB of disk; the grid takes about 20 minutes |
 
 ## Status
 
-The experiments are done. [ADR-001](adr/ADR-001-new-field-in-three-steps.md) is proposed: add a new field in three steps, and never reuse the old one. The practice card's question is Alexis's to rewrite.
+Closed. [ADR-001](adr/ADR-001-new-field-in-three-steps.md) is accepted: add a new field in three steps, and never reuse the old one. The lab's reader doesn't follow its truth rule yet (section 8, risk 1).
 
 ## Concepts and readings
 
@@ -102,9 +102,9 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | Brief 02's hypothesis | agreed with Alexis before the run |
 | Asking which readers are still on version 1 (`make check-readers`) | Alexis |
 | ADR-001's rules: always write both fields, the old one is the truth until the check agrees, a disagreement is a bug | Alexis |
-| ADR-001, the text | drafted by Claude from Alexis's outline; not accepted yet |
+| ADR-001, the text | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-31, with two edits |
 | Walkthrough, sources table | Claude, to Alexis's outline |
-| The practice card | drafted by Claude from Alexis's candidates; the question is Alexis's to rewrite |
+| The practice card | the question, and what comes first in the check: Alexis. The rest: drafted by Claude from Alexis's candidates |
 | Briefs 01, 02 and 03 | Claude |
 | Schema, writer, reader, checks, the steps, the cost runs, golden records, profile, findings, this README | Claude |
 
@@ -154,7 +154,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 ## Decisions
 
-- [ADR-001](adr/ADR-001-new-field-in-three-steps.md) (proposed): when a value's meaning or type changes, add a new field, in three steps. Both fields are always written, and when the third step is safe.
+- [ADR-001](adr/ADR-001-new-field-in-three-steps.md) (accepted): when a value's meaning or type changes, add a new field, in three steps. Both fields are always written, and when the third step is safe.
 
 ## Findings
 
@@ -166,9 +166,9 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 | Slot | What to use | Here |
 |---|---|---|
-| **Question** (for Alexis to rewrite) | Does this change alter what an existing field means? If so, who still reads it the old way? | proposed |
+| **Question** | Am I changing what this data means, and not only its shape? If so, who still uses the old meaning, and how would I know? | proposed |
 | **Measurement** | Every service reports which schema version it reads and which it writes | built in this lab: `make versions` |
-| **Check** | A schema comparison. Golden records in both directions. The rule that both fields hold the same amount. Every known reader up to date before the old field goes | built in this lab: `make check-schema`, `make check-readers` |
+| **Check** | 1. **Compare old and new on every record.** It is what works both here and in the credit-line parser below.<br/>2. Golden records, in both directions. They only catch what they contain.<br/>3. A schema comparison.<br/>4. Every known reader up to date before the old field goes, and the owner accepts that the old version can't come back | built in this lab: [`make steps`](reports/STEPS.md) compares every record; `make check-schema` compares the golden ones; `make check-readers` |
 | **Game day** | In a test environment first: move half the writers, read the report, roll back, read it again. **Pass:** the report equals a known-correct one every time, record by record and not only in total. **Stop:** at the first difference, or as soon as a known reader goes silent | proposed. The lab did this with stored records ([`STEPS.md`](reports/STEPS.md), section 2), not with a live deployment |
 
 **Where it applies:** records that outlive the program that wrote them, or cross between services released at different times. You also need a list of the readers.
@@ -229,6 +229,7 @@ What each source says, and where it shows: [`docs/sources.md`](docs/sources.md).
 
 ## Changelog
 
+- **2026-12-31**: ADR-001 accepted; the practice card's question and check order are Alexis's.
 - **2026-12-31**: `make check-readers`; ADR-001 proposed; walkthrough, sources table and practice card.
 - **2026-12-30**: The change in steps: `make check-schema`, every step and rollback, costs, `STEPS.md`.
 - **2026-12-29**: The direct change, three ways: predictions, grid, `DIRECT-CHANGE.md`.

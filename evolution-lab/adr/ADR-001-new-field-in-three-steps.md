@@ -1,6 +1,6 @@
 # ADR-001: When a value's meaning or type changes, add a new field, in three steps
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Evidence:** [`reports/DIRECT-CHANGE.md`](../reports/DIRECT-CHANGE.md), [`reports/STEPS.md`](../reports/STEPS.md)
 - **Environment:** the [README baseline](../README.md#environment-and-baseline), no differences.
@@ -13,11 +13,12 @@
 2. **Write both fields. Always:** it is the default, with no exception to decide.
    - The old field is the truth until the check shows that the new one agrees with it. Then the new field becomes the truth.
    - If the two fields disagree, it is a bug. Never pick one of the two.
+   - **This lab didn't build or test these two rules.** Its reader takes the new field as soon as it appears, and doesn't compare the two (section 8, risk 1).
 3. **Stop writing the old field,** only after the new one has become the truth.
 
 Each step is a release of its own, and can be rolled back alone. `make check-schema` passes before each one.
 
-**When is it safe to take step 3?** When `make check-readers` passes, right before it: every reader on the list reported recently, and reads the new field. The check is necessary, and it isn't enough. Step 3 also closes the way back for good, so it's taken only once nobody expects to return to the old readers.
+**When is it safe to take step 3?** When `make check-readers` passes, right before it: every reader on the list reported recently, and reads the new field. **The check is necessary, and it isn't enough.** Step 3 closes the way back for good, so the owner must also accept that version 1 can't come back.
 
 **What can't be undone?** Rolling back the code doesn't roll back the stored records. The way back to the old readers closes at the first record that holds only the new field. Rolling back step 3 stops new records of that kind and leaves the stored ones ([`STEPS.md`](../reports/STEPS.md), section 3).
 
@@ -102,4 +103,5 @@ Made in one jump, all three ways of changing the money broke every such meeting,
 
 ## Changelog
 
+- **2026-12-31**: Accepted, with two edits: the truth rule wasn't built or tested here, and `make check-readers` isn't enough for step 3.
 - **2026-12-31**: Proposed.
