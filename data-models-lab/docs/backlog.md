@@ -28,13 +28,24 @@ v1 doesn't split at a comma before `Inc.`. When text follows `, Inc.` before the
 
 **The count was 12, and is 3 for the Met.** `make check-credit CANDIDATE=v1` counts a party as lost if its old name isn't part of any new name, and no new name is part of it. The other 9 were repairs: `Inc. Purchase Fund` became `Warner Communications, Inc. Purchase Fund`. With Chicago, never checked before, v1 lost a party in 8 artworks. v2 fixes 4; the other 4 are the next item.
 
-## Credit-line parser v3: two causes of loss still open, and one of wrong names
+## Credit-line parser v3: losses still open, wrong names and ignored text
 
 4 Chicago artworks have lost a party since v1. They are accepted by name in [`ingest/check_credit.py`](../ingest/check_credit.py), which fails once one is fixed, so its entry has to be removed with the fix.
 
 - **A line break before the year:** 90730, 90731 and 90732 (`Gift of Walter A. Netsch, Jr.`, line break, `1981`) have no party. `.` doesn't match a line break, so no rule matches the segment. Turning the line break into a space isn't enough: the party would become `Walter A. Netsch, Jr. 1981`, with the year inside the donor's name. `make check-credit` wouldn't catch that, because the old name is part of the new one. The fix has to take the year off, and needs a golden line for it. 344 credit lines contain a line break (232 Chicago, 112 Met).
 - **`Collection, Inc.`:** 120173 (`Gift of Daniel Morris and Denis Gallion, Historical Design Collection, Inc.`) loses `Historical Design Collection`. The segment ends in `Inc.`, and the collection rule needs it to end in `Collection`.
 - **A stray `of` in the donor's name:** Chicago's 189724 now has the donor `of Jack A. Jaffe/JRJ Fund`. The source itself says `purchased with funds provided by of Jack A. Jaffe/JRJ Fund`, and v1's rule takes everything after `by`. Nothing is lost, so `make check-credit` passes it. It isn't alone: 63 Chicago artworks have a donor whose name starts with `of `, 23 names in all (counted 2026-12-31, read-only), such as `of anonymous donor` (18) and `of David S. Logan` (16).
+- **Text a rule ignores:** two rules use the start of a piece and drop the rest, without returning it as unmatched. The v3 should return it, or a "not understood" mark won't show it ([ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), risk 2).
+  - **v2's `Fund, Inc.` rule** ignores any text after it. In Met 11969, `The J. M. Kaplan Fund, Inc. and Mrs. Frederick A. Stoughton Gifts`, Mrs. Stoughton isn't even returned as unmatched.
+  - **The `Purchase` rule,** since v0, ignores the rest of the piece: 2,101 Met artworks and 31 in Chicago (counted 2026-12-31, read-only). 2,059 say `Purchase by subscription` and name nobody. Others name a donor: `Purchase George White Thorne Bequest` (21, such as Met 78924), `Purchase Rogers Fund` (6).
+
+## Going back to an earlier parser version
+
+**Decided, not built** ([ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), decision 5): the check blocks going forward, never going back. A rollback prints the known losses of the version it returns to, and applies. Today `make reparse-credit` refuses v1, because v1 fails `make check-credit`.
+
+## The title rule is written twice, and leaves 447 titles unsplit
+
+The rule that splits `original|display` is in migration 004 and in `ingest/met_to_core.py` (`title_parts`), and nothing ties them together: a known exception to [ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), decision 2. It splits at the first `|` only, so 447 Met display titles still hold another one, such as object 36029 (counted 2026-12-31, read-only). Nothing marks them.
 
 ## Credit-line parser v1: funds typed as persons
 
@@ -55,6 +66,7 @@ The D7 rule splits on every `;`, so 12,919 segments carry half a bracketed note.
 
 ## Changelog
 
+- **2026-12-31**: Added: the way back to an earlier parser version, the title rule and its 447 titles, and the text two credit-line rules ignore.
 - **2026-12-31**: The stray `of` in 189724's donor added for the v3, with the 62 other artworks like it.
 - **2026-12-31**: The `, Inc.` run-on closed by parser v2, and the recount verified: v1 lost a party in 3 Met artworks, not 12, and in 5 in Chicago (recounted with `make check-credit CANDIDATE=v1`, over every stored credit line of both sources. A party is lost if its old name isn't part of any new name, and no new name is part of it). Two causes added for a v3.
 - **2026-12-31**: The recount of the 12 Met regressions, to verify.

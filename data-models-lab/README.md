@@ -11,20 +11,20 @@
 | I want to… | Go to | Needs |
 |---|---|---|
 | Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 40 minutes, after 10 to 15 minutes of loading |
-| See the idea in pictures | [Chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf), a PDF snapshot | nothing |
-| Know what was decided, and why | [ADR-001](adr/ADR-001-data-model-selection.md), which model; [ADR-002](adr/ADR-002-schema-evolution.md), how it changes; [ADR-003](adr/ADR-003-one-meaning-for-external-data.md) (proposed), how outside data gets one meaning | nothing |
+| See the idea in pictures | [Chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf) and [making outside data ours](docs/pdf/ch3-making-outside-data-ours.pdf), PDF snapshots | nothing |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-data-model-selection.md), which model; [ADR-002](adr/ADR-002-schema-evolution.md), how it changes; [ADR-003](adr/ADR-003-one-meaning-for-external-data.md) how outside data gets one meaning | nothing |
 | Check the numbers | [`RESULTS-all.md`](reports/RESULTS-all.md), [`EVOLUTION-LEDGER.md`](reports/EVOLUTION-LEDGER.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker with about 8 GB of memory; 465 MB download |
 
 ## Status
 
-Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by seven measured schema changes. [ADR-001](adr/ADR-001-data-model-selection.md) (data model selection) and [ADR-002](adr/ADR-002-schema-evolution.md) (schema evolution) are accepted.
+Phase 2 is done: the Art Institute of Chicago joined the Met in every store, by seven measured schema changes. [ADR-001](adr/ADR-001-data-model-selection.md) (data model selection), [ADR-002](adr/ADR-002-schema-evolution.md) (schema evolution) and [ADR-003](adr/ADR-003-one-meaning-for-external-data.md) (one meaning for outside data) are accepted.
 
 The credit-line defect left open in chapter 3 was fixed with chapter 5's practice, comparing old and new on every record: [`REPARSE-credit-v2.md`](reports/REPARSE-credit-v2.md), [evolution-lab](../evolution-lab/README.md#what-transfers).
 
 ## Concepts and readings
 
-The [chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
+The [chapter 3 lecture](docs/pdf/ch3-five-concepts.pdf) covers data independence, schema ownership, absorption, a narrow query surface and the cost of evolution. A [second, shorter one](docs/pdf/ch3-making-outside-data-ours.pdf) covers how outside data gets one meaning: the parser, its hidden losses, and the way back. Each design doc's §7 lists the sources behind each design move. The papers are under [Readings](#readings).
 
 ## Method
 
@@ -86,8 +86,9 @@ From an empty checkout, run the first six commands in order.
 | Predictions | 2 partly filled blocks (`q1_one_artwork.sql`, `q2_same_donor.sql`), pending Alexis's confirmation; the rest were never written |
 | Ingest, projections, migrations 002–007, harness, reports, findings | Claude |
 | ADR-001, ADR-002 | not recorded |
-| ADR-003 | drafted by Claude from Alexis's outline; proposed |
+| ADR-003 | drafted by Claude from Alexis's outline; accepted by Alexis on 2026-12-31, with edits |
 | The chapter 3 lecture | not recorded |
+| The second chapter 3 lecture, on outside data | Claude, in the chat |
 | The walkthrough | Claude |
 
 ## Data
@@ -129,7 +130,7 @@ From an empty checkout, run the first six commands in order.
 
 - [ADR-001](adr/ADR-001-data-model-selection.md): Postgres alone, a normalized core plus a JSONB read model; a graph projection only on a measured trigger.
 - [ADR-002](adr/ADR-002-schema-evolution.md): schema-on-write in the core, schema-on-read at two edges, projections rebuilt shadow-then-swap, reader logic versioned.
-- [ADR-003](adr/ADR-003-one-meaning-for-external-data.md) (proposed): other organizations' data gets its meaning in one parser, and what the parser can't read is marked. The marks aren't built.
+- [ADR-003](adr/ADR-003-one-meaning-for-external-data.md): other organizations' data gets its meaning in one parser, and what the parser can't read is marked. The marks and the way back to an earlier version are decided, not built.
 
 ## Findings
 
@@ -138,13 +139,14 @@ From an empty checkout, run the first six commands in order.
 ## Lectures
 
 - [Chapter 3: five concepts, measured](docs/pdf/ch3-five-concepts.pdf). The PDF is a snapshot of an interactive page, in its default state.
+- [Chapter 3: making other people's data ours](docs/pdf/ch3-making-outside-data-ours.pdf). A snapshot too, from before ADR-003 was accepted.
 
 ## If I came back
 
 - `make down` keeps the three volumes, so `make up` brings the loaded data back. After `make reset`, rebuild with `make migrate ingest project` (`data/raw/` is kept).
 - `data/raw/` is git-ignored; `make fetch-data` downloads it again (about 465 MB).
 - A protocol run writes to the git-ignored `logs/protocol/`. Copy it to `runs/<run-id>/` when a report cites it.
-- Still open: marking what the parser can't understand ([ADR-003](adr/ADR-003-one-meaning-for-external-data.md), decision 4, not built); a credit-line parser v3, funds typed as persons, provenance notes and a version column for them, and case-sensitive terms ([backlog](docs/backlog.md)); the unmeasured Mongo and Neo4j shadow rebuilds (ADR-002 §7).
+- Still open: marking what the parser can't understand ([ADR-003](adr/ADR-003-one-meaning-for-external-data.md), decision 4) and going back to an earlier parser version (decision 5), neither built; a credit-line parser v3, funds typed as persons, provenance notes and a version column for them, the title rule written twice, and case-sensitive terms ([backlog](docs/backlog.md)); the unmeasured Mongo and Neo4j shadow rebuilds (ADR-002 §7).
 - Neo4j's alias-based swap needs Enterprise; the lab runs Community.
 
 ## References
@@ -169,6 +171,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-31**: ADR-003 accepted; ADR-001 and ADR-002 clarified; `make check-credit` prints parties gained; second chapter 3 lecture.
 - **2026-12-31**: ADR-003 proposed; the walkthrough gets an optional step for `make check-credit`; Status and open work updated.
 - **2026-12-31**: Credit-line parser v2, checked before it was applied (`make check-credit`); v1's losses corrected to 8 artworks, 4 of them fixed.
 - **2026-12-29**: The HTML pages are removed; the lectures are PDF snapshots.

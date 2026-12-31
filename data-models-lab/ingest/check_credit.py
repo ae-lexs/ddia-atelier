@@ -3,7 +3,8 @@
   golden        real credit lines with the right parties written by hand, not by a parser.
   every record  every stored credit line, parsed by the candidate and by each earlier version.
                 A party is LOST if its old name isn't part of any new name, and no new
-                name is part of it. The losses in ACCEPTED are printed with their cause and
+                name is part of it. A party is GAINED by the same rule, the other way round;
+                gains are printed and never fail the check. The losses in ACCEPTED are printed with their cause and
                 pass, against v0 only. One that no longer happens is a FAIL, so the list
                 can't go stale.
 
@@ -118,7 +119,7 @@ def every_record(candidate, rows, out):
         accepted = ACCEPTED if v == BASELINE else {}
         print(f"\n## Every record: {v} -> {candidate}")
         for src in sorted(total, reverse=True):
-            changed, lost, shorter = [], [], []
+            changed, lost, shorter, gained = [], [], [], []
             for s, oid, line in rows:
                 old, new = parsed[v][line], parsed[candidate][line]
                 if s != src or old == new:
@@ -127,6 +128,7 @@ def every_record(candidate, rows, out):
                 gone, short = compare(old, new)
                 lost += [(oid, line, name, new) for name in gone]
                 shorter += [(oid, a, b) for a, b in short]
+                gained += [(oid, name) for name in compare(new, old)[0]]
             if v == BASELINE:
                 shorter_than_v0 += [(src, *s) for s in shorter]
             for oid, line, name, new in lost:
@@ -139,9 +141,12 @@ def every_record(candidate, rows, out):
             print(f"        artworks changed: {len(changed):,}")
             print(f"        parties lost:     {len(all_lost):,}, in {len({r[0] for r in all_lost}):,} artworks"
                   + (f" ({len(all_lost) - len(lost)} accepted, {len(lost)} not)" if accepted and all_lost else ""))
+            print(f"        parties gained:   {len(gained):,}, in {len({r[0] for r in gained}):,} artworks")
             print(f"        names shorter:    {len(shorter):,}, in {len({r[0] for r in shorter}):,} artworks")
             for oid, _, old, new in changed[:SHOW_EXAMPLES]:
                 print(f"        changed  {oid}: {names(old)}  ->  {names(new)}")
+            for name, n in collections.Counter(name for _, name in gained).most_common(SHOW_EXAMPLES):
+                print(f"        gained   x{n}: {name} ({next(o for o, g in gained if g == name)})")
             for (a, b), n in collections.Counter((a, b) for _, a, b in shorter).most_common(SHOW_EXAMPLES):
                 print(f"        shorter  x{n}: {a}  ->  {b}")
             groups = collections.defaultdict(list)

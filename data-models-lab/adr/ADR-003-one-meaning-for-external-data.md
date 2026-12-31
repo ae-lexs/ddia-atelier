@@ -1,6 +1,6 @@
 # ADR-003: Other organizations' data gets its meaning in one parser, and what the parser can't read is marked
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Evidence:** [`EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md), [`REPARSE-credit.md`](../reports/REPARSE-credit.md), [`REPARSE-credit-v2.md`](../reports/REPARSE-credit-v2.md), [`INGEST-met.md`](../reports/INGEST-met.md), [`INGEST-aic.md`](../reports/INGEST-aic.md)
 - **Environment:** the [README baseline](../README.md#environment-and-baseline), no differences.
@@ -11,6 +11,7 @@ Data takes one path: **source → raw → parser → core → projections.** [AD
 
 1. **The parser translates into our own model, `core`, never into a store's shape.** The projections give each store its shape, from `core`.
 2. **All translation of a field happens in one place, shared by every source.** A source's peculiarity becomes a rule in that place, not a second parser.
+   - **Known exception: the title split.** Its rule is written twice, in migration 004 and in the Met's ingest ([backlog](../docs/backlog.md)).
 3. **A new parser version is compared with every earlier one, on every record of every source, before it's applied.** This extends ADR-002, decision 4, which asks for a diff over every source and doesn't say against which versions. `make check-credit` does it for credit lines, and `make reparse-credit` refuses to apply if it fails.
 4. **What the parser can't understand is saved and marked. Decided, not built.** Save the record, and mark the part "not understood", with its text and the parser version. Never drop it silently, and never reject the whole record for it. Three cases stay apart:
 
@@ -20,9 +21,14 @@ Data takes one path: **source → raw → parser → core → projections.** [AD
    | The source has a value, and we have no place for it | The value, in `artwork.extra` (ADR-002, decision 2) | Built, for Chicago |
    | The source has a value, and we couldn't understand it | The text and the parser version, marked "not understood" | **Not built.** The parser returns the unmatched pieces; the ingest counts them for its report and discards them |
 
+   - **Who reviews the marks:** whoever owns the parser, grouped by text, the most common first.
+   - **No donor and no mark means the text names nobody.** So a piece such as `Purchase`, which is understood and names no one, needs no mark of its own. This holds only if a rule returns whatever text it doesn't use, and two rules don't yet (section 8, risk 2).
+
 5. **Rolling back a parser means reparsing from the text we kept.** The parsed rows are derived, so they can be replaced. That is why the three steps of [evolution-lab's ADR-001](../../evolution-lab/adr/ADR-001-new-field-in-three-steps.md) aren't needed here. They would be needed:
    - **if the original weren't kept,** because then the parsed value would be the only record of what the source said;
    - **if someone outside read the parsed rows,** because we couldn't replace their copy or know when they had stopped using the old meaning.
+
+   **The check blocks going forward, never going back.** A rollback prints the known losses of the version it returns to, and applies. **Decided, not built:** today `make reparse-credit` refuses any version that fails the check, v1 included.
 
 ## 2. Problem
 
@@ -79,7 +85,7 @@ If each reader works this out alone, one record gets several meanings. The quest
 |---|---|---|
 | One parser for every source | Whoever adds a source | Their new rule can change the other sources' rows, so they answer for those too. v1 was written for Chicago and changed 731 Met artworks |
 | Comparing with every earlier version | Whoever writes a version | Sorting the differences into repairs and losses, by hand. Every old version has to stay runnable |
-| Marking what isn't understood | **Whoever reviews the marks. Nobody has that job yet** | At today's counts, about 13,600 different texts, many of them not donors\*. Without an owner, the marks are a list nobody reads |
+| Marking what isn't understood | **Whoever owns the parser, who reviews the marks** | At today's counts, about 13,600 different texts, many of them not donors\*. Grouped by text and read from the most common down, the first ones cover the most artworks |
 | | Whoever queries `core` | One more state to handle: "no donor" and "a donor we couldn't read" need different answers |
 | | The database | A row per piece: about 207,000 at today's counts\* |
 | Keeping the original | The database | The credit line is stored in `raw`, in `core` and in the copies |
@@ -99,13 +105,14 @@ Readers gain the most: one meaning, and an honest gap where there isn't one.
 ## 8. Residual risk
 
 1. **Decision 4 isn't built.** Unmatched pieces are still discarded. Where the marks live, and whether they reach the projections, isn't decided.
-2. **Nobody owns the review of the marks** (section 6).
-3. **`make reparse-credit` can't roll back to v1.** It refuses any version that fails the check, and v1 fails. Decision 5 holds, since the text is there, but going back to a version with known losses needs those losses accepted by name first, or a way past the guard. Neither exists.
-4. **The title rule breaks decision 2,** and its 447 leftovers break decision 4 (section 5).
+2. **Two rules ignore text without returning it,** so a mark wouldn't show it. Both are in the [backlog](../docs/backlog.md) for the v3.
+   - **`Fund, Inc.` (v2)** drops what follows. In Met 11969 that is Mrs. Frederick A. Stoughton.
+   - **`Purchase` (since v0)** drops the rest of its piece, in 2,101 Met artworks and 31 of Chicago's\*. Most name nobody (`Purchase by subscription`, 2,059), but some do: `Purchase George White Thorne Bequest` (21) has no donor and would have no mark.
+3. **The way back isn't built** (decision 5). Until it is, returning to v1 means getting past the guard by hand.
+4. **The title rule is an exception to decision 2,** and its 447 leftovers aren't marked (section 5).
 5. **Only the credit-line parser is versioned and compared.** The provenance parser has no version column (ADR-002, residual risk 1), and the title rule has no version.
-6. **There is a fourth case, and it is dropped too.** A piece such as `Purchase` is understood, but names no party, and `artwork_acquisition` requires one. The Met has 37,858 of them ([`INGEST-met.md`](../reports/INGEST-met.md), section 2). They are counted and not stored.
-7. **The check sees lost names, not wrong ones.** A new name that contains the old one passes, even if it swallowed a year or a stray word. Marks won't help: the parser believes it understood. Two examples are in the [backlog](../docs/backlog.md).
-8. **A source can change what it means without changing its format.** Nothing here would notice. evolution-lab found a case ([finding](../../evolution-lab/docs/findings/source-extra-has-two-meanings.md)).
+6. **The check sees lost names, not wrong ones.** A new name that contains the old one passes, even if it swallowed a year or a stray word. Marks won't help: the parser believes it understood. Two examples are in the [backlog](../docs/backlog.md).
+7. **A source can change what it means without changing its format.** Nothing here would notice. evolution-lab found a case ([finding](../../evolution-lab/docs/findings/source-extra-has-two-meanings.md)).
 
 ## References
 
@@ -115,4 +122,5 @@ Readers gain the most: one meaning, and an honest gap where there isn't one.
 
 ## Changelog
 
+- **2026-12-31**: Accepted, with edits: the parser's owner reviews the marks, and no donor and no mark means the text names nobody; the check never blocks a rollback (not built); the title split is a known exception to decision 2. Risk 2 added: two rules ignore text.
 - **2026-12-31**: Proposed.

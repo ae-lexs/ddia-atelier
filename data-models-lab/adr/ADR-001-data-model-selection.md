@@ -12,6 +12,7 @@ For one museum collection, use **Postgres alone**:
 
 - **The normalized core (`core.*`) is the system of record.** Every write goes there: renames, identity merges, new works. It answers the many-to-many lookup (Q2), the aggregates (Q4) and traversals of up to three hops, with the hand-planned frontier query.
 - **The catalogue page (Q1) is read from a JSONB read model, `core.artwork_doc`.** One document per artwork, the same shape as the Mongo document, derived from `core.*` and kept in step **in the writer's transaction**, so a rename changes the fact and every copy of it atomically.
+  - **That holds for a single write. A bulk change, such as a reparse, rebuilds `artwork_doc` right after instead,** and until the rebuild ends the page shows the old values. How it's rebuilt is [ADR-002](ADR-002-schema-evolution.md), decision 3.
 
 **One cost test decides every specialized store.** A specialized store earns its place only when a hot path has a latency budget that Postgres misses and the specialized store meets, measured at p95. Postgres's measured p95 is the threshold. Each threshold below is a range of measured p95s, not one number: run-to-run variance on this machine is as large as that range. Before either trigger is acted on, both stores must be re-measured on the production machine, with the production data, under this protocol.
 
@@ -224,6 +225,7 @@ The method is part of the evidence. A ranking decided by a few milliseconds is a
 
 ## Changelog
 
+- **2026-12-31**: §1 says which writes keep `artwork_doc` in step in their own transaction, and which rebuild it right after. The parser v2 reparse had shown the difference.
 - **2026-12-26**: Followed by [ADR-002](ADR-002-schema-evolution.md) (schema evolution). This ADR is unchanged.
 - **2026-12-26**: first trigger zone widened to cover Neo4j's p95 spread.
 - **2026-12-25**: erratum: spill does not explain growth; trigger restated as zones.

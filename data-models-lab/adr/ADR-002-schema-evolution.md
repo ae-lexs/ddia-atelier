@@ -21,6 +21,7 @@ How the lab's schema changes, in every store:
    - **Mongo and Neo4j: designed, not measured** (§6).
 4. **Reader-side logic is versioned like a migration.** The credit-line parser carries `parser_version` on every row it produces. The provenance parser will too (residual risk 1).
    - **The rule:** a new version runs against every existing source as a diff report before it is applied: rows that change, parties lost, parties gained.
+   - **What it must pass:** a new version loses nothing that v0 got right, except losses accepted by name, each with its cause. Four are accepted, all in Chicago ([`REPARSE-credit-v2.md`](../reports/REPARSE-credit-v2.md), section 3).
    - **Why:** parser v1, written for Chicago, lost a party in **8 artworks** that v0 had: 3 in the Met and 5 in Chicago. 6 of them lost every party. The diff was produced in the same step that applied it (`make reparse-credit`), and it listed the Met only, so Chicago's losses went unseen. From now on the diff comes first, over every source: `make reparse-credit` runs `make check-credit` and refuses to apply if it fails.
 5. **Identity across sources uses the strict rule, and the crosswalk is the single record of merges.** An agent merges into an existing constituent only on name, birth year and death year, with exactly one candidate.
    - **The crosswalk:** every source key has a `core.constituent_source_id` row with its `match_basis`. A merge is a crosswalk row and nothing else.
@@ -89,7 +90,7 @@ In `core`, D5 and D6 were a 26-line and a 13-line migration that the database th
 
 Both put a long-running build where readers can't see it, and keep the visible change to one short rename. Decision 3 is the same idea applied to a derived table. `artwork_doc` doesn't need gh-ost's change stream: it's rebuilt from `core`, which doesn't change during the build in this lab. In production it would, and the shadow would need the writer's changes too (residual risk 7).
 
-**DDIA ch. 5, schema evolution with forward and backward compatibility.** New code must read old data (backward) and old code new data (forward), because a rolling deployment has both at once. A parser version is exactly this. v1 reads data v0 also read, and its output must be a superset of v0's correct output, or the readers of v0's rows silently change answer. The 8 losses are a backward-compatibility failure of the reader, not of the data. The diff report in decision 4 is the compatibility test.
+**DDIA ch. 5, schema evolution with forward and backward compatibility.** New code must read old data (backward) and old code new data (forward), because a rolling deployment has both at once. A parser version is exactly this. v1 reads data v0 also read, and its output must keep everything v0 got right, except losses accepted by name (decision 4), or the readers of v0's rows silently change answer. The 8 losses are a backward-compatibility failure of the reader, not of the data. The diff report in decision 4 is the compatibility test.
 
 **DDIA ch. 12, derived data and rebuilding views.** A derived view can always be rebuilt from the system of record, and the system of record is what makes that safe. The price is the rebuild. The ledger measured that price per store, and the decision keeps the derived-data architecture but changes how it is rebuilt.
 
@@ -193,5 +194,6 @@ Each fix is listed with its diff in the ledger; none touched a PREDICTIONS block
 
 ## Changelog
 
+- **2026-12-31**: Decision 4 and §4: a new version loses nothing v0 got right, except losses accepted by name with their cause. Before, §4 asked for a superset, and v2 has four accepted losses.
 - **2026-12-31**: v1's losses corrected from 12 Met artworks to 8 artworks, 3 in the Met and 5 in Chicago: recounted with `make check-credit CANDIDATE=v1`, over every stored credit line of both sources. A party is lost if its old name isn't part of any new name, and no new name is part of it. 9 of the 12 were repairs, where the old name is part of the fuller new one. Chicago had never been checked. Parser v2 fixes 4 of the 8.
 - **2026-12-26**: Accepted. Written from the evolution ledger (brief 05b) and the shadow-swap measurement (7b). The candidate decision was revised for migrations that backfill (§1).
