@@ -18,3 +18,22 @@ COMMENT ON COLUMN trip_records.true_at_ny_local IS
 CREATE TABLE IF NOT EXISTS trip_records_1 PARTITION OF trip_records FOR VALUES IN (1);
 CREATE TABLE IF NOT EXISTS trip_records_2 PARTITION OF trip_records FOR VALUES IN (2);
 CREATE TABLE IF NOT EXISTS trip_records_3 PARTITION OF trip_records FOR VALUES IN (3);
+
+-- What each running service last said about itself. One row per running copy of a service.
+CREATE TABLE IF NOT EXISTS service_reports (
+    name         text        NOT NULL,
+    instance     text        NOT NULL,
+    role         text        NOT NULL CHECK (role IN ('reader', 'writer')),
+    version      text        NOT NULL,
+    -- The money fields this service reads or writes: 'old', 'new' or 'old and new'.
+    forms        text        NOT NULL,
+    reported_at  timestamptz NOT NULL,
+    PRIMARY KEY (name, instance)
+);
+
+-- The walkthrough's store: the nine golden records, apart from trip_records.
+CREATE TABLE IF NOT EXISTS few_records (
+    record_id  text  PRIMARY KEY,
+    writer     text  NOT NULL,
+    payload    bytea NOT NULL
+);

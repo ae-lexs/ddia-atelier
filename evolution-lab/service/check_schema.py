@@ -37,8 +37,14 @@ class WrongInOld(versions.Both):
         return super().money(*dollars) | dict(zip(self.old, map(versions.cents, dollars)))
 
 
-KNOWN = versions.VERSIONS | {"wrong-unit-new": WrongInNew, "wrong-unit-old": WrongInOld}
-SCHEMA_OF = {"both": "steps", "new": "steps", "wrong-unit-new": "steps", "wrong-unit-old": "steps"}
+class WrongAfter(versions.New):
+    """The same mistake once the old field is gone: whole dollars in the new field, and nothing beside it."""
+    def money(self, *dollars):
+        return dict(zip(self.new, (None if d is None else round(d) for d in dollars)))
+
+
+KNOWN = versions.VERSIONS | {"wrong-unit-new": WrongInNew, "wrong-unit-old": WrongInOld, "wrong-unit-after": WrongAfter}
+SCHEMA_OF = {"both": "steps", "new": "steps", "wrong-unit-new": "steps", "wrong-unit-old": "steps", "wrong-unit-after": "steps"}
 
 V1 = ("version 1", "v1", "v1")
 TEACH = ("1. teach the readers", "both", "v1")
@@ -52,6 +58,9 @@ CANDIDATES = {
     "c": [V1, ("C in one jump", "c", "c")],
     "wrong-unit-new": [V1, TEACH, ("2. write both, dollars in the new field", "both", "wrong-unit-new")],
     "wrong-unit-old": [V1, TEACH, ("2. write both, cents in the old field", "both", "wrong-unit-old")],
+    "wrong-unit-after": [V1, TEACH, BOTH, ("3. stop writing the old field, dollars in the new one", "both", "wrong-unit-after")],
+    # schema c is the final schema with the old numbers and names reserved, so its reader can't read the old field
+    "reserve-old": [V1, TEACH, BOTH, ("3. stop writing the old field, and reserve it", "c", "new")],
 }
 
 

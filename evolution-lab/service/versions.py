@@ -23,6 +23,7 @@ def message(schema):
 
 class V1:
     number = 1
+    reads = writes = "old"         # the money fields; services report them
 
     def __init__(self):
         self.Trip = message("v1")
@@ -78,6 +79,7 @@ class B(V2):
 class C(V2):
     """New fields and a currency. The reader doesn't check the currency."""
     schema = "c"
+    reads = writes = "new"
     fields = ("total_minor", "fare_minor", "congestion_surcharge_minor")
     extra = {"currency": "usd"}
 
@@ -85,6 +87,7 @@ class C(V2):
 class Both(V1):
     """Change C in steps. This reader understands both forms, and this writer writes both."""
     number = 2
+    reads = writes = "old and new"
     old = V2.fields
     new = C.fields
 
@@ -117,6 +120,7 @@ def from_old(t, field):
 class New(Both):
     """The last step's writer: only the new fields. The reader is the same one."""
     number = 3
+    writes = "new"
 
     def money(self, *dollars):
         return dict(zip(self.new, map(cents, dollars)))

@@ -10,11 +10,12 @@ import csv
 import multiprocessing
 import os
 import pathlib
+import sys
 import time
 
 import psycopg
 
-from service import source, versions
+from service import few, reports, source, versions
 
 WORKERS, SLICE = 6, 200_000
 FIELDS = ["day", "trips", "total_cents", "surcharge_cents", "surcharge_not_recorded", "parse_errors"]
@@ -69,7 +70,23 @@ def report(stored):
     return dict(sorted(days.items()))
 
 
+def serve():
+    """A reader that keeps running: it reports its version, and reads the walkthrough's records again and again."""
+    code, name = versions.current(), os.environ.get("NAME") or "finance-report"
+    if os.environ.get("REPORT") != "off":
+        reports.start("reader", name, code)
+    while True:
+        with psycopg.connect(autocommit=True) as conn:
+            reports.schema(conn)
+            _, total, _, wrong = few.read(conn, code)
+        print(f"{name} on {os.environ['SCHEMA']}: total ${total / 100:,.2f}, {wrong} records wrong", flush=True)
+        time.sleep(reports.INTERVAL)
+
+
 def main():
+    if sys.argv[1:] == ["serve"]:
+        return serve()
+    reports.start("reader", os.environ.get("NAME") or "finance-report", versions.current())
     stored = int(os.environ.get("STORED", "1"))
     t = time.perf_counter()
     days = report(stored)

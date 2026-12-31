@@ -1,0 +1,4 @@
+{
+  "note": "The readers that must report before the old field stops being written. A reader that is missing here, and doesn't report, is invisible to make check-readers.",
+  "readers": ["finance-report", "surcharge-report"]
+}

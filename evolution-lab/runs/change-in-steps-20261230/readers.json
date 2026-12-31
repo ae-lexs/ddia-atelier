@@ -1,0 +1,59 @@
+[
+ {
+  "case": "Every listed reader understands the new field",
+  "running": {
+   "finance-report": "both",
+   "surcharge-report": "both"
+  },
+  "must": "pass",
+  "exit code": 0,
+  "says": [
+   "pass  finance-report",
+   "  pass  surcharge-report",
+   "check-readers: pass, for the readers on the list"
+  ]
+ },
+ {
+  "case": "One is still on version 1",
+  "running": {
+   "finance-report": "both",
+   "surcharge-report": "v1"
+  },
+  "must": "fail",
+  "exit code": 1,
+  "says": [
+   "pass  finance-report",
+   "  FAIL  surcharge-report: still on v1: doesn't read the new field",
+   "check-readers: FAIL. Don't stop writing the old field"
+  ]
+ },
+ {
+  "case": "One is silent",
+  "running": {
+   "finance-report": "both",
+   "surcharge-report": null
+  },
+  "must": "fail",
+  "exit code": 1,
+  "says": [
+   "pass  finance-report",
+   "  FAIL  surcharge-report: silent: no recent report",
+   "check-readers: FAIL. Don't stop writing the old field"
+  ]
+ },
+ {
+  "case": "A version 1 reader runs, but isn't on the list and doesn't report",
+  "running": {
+   "finance-report": "both",
+   "surcharge-report": "both",
+   "forgotten-report": "v1"
+  },
+  "must": "pass",
+  "exit code": 0,
+  "says": [
+   "pass  finance-report",
+   "  pass  surcharge-report",
+   "check-readers: pass, for the readers on the list"
+  ]
+ }
+]

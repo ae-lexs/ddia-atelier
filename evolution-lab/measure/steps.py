@@ -26,7 +26,7 @@ import time
 import psycopg
 
 from measure.grid import FIELDS, kind
-from service import reader, source, versions, writer
+from service import reader, reports, source, versions, writer
 
 RUN = pathlib.Path("runs") / os.environ["RUN"]
 STORED = {"v1": 1, "both": 2, "new": 3}         # writer -> its partition
@@ -136,7 +136,7 @@ def main():
     runs = []
     for n in (1, 2):
         with psycopg.connect(autocommit=True) as conn:
-            conn.execute(open("postgres/schema.sql").read())
+            reports.schema(conn)
             conn.execute("TRUNCATE trip_records")
         print(f"run {n}", flush=True)
         steps, months = play(STEPS, slices)

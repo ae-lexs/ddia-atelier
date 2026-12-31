@@ -112,7 +112,26 @@ The live readers are still correct without step 2 (0 wrong), because they were t
 | C. New field, in one jump | **caught** | **caught** | **caught** | nothing to compare | fails |
 | Step 2, with dollars in the new field | passes | passes | **caught** | **caught** | fails |
 | Step 2, with cents in the old field | passes | passes | passes | **caught** | fails |
+| Step 3, with dollars in the new field | passes | passes | **caught** | nothing to compare | fails |
+| Step 3, with the old field reserved in the schema | **caught** | **caught** | passes | nothing to compare | fails |
 
 - **Why `FILE`:** in brief 01, `FILE` and `PACKAGE` were the only categories that flagged C, which loses every amount. With one file in one package they reported the same, and `FILE` is `buf`'s default and the stricter one.
 - **“Old” means the last release.** In step 3 the old reader is the taught one. So the command says that a step is safe next to the step before it. It doesn't say that version 1 readers can return.
 - **Cents in the old field is caught only by the comparison of both fields.** The taught readers prefer the new field, so every reader in use looks right. Version 1 readers would be wrong if they returned.
+- **After step 3 the golden records are the only guard left against a wrong unit.** They catch a writer's mistake before it ships, because their correct values are known. Nothing checks the records that are stored afterwards.
+- **The old field can't be reserved in step 3.** A reader whose schema reserves it no longer finds the amounts of the old records. It can be reserved once no stored record holds money only there.
+
+## 6. `make check-readers`: who is still on version 1?
+
+`check-schema` compares files, so it can't see what is running. Every reader and writer reports its version when it starts and every 5 seconds after that. The check passes only if every reader in [`service/readers.json`](../service/readers.json) reported in the last 15 seconds and reads the new field. `make check-readers-proof` starts real readers for each case:
+
+| Case | Running | Must | Exit code | What the check says |
+|---|---|---|---|---|
+| Every listed reader understands the new field | `finance-report`: both; `surcharge-report`: both | pass | 0 | pass  finance-report<br/>pass  surcharge-report<br/>check-readers: pass, for the readers on the list |
+| One is still on version 1 | `finance-report`: both; `surcharge-report`: v1 | fail | 1 | pass  finance-report<br/>FAIL  surcharge-report: still on v1: doesn't read the new field<br/>check-readers: FAIL. Don't stop writing the old field |
+| One is silent | `finance-report`: both; `surcharge-report`: not running | fail | 1 | pass  finance-report<br/>FAIL  surcharge-report: silent: no recent report<br/>check-readers: FAIL. Don't stop writing the old field |
+| A version 1 reader runs, but isn't on the list and doesn't report | `finance-report`: both; `surcharge-report`: both; `forgotten-report`: v1 | pass | 0 | pass  finance-report<br/>pass  surcharge-report<br/>check-readers: pass, for the readers on the list |
+
+- **The last case is the check's limit.** `forgotten-report` runs version 1 and will read every new-only record wrongly, and the check passes. It can only speak for the readers on the list.
+- **A copy that goes silent is hidden by another copy of the same reader.** The list holds names, not how many copies should run.
+- **It holds for the moment it runs.** A version 1 reader started a minute later isn't seen until the next check.

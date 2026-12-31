@@ -2,6 +2,8 @@
 
 SHELL := /bin/bash
 COMPOSE := docker compose --profile tools
+# A reader left running by start-reader is not a mistake to warn about.
+export COMPOSE_IGNORE_ORPHANS := 1
 # Which version of the code a writer or a reader runs, and which stored version it reads.
 export SCHEMA ?= v1
 export STORED ?= 1
@@ -10,12 +12,13 @@ RUN ?= direct-change-20261229
 # The same for the change in steps, and how many warm runs each timing has.
 STEPS_RUN ?= change-in-steps-20261230
 WARM ?= 10
-# What check-schema checks: steps, or a, b, c, wrong-unit-new, wrong-unit-old.
+# What check-schema checks: steps, or a, b, c, wrong-unit-new, wrong-unit-old, wrong-unit-after, reserve-old.
 CANDIDATE ?= steps
 TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs lock fetch-data profile estimate write read golden check-golden check-v1 direct-change direct-change-report check-schema check-schema-proof steps costs steps-report
+.PHONY: help up down reset ps logs lock fetch-data profile estimate write read golden check-golden check-v1 direct-change direct-change-report check-schema check-schema-proof steps costs steps-report \
+  versions check-readers check-readers-proof start-reader stop-reader try-bytes try-write try-read try-reset
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -74,7 +77,7 @@ direct-change: .env ## The grid, twice, over every record, into runs/<RUN>/, the
 direct-change-report: .env ## Only the report, from the committed runs/<RUN>/
 	$(COMPOSE) run --rm -T -e RUN=$(RUN) tools python -m measure.direct_change_report
 
-check-schema: .env ## Check a schema change before it ships: buf, golden records both ways, both forms agree. CANDIDATE=steps, or a, b, c, wrong-unit-new, wrong-unit-old
+check-schema: .env ## Check a schema change before it ships: buf, golden records both ways, both forms agree. CANDIDATE=steps, or a, b, c, wrong-unit-new, wrong-unit-old, wrong-unit-after, reserve-old
 	$(TOOLS) python -m service.check_schema $(CANDIDATE)
 
 check-schema-proof: .env ## Run check-schema on every candidate: the steps must pass and the rest must fail
@@ -95,3 +98,40 @@ costs: .env ## Time and disk for each form, one month, two sessions of 1 cold an
 
 steps-report: .env ## Write reports/STEPS.md from the committed runs/<STEPS_RUN>/
 	$(COMPOSE) run --rm -T -e RUN=$(STEPS_RUN) tools python -m measure.steps_report
+
+versions: .env ## Who runs which version now, from what the services reported
+	@$(TOOLS) python -m service.reports versions
+
+check-readers: .env ## Before the old field stops being written: did every reader in service/readers.json report recently, and does it read the new field?
+	@$(TOOLS) python -m service.reports check
+
+check-readers-proof: .env ## The four cases of check-readers, with real readers running (about 30 s)
+	$(COMPOSE) run --rm -T -e RUN=$(STEPS_RUN) tools python -m service.prove_readers
+
+# A reader that keeps running, for check-readers and the walkthrough. REPORT=off makes it one that nobody knows about.
+NAME ?= finance-report
+REPORT ?= on
+READER_CONTAINER := $(or $(COMPOSE_PROJECT_NAME),$(notdir $(CURDIR)))-reader-$(NAME)
+start-reader: .env ## Start a reader that keeps running: NAME=finance-report, SCHEMA=v1 or both, REPORT=off to keep it silent. Replaces the one with that name
+	@docker stop $(READER_CONTAINER) >/dev/null 2>&1 || true
+	@$(COMPOSE) run -d --rm --name $(READER_CONTAINER) -e NAME=$(NAME) -e REPORT=$(REPORT) tools python -u -m service.reader serve >/dev/null
+	@sleep 3; docker logs $(READER_CONTAINER)
+
+stop-reader: ## Stop the running reader NAME
+	@docker stop $(READER_CONTAINER)
+
+# Nine trips to play with, in a table of their own. The walkthrough uses them.
+WRITER ?= v1
+READER ?= v1
+TRIPS ?= 1-9
+try-bytes: .env ## One trip as WRITER=v1 (or a, b, c, both, new) encodes it, field by field
+	@$(TOOLS) python -m service.few bytes $(WRITER)
+
+try-write: .env ## Store TRIPS=1-9 of the nine trips as WRITER=v1 writes them
+	@$(TOOLS) python -m service.few write $(WRITER) $(TRIPS)
+
+try-read: .env ## The report over the stored trips, as READER=v1 (or a, b, c, both) sees it
+	@$(TOOLS) python -m service.few read $(READER)
+
+try-reset: .env ## Empty the nine trips' table and the services' reports
+	@$(TOOLS) python -m service.few reset

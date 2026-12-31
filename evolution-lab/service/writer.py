@@ -9,7 +9,7 @@ import time
 
 import psycopg
 
-from service import source, versions
+from service import reports, source, versions
 
 WORKERS, SLICE = 6, 200_000
 code = None
@@ -40,7 +40,7 @@ def write_all(slices=None, keep=False):
     `keep` adds to what that version already holds."""
     number = versions.current().number
     with psycopg.connect(autocommit=True) as conn:
-        conn.execute(open("postgres/schema.sql").read())
+        reports.schema(conn)
         if not keep:
             conn.execute(f"TRUNCATE trip_records_{number}")
         with multiprocessing.get_context("spawn").Pool(WORKERS, start) as pool:
@@ -51,6 +51,7 @@ def write_all(slices=None, keep=False):
 
 def main():
     source.check_pins()
+    reports.start("writer", os.environ.get("NAME") or "trip-writer", versions.current())
     t = time.perf_counter()
     print(f"wrote {write_all():,} records with version {os.environ['SCHEMA']} in {time.perf_counter() - t:.0f} s")
 

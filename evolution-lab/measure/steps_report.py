@@ -158,15 +158,30 @@ def main():
     checks = load("check-schema.json")
     short = ["schema", "golden, new reader on old records", "golden, old reader on new records", "both forms agree"]
     title = {"steps": "The change in steps, all three releases", "a": "A. New type, same field", "b": "B. New unit, same type", "c": "C. New field, in one jump",
-             "wrong-unit-new": "Step 2, with dollars in the new field", "wrong-unit-old": "Step 2, with cents in the old field"}
+             "wrong-unit-new": "Step 2, with dollars in the new field", "wrong-unit-old": "Step 2, with cents in the old field",
+             "wrong-unit-after": "Step 3, with dollars in the new field",
+             "reserve-old": "Step 3, with the old field reserved in the schema"}
     rows = []
     for c, rel in checks.items():
-        cells = ["**caught**" if any(r["problems"][p] for r in rel) else "passes" if p != short[3] or any(r["carry both forms"] for r in rel) else "nothing to compare" for p in short]
+        cells = ["**caught**" if any(r["problems"][p] for r in rel) else "passes" if p != short[3] or any(r["carry both forms"] for r in (rel if c == "steps" else rel[-1:])) else "nothing to compare" for p in short]
         rows.append([title[c], *cells, "fails" if "**caught**" in cells else "passes"])
     table(["Candidate", "`buf breaking`, `FILE`", "Golden: new reader, old records", "Golden: old reader, new records", "Both fields agree", "The command"], rows)
     w("- **Why `FILE`:** in brief 01, `FILE` and `PACKAGE` were the only categories that flagged C, which loses every amount. With one file in one package they reported the same, and `FILE` is `buf`'s default and the stricter one.")
     w("- **“Old” means the last release.** In step 3 the old reader is the taught one. So the command says that a step is safe next to the step before it. It doesn't say that version 1 readers can return.")
     w("- **Cents in the old field is caught only by the comparison of both fields.** The taught readers prefer the new field, so every reader in use looks right. Version 1 readers would be wrong if they returned.")
+    w("- **After step 3 the golden records are the only guard left against a wrong unit.** They catch a writer's mistake before it ships, because their correct values are known. Nothing checks the records that are stored afterwards.")
+    w("- **The old field can't be reserved in step 3.** A reader whose schema reserves it no longer finds the amounts of the old records. It can be reserved once no stored record holds money only there.")
+    w()
+    w("## 6. `make check-readers`: who is still on version 1?")
+    w()
+    w("`check-schema` compares files, so it can't see what is running. Every reader and writer reports its version when it starts and every 5 seconds after that. The check passes only if every reader in [`service/readers.json`](../service/readers.json) reported in the last 15 seconds and reads the new field. "
+      "`make check-readers-proof` starts real readers for each case:")
+    w()
+    table(["Case", "Running", "Must", "Exit code", "What the check says"],
+          [[c["case"], "; ".join(f"`{n}`: {v or 'not running'}" for n, v in c["running"].items()), c["must"], c["exit code"], "<br/>".join(x.strip() for x in c["says"])] for c in load("readers.json")])
+    w("- **The last case is the check's limit.** `forgotten-report` runs version 1 and will read every new-only record wrongly, and the check passes. It can only speak for the readers on the list.")
+    w("- **A copy that goes silent is hidden by another copy of the same reader.** The list holds names, not how many copies should run.")
+    w("- **It holds for the moment it runs.** A version 1 reader started a minute later isn't seen until the next check.")
     text = "\n".join(out).rstrip() + "\n"
     OUT.write_text(text)
     print(f"wrote {OUT}")

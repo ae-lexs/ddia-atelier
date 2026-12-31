@@ -10,12 +10,20 @@
 
 | I want to… | Go to | Needs |
 |---|---|---|
+| Understand it by doing | **[Walkthrough](docs/WALKTHROUGH.md)** | about 20 minutes, no download |
+| Know what was decided, and why | [ADR-001](adr/ADR-001-new-field-in-three-steps.md), proposed | nothing |
 | Check the numbers | [`PROFILE.md`](reports/PROFILE.md), [`VERSION-1.md`](reports/VERSION-1.md), [`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md), [`STEPS.md`](reports/STEPS.md) | nothing |
 | Run the experiments | [Run it](#run-it) | Docker; a 200 MB download and about 5 GB of disk; the grid takes about 20 minutes |
 
 ## Status
 
-Briefs 01 and 02 are done: the direct change breaks readers silently ([`DIRECT-CHANGE.md`](reports/DIRECT-CHANGE.md)), and the same change in steps keeps every reader correct ([`STEPS.md`](reports/STEPS.md)). Next: the ADR, the walkthrough, the sources table and the practice card.
+The experiments are done. [ADR-001](adr/ADR-001-new-field-in-three-steps.md) is proposed: add a new field in three steps, and never reuse the old one. The practice card's question is Alexis's to rewrite.
+
+## Concepts and readings
+
+- [`docs/sources.md`](docs/sources.md): what was read, what each source says, and where it shows in this lab.
+- **Two directions:** new code reads old data, and old code reads new data. Side by side, both must work.
+- **A field's meaning isn't in the bytes.** They hold a number and a wire type. The name and the unit are only in the schema.
 
 ## Method
 
@@ -59,11 +67,16 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | `make check-v1` | Compare version 1's report with the source, per day and to the cent, and write `reports/VERSION-1.md` |
 | `make direct-change` | The grid: every writer against every reader over every record, twice, into `runs/`, then `reports/DIRECT-CHANGE.md` (about 20 min) |
 | `make direct-change-report` | Only the report, from the committed run |
-| `make check-schema` | Check a schema change before it ships: `buf breaking`, golden records both ways, and both forms agree. Needs no database and no download. `CANDIDATE=a`, `b`, `c`, `wrong-unit-new` or `wrong-unit-old` checks a change that must fail |
+| `make check-schema` | Check a schema change before it ships: `buf breaking`, golden records both ways, and both forms agree. Needs no database and no download. `CANDIDATE=a`, `b`, `c`, `wrong-unit-new`, `wrong-unit-old`, `wrong-unit-after` or `reserve-old` checks a change that must fail |
 | `make check-schema-proof` | Every candidate at once: the steps must pass and the rest must fail |
 | `make steps` | The change in steps, twice, over every record: 27 to 40 min on this machine |
 | `make costs` | Time and disk for each form, one month, two sessions: about 20 min. Run it alone, after `make up` and `make fetch-data` |
 | `make steps-report` | Write `reports/STEPS.md` from the committed runs |
+| `make check-readers` | Before the old field stops being written: did every reader in [`service/readers.json`](service/readers.json) report recently, and does it read the new field? |
+| `make versions` | Who runs which version now |
+| `make check-readers-proof` | The four cases of `check-readers`, with real readers running (under a minute) |
+| `make start-reader NAME=… SCHEMA=…`, `make stop-reader NAME=…` | A reader that keeps running and reports its version; `REPORT=off` keeps it silent |
+| `make try-bytes`, `make try-write`, `make try-read`, `make try-reset` | Nine trips in a table of their own, for the [walkthrough](docs/WALKTHROUGH.md) |
 | `make read SCHEMA=v1 STORED=1` | The reader's report as CSV, in `results/` |
 | `make check-golden SCHEMA=v1`, `make golden` | Read the golden records and compare; pick them again from the source |
 | `make estimate` | Time and disk for version 1 and three variants, from a 600,000-row sample |
@@ -87,7 +100,12 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | One hypothesis per brief, agreed before the run, from brief 02 on | Alexis |
 | Change C for brief 02 | Alexis |
 | Brief 02's hypothesis | agreed with Alexis before the run |
-| Briefs 01 and 02 | Claude |
+| Asking which readers are still on version 1 (`make check-readers`) | Alexis |
+| ADR-001's rules: always write both fields, the old one is the truth until the check agrees, a disagreement is a bug | Alexis |
+| ADR-001, the text | drafted by Claude from Alexis's outline; not accepted yet |
+| Walkthrough, sources table | Claude, to Alexis's outline |
+| The practice card | drafted by Claude from Alexis's candidates; the question is Alexis's to rewrite |
+| Briefs 01, 02 and 03 | Claude |
 | Schema, writer, reader, checks, the steps, the cost runs, golden records, profile, findings, this README | Claude |
 
 ## Data
@@ -107,12 +125,13 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 ├── ingest/         # fetch.py, its pinned sources.json, profile.py
 ├── schema/         # one folder per schema version, and steps/ with both forms: trip.proto
 ├── postgres/       # schema.sql, the table of envelopes
-├── service/        # writer.py, reader.py, what each version knows (versions.py), and the checks
+├── service/        # writer.py, reader.py, what each version knows (versions.py), what they report (reports.py), and the checks
 ├── golden/         # the golden records
 ├── measure/        # estimate.py (time and disk before loading), grid.py, steps.py, costs.py, and their reports
 ├── reports/        # PROFILE.md, VERSION-1.md, DIRECT-CHANGE.md, STEPS.md
 ├── runs/           # raw output of the estimate, the grid, the steps and the costs
-├── docs/           # predictions.md, briefs/, findings/
+├── adr/            # ADR-001
+├── docs/           # WALKTHROUGH.md, sources.md, predictions.md, briefs/, findings/
 └── data/, logs/, results/    # downloads and scratch output (git-ignored)
 ```
 
@@ -131,17 +150,58 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 - **Version 1 readers can't return after the first record that holds only the new field,** and rolling the writers back doesn't reopen that ([`STEPS.md`](reports/STEPS.md), section 3).
 - **The steps cost more than storage and releases:** the reader pays for as long as old records are kept. The writer's time didn't differ beyond the noise ([`STEPS.md`](reports/STEPS.md), section 4).
 - **Cents written into the old field get past `buf` and the golden records.** Only comparing both fields catches them ([`STEPS.md`](reports/STEPS.md), section 5).
+- **`make check-readers` names a reader that is behind or silent,** and misses one that isn't on its list ([`STEPS.md`](reports/STEPS.md), section 6).
+
+## Decisions
+
+- [ADR-001](adr/ADR-001-new-field-in-three-steps.md) (proposed): when a value's meaning or type changes, add a new field, in three steps. Both fields are always written, and when the third step is safe.
 
 ## Findings
 
 [`docs/findings/README.md`](docs/findings/README.md): `extra` has two meanings, and null is not zero.
 
+## What transfers
+
+**The practice card,** for a change to stored data that old and new programs share:
+
+| Slot | What to use | Here |
+|---|---|---|
+| **Question** (for Alexis to rewrite) | Does this change alter what an existing field means? If so, who still reads it the old way? | proposed |
+| **Measurement** | Every service reports which schema version it reads and which it writes | built in this lab: `make versions` |
+| **Check** | A schema comparison. Golden records in both directions. The rule that both fields hold the same amount. Every known reader up to date before the old field goes | built in this lab: `make check-schema`, `make check-readers` |
+| **Game day** | In a test environment first: move half the writers, read the report, roll back, read it again. **Pass:** the report equals a known-correct one every time, record by record and not only in total. **Stop:** at the first difference, or as soon as a known reader goes silent | proposed. The lab did this with stored records ([`STEPS.md`](reports/STEPS.md), section 2), not with a live deployment |
+
+**Where it applies:** records that outlive the program that wrote them, or cross between services released at different times. You also need a list of the readers.
+
+**Where it breaks down:**
+
+- **Readers you can't list,** such as customers or another company. The check can't speak for them, so the old field may have to stay.
+- **A meaning that changes at the source.** Nobody on your side makes a change, so the question is never asked. It has happened in this lab's data ([finding](docs/findings/source-extra-has-two-meanings.md)).
+- **Readers that interpret text.** With no field for the meaning, there is nothing for a schema comparison to compare. See below.
+
+**Tried on:** the credit-line parser of [`data-models-lab`](../data-models-lab/). On paper, on 2026-12-31, from its [ADR-002](../data-models-lab/adr/ADR-002-schema-evolution.md) and [`REPARSE-credit.md`](../data-models-lab/reports/REPARSE-credit.md). Version 1 of the parser changed how a museum's credit line is split into donors, and 12 of the Met's artworks were recorded as broken by it.
+
+| Slot | Would it have caught them? |
+|---|---|
+| Question | **No,** but it points at another loss. The donors' names changed, and a second program looked them up by the old name: 134 matches were lost ([ledger](../data-models-lab/reports/EVOLUTION-LEDGER.md), change 6) |
+| Measurement | **No.** Every row already carried its parser's version. That says who wrote a row, not whether it's right |
+| Check: schema comparison | **No.** The credit line is text before and after |
+| Check: golden records | **Only by luck.** One of them would have to be an affected line, out of about half a million |
+| Check: old and new side by side, on every record | **Yes.** It's how they were found. But a parser is meant to change some answers, so "both are equal" flags all 731 changed artworks, and somebody has to sort them |
+| Game day | **Not from the totals.** The number of Met lines with a donor is the same before and after, because two lines lost their only donor and two gained their first. Going back is possible, since the credit line itself is kept |
+
+**What it showed:**
+
+- **For a reader's logic, only the comparison on every record works.** The card needs a second rule there: which differences are expected.
+- **An unchanged total can hide a loss.** That is why the game day compares record by record.
+- **The 12 aren't all losses.** In the [list of changed artworks](../data-models-lab/reports/REPARSE-credit-met-changes.csv), 12 have an old donor whose name doesn't begin any new one. In 9 of them the old name was a fragment that version 1 repaired: `Inc. Purchase Fund` became `Warner Communications, Inc. Purchase Fund`. The other 3 lost a donor: objects 11969, 482551 and 489009. That the original count used the same rule is a guess: it gives the same 12, but the rule isn't written down.
+
 ## If I came back
 
 - `data/raw/` is git-ignored; `make fetch-data` restores it.
 - The database volume is local; `make up && make write` rebuilds version 1's records.
-- Next: the ADR, the walkthrough, the sources table and the practice card.
-- The repo's template check fails for this lab until it has a walkthrough, so its commits stay local.
+- `make start-reader` leaves a container running; `make stop-reader NAME=…` stops it.
+- Next: the fix for `data-models-lab`'s credit-line parser, which starts from “Tried on” above.
 
 ## References
 
@@ -156,13 +216,20 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 
 ### Other sources
 
+What each source says, and where it shows: [`docs/sources.md`](docs/sources.md).
+
 - Martin Kleppmann, Chris Riccomini. *Designing Data-Intensive Applications*, 2nd ed. O'Reilly. Ch. 5.
 - Protocol Buffers, field presence. <https://protobuf.dev/programming-guides/field_presence/>
+- Protocol Buffers, encoding and updating a message type. <https://protobuf.dev/programming-guides/encoding/>, <https://protobuf.dev/programming-guides/proto3/#updating>
+- NYC TLC, yellow trips data dictionary, 2026-11-05. <https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf>
+- Stripe, supported currencies. <https://docs.stripe.com/currencies>
+- Danilo Sato, "Parallel Change", 2014. <https://martinfowler.com/bliki/ParallelChange.html>
 - Buf, breaking change detection. <https://buf.build/docs/breaking/>
 - NYC TLC, trip record data. <https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page>
 
 ## Changelog
 
+- **2026-12-31**: `make check-readers`; ADR-001 proposed; walkthrough, sources table and practice card.
 - **2026-12-30**: The change in steps: `make check-schema`, every step and rollback, costs, `STEPS.md`.
 - **2026-12-29**: The direct change, three ways: predictions, grid, `DIRECT-CHANGE.md`.
 - **2026-12-29**: Version 1: schema, envelopes, writer, reader, golden records, `VERSION-1.md`; two findings.
