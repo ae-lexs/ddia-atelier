@@ -41,7 +41,7 @@ v1 doesn't split at a comma before `Inc.`. When text follows `, Inc.` before the
 
 ## Going back to an earlier parser version
 
-**Decided, not built** ([ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), decision 5): the check blocks going forward, never going back. A rollback prints the known losses of the version it returns to, and applies. Today `make reparse-credit` refuses v1, because v1 fails `make check-credit`.
+**Closed 2026-12-31** by `make rollback-credit TO=v1`, rehearsed there and back ([ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), decision 5 and section 5). It prints what the earlier version loses and applies it. `make reparse-credit` still refuses a version that fails the check.
 
 ## The title rule is written twice, and leaves 447 titles unsplit
 
@@ -66,6 +66,7 @@ The D7 rule splits on every `;`, so 12,919 segments carry half a bracketed note.
 
 ## Changelog
 
+- **2026-12-31**: The way back to an earlier parser version closed: built and rehearsed.
 - **2026-12-31**: Added: the way back to an earlier parser version, the title rule and its 447 titles, and the text two credit-line rules ignore.
 - **2026-12-31**: The stray `of` in 189724's donor added for the v3, with the 62 other artworks like it.
 - **2026-12-31**: The `, Inc.` run-on closed by parser v2, and the recount verified: v1 lost a party in 3 Met artworks, not 12, and in 5 in Chicago (recounted with `make check-credit CANDIDATE=v1`, over every stored credit line of both sources. A party is lost if its old name isn't part of any new name, and no new name is part of it). Two causes added for a v3.

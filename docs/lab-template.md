@@ -55,6 +55,7 @@ The format of "The portable tool", from `evolution-lab` on: one table, *Slot · 
 | **Question** | What to ask before making this kind of change or choice |
 | **Measurement** | What a running system should report |
 | **Check** | What to run before going ahead, the strongest first, and what each check can't see |
+| **Way back** | Can I go back, until when, and what does it cost? For the code, the stored data and the copies |
 | **Game day** | A rehearsal in a test environment: what to do, what counts as a pass, and when to stop |
 
 "Tried on" goes through the card slot by slot, and says what each one would have caught.
@@ -217,6 +218,7 @@ It can't tell whether a walkthrough still works or whether the text is clear. Ru
 
 ## Changelog
 
+- **2026-12-31**: The practice card gets a slot, “Way back”, after “Check”; `make check-labs` requires it.
 - **2026-12-31**: `docs/sources.md` required, and the practice card as the portable tool's format, from `evolution-lab` on; both checked.
 - **2026-12-29**: Documentation is Markdown and PDF only; `docs/lectures/` removed; an `.html` file in a lab fails the check.
 - **2026-12-29**: Exploratory and full-length windows (protocol §1.4); `derivation-lab` no longer exempt from the structure checks.

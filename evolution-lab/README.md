@@ -172,6 +172,7 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | **Question** | Am I changing what this data means, and not only its shape? If so, who still uses the old meaning, and how would I know? | proposed |
 | **Measurement** | Every service reports which schema version it reads and which it writes | built in this lab: `make versions` |
 | **Check** | 1. **Compare old and new on every record.** It is what works both here and in the credit-line parser below.<br/>2. Golden records, in both directions. They only catch what they contain.<br/>3. A schema comparison.<br/>4. Every known reader up to date before the old field goes, and the owner accepts that the old version can't come back | built in this lab: [`make steps`](reports/STEPS.md) compares every record; `make check-schema` compares the golden ones; `make check-readers` |
+| **Way back** | Can I go back, until when, and what does it cost?<br/>**The code:** each release rolls back alone, for as long as the older code can read everything stored.<br/>**The stored data:** rolling back the code doesn't roll back the records. The way back closes at the first record the older readers can't read, so know which step writes it.<br/>**The copies:** each one goes back only when it's rebuilt or written again. If a copy is yours, count the rebuild; if it's somebody else's, you can't take it back | measured in this lab for the code and the stored records ([`STEPS.md`](reports/STEPS.md), section 3): version 1 readers can return until the end of step 2, and not after the first record with only the new field. Rolling back step 3 leaves the 11,458,193 already stored. Copies: the lab has none |
 | **Game day** | In a test environment first: move half the writers, read the report, roll back, read it again. **Pass:** the report equals a known-correct one every time, record by record and not only in total. **Stop:** at the first difference, or as soon as a known reader goes silent | proposed. The lab did this with stored records ([`STEPS.md`](reports/STEPS.md), section 2), not with a live deployment |
 
 **Where it applies:** records that outlive the program that wrote them, or cross between services released at different times. You also need a list of the readers.
@@ -193,7 +194,8 @@ From an empty checkout, run the first four commands in order; `make profile` nee
 | Check: schema comparison | **No.** The credit line is text before and after |
 | Check: golden records | **Only by luck.** One of them would have to be an affected line, out of about half a million |
 | Check: old and new side by side, on every record | **Yes.** It's how they were found, all 8. But a parser is meant to change some answers, so "both are equal" flags all 731 changed artworks, and somebody has to sort them |
-| Game day | **Not from the totals.** The number of Met lines with a donor is the same before and after, because two lines lost their only donor and two gained their first. Going back is possible, since the credit line itself is kept |
+| Way back | **It wouldn't have caught them,** but it's what makes them repairable. The credit line is kept, so any version can be run again over it. The cost is a reparse and a rebuild of the copies, rehearsed in that lab ([ADR-003](../data-models-lab/adr/ADR-003-one-meaning-for-external-data.md), decision 5) |
+| Game day | **Not from the totals.** The number of Met lines with a donor is the same before and after, because two lines lost their only donor and two gained their first. |
 
 **What it showed:**
 
@@ -238,6 +240,7 @@ What each source says, and where it shows: [`docs/sources.md`](docs/sources.md).
 
 ## Changelog
 
+- **2026-12-31**: The practice card has the new slot, “Way back”, from `STEPS.md`, section 3.
 - **2026-12-31**: “Tried on” has the real result, 8 artworks in two museums, and the rule that counts them; the parser fix is done.
 - **2026-12-31**: Chapter 5 lecture, a PDF snapshot; the practice card labeled as the portable tool.
 - **2026-12-31**: ADR-001 accepted; the practice card's question and check order are Alexis's.

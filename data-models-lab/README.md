@@ -69,6 +69,7 @@ From an empty checkout, run the first six commands in order.
 | `make psql`, `make mongosh`, `make cypher-shell` | A shell in each database; Neo4j browser at <http://127.0.0.1:7474> |
 | `make profile`, `make profile-aic` | Profile the raw files; profile Chicago against `core.*` |
 | `make check-credit CANDIDATE=v2` | Check a credit-line parser version before applying it; changes no data |
+| `make rollback-credit TO=v1` | Go back to an earlier parser version: prints what it loses and applies it; then `make project` |
 | `make ingest-met`, `make ingest-aic`, `make ingest-met-raw`, `make ingest-aic-raw`, `make reparse-credit` | The parts of `make ingest` |
 | `make project-mongo`, `make project-neo4j`, `make project-artwork_doc`, `make check-artwork_doc-vs-mongo` | The parts of `make project` |
 | `make ledger-event EVENT=… READERS=… CMD="…"` | One measured schema change: Q1 readers every 100 ms while `CMD` runs |
@@ -130,7 +131,7 @@ From an empty checkout, run the first six commands in order.
 
 - [ADR-001](adr/ADR-001-data-model-selection.md): Postgres alone, a normalized core plus a JSONB read model; a graph projection only on a measured trigger.
 - [ADR-002](adr/ADR-002-schema-evolution.md): schema-on-write in the core, schema-on-read at two edges, projections rebuilt shadow-then-swap, reader logic versioned.
-- [ADR-003](adr/ADR-003-one-meaning-for-external-data.md): other organizations' data gets its meaning in one parser, and what the parser can't read is marked. The marks and the way back to an earlier version are decided, not built.
+- [ADR-003](adr/ADR-003-one-meaning-for-external-data.md): other organizations' data gets its meaning in one parser, and what the parser can't read is marked. The marks are decided, not built; the way back to an earlier version is built and rehearsed.
 
 ## Findings
 
@@ -146,7 +147,7 @@ From an empty checkout, run the first six commands in order.
 - `make down` keeps the three volumes, so `make up` brings the loaded data back. After `make reset`, rebuild with `make migrate ingest project` (`data/raw/` is kept).
 - `data/raw/` is git-ignored; `make fetch-data` downloads it again (about 465 MB).
 - A protocol run writes to the git-ignored `logs/protocol/`. Copy it to `runs/<run-id>/` when a report cites it.
-- Still open: marking what the parser can't understand ([ADR-003](adr/ADR-003-one-meaning-for-external-data.md), decision 4) and going back to an earlier parser version (decision 5), neither built; a credit-line parser v3, funds typed as persons, provenance notes and a version column for them, the title rule written twice, and case-sensitive terms ([backlog](docs/backlog.md)); the unmeasured Mongo and Neo4j shadow rebuilds (ADR-002 §7).
+- Still open: marking what the parser can't understand ([ADR-003](adr/ADR-003-one-meaning-for-external-data.md), decision 4, not built); a credit-line parser v3, funds typed as persons, provenance notes and a version column for them, the title rule written twice, and case-sensitive terms ([backlog](docs/backlog.md)); the unmeasured Mongo and Neo4j shadow rebuilds (ADR-002 §7).
 - Neo4j's alias-based swap needs Enterprise; the lab runs Community.
 
 ## References
@@ -171,6 +172,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-31**: `make rollback-credit`, rehearsed to v1 and forward to v2 ([`runs/rollback-20261231/`](runs/rollback-20261231/)).
 - **2026-12-31**: ADR-003 accepted; ADR-001 and ADR-002 clarified; `make check-credit` prints parties gained; second chapter 3 lecture.
 - **2026-12-31**: ADR-003 proposed; the walkthrough gets an optional step for `make check-credit`; Status and open work updated.
 - **2026-12-31**: Credit-line parser v2, checked before it was applied (`make check-credit`); v1's losses corrected to 8 artworks, 4 of them fixed.

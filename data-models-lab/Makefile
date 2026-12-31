@@ -7,7 +7,7 @@ TOOLS := $(COMPOSE) run --rm -T -e FORCE=$(FORCE) tools
 DB_EXEC := $(COMPOSE) exec
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset ps logs psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic check-credit reparse-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lock
+.PHONY: help up down reset ps logs psql mongosh cypher-shell query fetch-data profile profile-aic migrate ingest ingest-met-raw ingest-aic-raw ingest-aic check-credit reparse-credit rollback-credit ingest-met spike-met project project-mongo project-neo4j project-artwork_doc check-artwork_doc-vs-mongo results-all ledger-event lock
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-20s %s\n", $$1, $$2}'
@@ -103,8 +103,11 @@ ingest-aic: .env ## Replace Chicago's rows in core.* from raw.aic_* (brief 05b, 
 check-credit: .env ## Check a credit-line parser version before applying it, read-only: golden lines, then every stored line against each earlier version (CANDIDATE=v1|v2)
 	@$(TOOLS) python -I ingest/check_credit.py $(CANDIDATE)
 
-reparse-credit: .env ## Reparse stored credit lines with the current parser; runs check-credit first and refuses to apply if it fails; writes reports/REPARSE-credit-<version>.md
-	$(TOOLS) python -I ingest/reparse_credit.py met aic
+reparse-credit: .env ## Reparse stored credit lines with the current parser; runs check-credit first and refuses to apply if it fails; writes reports/REPARSE-credit-<version>.md, or to logs/ if that exists
+	$(TOOLS) python -I ingest/reparse_credit.py
+
+rollback-credit: .env ## Go back to an earlier credit-line parser version (ADR-003, decision 5): prints what it loses and applies it anyway; writes to logs/ (TO=v1)
+	@$(TOOLS) python -I ingest/reparse_credit.py --to "$(TO)"
 
 ingest-met: .env ## Replace the Met's rows in core.* from raw.met_objects (other sources untouched); write reports/INGEST-met.md (lands the raw table first if it is missing)
 	$(TOOLS) python -I ingest/met_to_core.py

@@ -3,15 +3,19 @@
 First runs check_credit.py on the current version and refuses to apply if it fails (ADR-002,
 decision 4). Then the stored rows follow the reader-side rule, in one transaction:
   1. replace every artwork_acquisition row of the sources given, parsed from
-     core.artwork.credit_line by credit_line.parse (credit_line.VERSION);
+     core.artwork.credit_line by that version of the parser;
   2. add the new parties; clear provenance owners; drop the parties nothing cites;
   3. re-resolve provenance owners against the new party set (provenance.resolver).
 The result equals a fresh ingest with the same parser. Writes
 reports/REPARSE-credit-<version>.md and every artwork whose parties changed,
-reports/REPARSE-credit-<version>-changes.csv. A rerun that changes nothing keeps the report
-of the run that did. v1's evidence is REPARSE-credit.md and REPARSE-credit-met-changes.csv.
+reports/REPARSE-credit-<version>-changes.csv. A report that exists is never overwritten: a
+later run writes to logs/. v1's evidence is REPARSE-credit.md and REPARSE-credit-met-changes.csv.
 
-    python -I ingest/reparse_credit.py met aic
+--to VERSION goes back to an earlier version (ADR-003, decision 5): the check still runs, to
+print what that version loses, but doesn't block. It writes to logs/ only.
+
+    python -I ingest/reparse_credit.py              # forward, to credit_line.VERSION
+    python -I ingest/reparse_credit.py --to v1      # back
 """
 
 import collections
@@ -30,13 +34,13 @@ import scoped  # noqa: E402
 from met_to_core import uid  # noqa: E402
 
 OUT = pathlib.Path(f"reports/REPARSE-credit-{credit_line.VERSION}.md")
-CHANGES = OUT.with_name(f"{OUT.stem}-changes.csv")
+SOURCES = ["met", "aic"]
 SHOWN = 25
 SHOW = lambda ps: "; ".join(f"{m} ({k}): {nm}" for _, m, k, nm in ps)  # noqa: E731
 
 
-def reparse(cur, src, parties, changed):
-    """Replace src's acquisitions; return its counts."""
+def reparse(cur, src, version, parties, changed):
+    """Replace src's acquisitions with `version`'s; return its counts."""
     old = collections.defaultdict(list)
     for aid, seq, mode, kind, name in cur.execute(
             "SELECT x.artwork_id, x.seq, x.mode, p.party_kind, p.name FROM core.artwork_acquisition x "
@@ -48,7 +52,7 @@ def reparse(cur, src, parties, changed):
                         "WHERE source_id = %s AND credit_line IS NOT NULL ORDER BY source_object_id", [src]).fetchall()
     acq, n = [], collections.Counter()
     for aid, oid, line in lines:
-        found, _, _, year = credit_line.parse(line)
+        found, _, _, year = credit_line.VERSIONS[version](line)
         n["parsed"] += bool(found)
         new = [(seq, mode, kind, name) for seq, (mode, kind, name) in enumerate(found, 1)]
         if old.get(aid, []) != new:
@@ -57,16 +61,19 @@ def reparse(cur, src, parties, changed):
         for seq, mode, kind, name in new:
             pid = uid("party", kind, name)
             parties.setdefault(pid, (name, kind))
-            acq.append((aid, seq, pid, mode, year, credit_line.VERSION))
+            acq.append((aid, seq, pid, mode, year, version))
     cur.execute("DELETE FROM core.artwork_acquisition x USING core.artwork a "
                 "WHERE a.artwork_id = x.artwork_id AND a.source_id = %s", [src])
     return {"lines": len(lines), "parsed_before": len(old), "parsed_after": n["parsed"], "changed": n["changed"], "versions": versions,
             "rows_before": sum(map(len, old.values())), "rows_after": len(acq)}, acq
 
 
-def main(sources):
-    fails, shorter = check_credit.check(credit_line.VERSION)
-    if fails:
+def main(to=None):
+    current, version = credit_line.VERSION, to or credit_line.VERSION
+    fails, shorter = check_credit.check(version, leaving=current if to else None)
+    if to:
+        print(f"rollback-credit: {version} is applied whatever the check says; what it loses is listed above\n")
+    elif fails:
         sys.exit(f"reparse-credit: refused, check-credit failed for {credit_line.VERSION}; nothing was changed")
     t0 = time.monotonic()
     stats, changed, parties, acqs = {}, [], {}, []
@@ -74,8 +81,8 @@ def main(sources):
         one = lambda sql: cur.execute(sql).fetchone()[0]  # noqa: E731
         before = {"parties": one("SELECT count(*) FROM core.party"),
                   "provenance owners resolved": one("SELECT count(party_id) FROM core.provenance_event")}
-        for src in sources:
-            stats[src], acq = reparse(cur, src, parties, changed)
+        for src in SOURCES:
+            stats[src], acq = reparse(cur, src, version, parties, changed)
             acqs += acq
         scoped.copy_shared(cur, "party", ["party_id", "name", "party_kind"], ((k, *v) for k, v in parties.items()))
         scoped.copy(cur, "artwork_acquisition", ["artwork_id", "seq", "party_id", "mode", "year", "parser_version"], acqs)
@@ -92,20 +99,24 @@ def main(sources):
     t_tx = time.monotonic()
     scoped.vacuum()
     times = {"transaction_s": t_tx - t0, "vacuum_s": time.monotonic() - t_tx}
-    keep = OUT.exists() and not changed
-    if not keep:
-        write(stats, before, after, dropped, changed, shorter, times)
-    print(f"reparsed {', '.join(sources)} with {credit_line.VERSION} in {times['transaction_s']:.1f} s "
-          f"(+ VACUUM {times['vacuum_s']:.1f} s), {len(changed)} artworks changed; "
-          f"{'nothing changed, kept' if keep else 'wrote'} {OUT}")
+    out = OUT
+    if to or OUT.exists():
+        out = pathlib.Path(f"logs/{'ROLLBACK' if to else 'REPARSE'}-credit-{version}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.md")
+    write(out, version, bool(to), stats, before, after, dropped, changed, shorter, times)
+    print(f"reparsed {', '.join(SOURCES)} with {version} in {times['transaction_s']:.1f} s "
+          f"(+ VACUUM {times['vacuum_s']:.1f} s), {len(changed)} artworks changed; wrote {out}")
+    print(f"not on {version} yet: the copies (artwork_doc, MongoDB, Neo4j), until make project"
+          + (f"\nstill on {current}: new ingests, until VERSION changes in ingest/credit_line.py; make reparse-credit goes forward to it" if to else ""))
 
 
-def write(stats, before, after, dropped, changed, shorter, times):
-    v = credit_line.VERSION
+def write(path, v, back, stats, before, after, dropped, changed, shorter, times):
+    changes = path.with_name(f"{path.stem}-changes.csv")
     pct = lambda a, b: f"{100 * a / b:.2f}%" if b else "n/a"  # noqa: E731
     esc = lambda t: t.replace("|", "\\|").replace("\n", "<br>")  # noqa: E731
-    w = [f"# REPARSE: credit lines under parser {v}", "",
-         f"Generated by `make reparse-credit` (`ingest/reparse_credit.py`), after `make check-credit CANDIDATE={v}` passed "
+    how = f"make rollback-credit TO={v}` (`ingest/reparse_credit.py`), whatever `make check-credit CANDIDATE={v}` says " if back else \
+        f"make reparse-credit` (`ingest/reparse_credit.py`), after `make check-credit CANDIDATE={v}` passed "
+    w = [f"# {'ROLLBACK' if back else 'REPARSE'}: credit lines under parser {v}", "",
+         f"Generated by `{how}"
          f"([ADR-002](../adr/ADR-002-schema-evolution.md), decision 4). The stored acquisitions were replaced in place with "
          f"`{v}` ([`ingest/credit_line.py`](../ingest/credit_line.py)), and the provenance owners were re-resolved against "
          "the new party set. \"Parsed\" means at least one party found.", "",
@@ -119,12 +130,12 @@ def write(stats, before, after, dropped, changed, shorter, times):
     w += [f"| {k} | {before[k]:,} | {after[k]:,} |" for k in before]
     w += ["", f"Parties no longer cited by any acquisition, dropped: {dropped:,}.", "",
           "## 2. Artworks whose parties changed", "",
-          f"All {len(changed):,} are in [`{CHANGES.name}`]({CHANGES.name})." + (f" The first {SHOWN}:" if len(changed) > SHOWN else ""), "",
+          f"All {len(changed):,} are in [`{changes.name}`]({changes.name})." + (f" The first {SHOWN}:" if len(changed) > SHOWN else ""), "",
           "| Source | Object | Credit line | Before | After |", "|---|---|---|---|---|"]
     w += [f"| `{s}` | {o} | {esc(line)} | {esc(a) or '(none)'} | {esc(b) or '(none)'} |" for s, o, line, a, b in changed[:SHOWN]]
     w += ["", "## 3. Losses accepted against v0", "",
           "A party is lost if its v0 name isn't part of any new name, and no new name is part of it. These are accepted by name "
-          "in [`ingest/check_credit.py`](../ingest/check_credit.py); any other loss stops the reparse.", "",
+          "in [`ingest/check_credit.py`](../ingest/check_credit.py); any other loss stops a reparse, but not a rollback.", "",
           "| Source | Object | Lost party | Cause |", "|---|---|---|---|"]
     w += [f"| `{s}` | {o} | {esc(name)} | {esc(cause)} |" for (s, o, name), cause in check_credit.ACCEPTED.items()]
     groups = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -143,12 +154,19 @@ def write(stats, before, after, dropped, changed, shorter, times):
     w += ["## 5. Timing", "", "| Phase | Seconds |", "|---|---|",
           f"| Reparse, replace, re-resolve (one transaction) | {times['transaction_s']:.1f} |",
           f"| VACUUM ANALYZE | {times['vacuum_s']:.1f} |", ""]
-    OUT.write_text("\n".join(w))
-    with CHANGES.open("w", newline="") as f:
+    path.write_text("\n".join(w))
+    with changes.open("w", newline="") as f:
         out = csv.writer(f)
         out.writerow(["source", "object_id", "credit_line", "parties_before", "parties_after"])
         out.writerows(changed)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["met", "aic"])
+    if sys.argv[1:2] == ["--to"]:
+        order = list(credit_line.VERSIONS)
+        earlier, to = order[:order.index(credit_line.VERSION)], "".join(sys.argv[2:])
+        if to not in earlier:
+            sys.exit(f"rollback-credit: TO must be an earlier version than {credit_line.VERSION}: {', '.join(earlier)}, not '{to}'")
+        main(to)
+    else:
+        main()

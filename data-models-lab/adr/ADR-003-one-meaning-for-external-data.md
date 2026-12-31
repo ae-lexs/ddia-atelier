@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-31
-- **Evidence:** [`EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md), [`REPARSE-credit.md`](../reports/REPARSE-credit.md), [`REPARSE-credit-v2.md`](../reports/REPARSE-credit-v2.md), [`INGEST-met.md`](../reports/INGEST-met.md), [`INGEST-aic.md`](../reports/INGEST-aic.md)
+- **Evidence:** [`EVOLUTION-LEDGER.md`](../reports/EVOLUTION-LEDGER.md), [`REPARSE-credit.md`](../reports/REPARSE-credit.md), [`REPARSE-credit-v2.md`](../reports/REPARSE-credit-v2.md), [`INGEST-met.md`](../reports/INGEST-met.md), [`INGEST-aic.md`](../reports/INGEST-aic.md), [`runs/rollback-20261231/`](../runs/rollback-20261231/)
 - **Environment:** the [README baseline](../README.md#environment-and-baseline), no differences.
 
 ## 1. Decision
@@ -28,7 +28,9 @@ Data takes one path: **source → raw → parser → core → projections.** [AD
    - **if the original weren't kept,** because then the parsed value would be the only record of what the source said;
    - **if someone outside read the parsed rows,** because we couldn't replace their copy or know when they had stopped using the old meaning.
 
-   **The check blocks going forward, never going back.** A rollback prints the known losses of the version it returns to, and applies. **Decided, not built:** today `make reparse-credit` refuses any version that fails the check, v1 included.
+   **The check blocks going forward, never going back.** A rollback prints the known losses of the version it returns to, and applies: `make rollback-credit TO=v1`. It was rehearsed, there and back (section 5). `make reparse-credit` still refuses a version that fails the check. After a rollback, two things are still on the version it left:
+   - **the copies,** until `make project`;
+   - **new ingests,** until `VERSION` changes in `ingest/credit_line.py`.
 
 ## 2. Problem
 
@@ -77,6 +79,19 @@ If each reader works this out alone, one record gets several meanings. The quest
 
 **Chicago's extra fields: the second case works.** 79 fields that no question reads are kept in `artwork.extra`, for all 140,380 artworks, at 2,105 bytes each on average ([`INGEST-aic.md`](../reports/INGEST-aic.md)). No artwork was rejected for having them.
 
+**The way back, rehearsed on the loaded data** ([`runs/rollback-20261231/`](../runs/rollback-20261231/)): from v2 to v1, and forward to v2 again.
+
+- **On v1, exactly 4 artworks changed,** in `core` and in `artwork_doc`: the 4 that v2 had fixed.
+- **Back on v2, everything was identical to the start:** parties, acquisitions, provenance owners and `artwork_doc`, by the md5 of every row in order.
+- **How long it took,** one run on this laptop:
+
+  | | Parser rows | `artwork_doc` rebuild | Total |
+  |---|---|---|---|
+  | Back to v1 | 31 s | 142 s | 173 s |
+  | Forward to v2 | 30 s | 118 s | 148 s |
+
+- **Not rehearsed:** MongoDB and Neo4j weren't rebuilt. They stayed on v2 throughout.
+
 \* Counted for this ADR on 2026-12-31, with read-only queries over the loaded data. No `make` target prints it.
 
 ## 6. Trade-offs: who pays
@@ -89,7 +104,7 @@ If each reader works this out alone, one record gets several meanings. The quest
 | | Whoever queries `core` | One more state to handle: "no donor" and "a donor we couldn't read" need different answers |
 | | The database | A row per piece: about 207,000 at today's counts\* |
 | Keeping the original | The database | The credit line is stored in `raw`, in `core` and in the copies |
-| Rolling back by reparsing | Whoever runs it | A reparse and a rebuild of every projection. Until the rebuild ends, the copies show the old reading |
+| Rolling back by reparsing | Whoever runs it | A reparse and a rebuild of every projection, most of it the rebuild (section 5). Until it ends, the copies show the version it left |
 
 Readers gain the most: one meaning, and an honest gap where there isn't one.
 
@@ -108,7 +123,7 @@ Readers gain the most: one meaning, and an honest gap where there isn't one.
 2. **Two rules ignore text without returning it,** so a mark wouldn't show it. Both are in the [backlog](../docs/backlog.md) for the v3.
    - **`Fund, Inc.` (v2)** drops what follows. In Met 11969 that is Mrs. Frederick A. Stoughton.
    - **`Purchase` (since v0)** drops the rest of its piece, in 2,101 Met artworks and 31 of Chicago's\*. Most name nobody (`Purchase by subscription`, 2,059), but some do: `Purchase George White Thorne Bequest` (21) has no donor and would have no mark.
-3. **The way back isn't built** (decision 5). Until it is, returning to v1 means getting past the guard by hand.
+3. **A rollback doesn't change the version new ingests use.** Someone has to edit `VERSION` too. Until then, an ingest brings the newer version back for its source, and nothing warns about it.
 4. **The title rule is an exception to decision 2,** and its 447 leftovers aren't marked (section 5).
 5. **Only the credit-line parser is versioned and compared.** The provenance parser has no version column (ADR-002, residual risk 1), and the title rule has no version.
 6. **The check sees lost names, not wrong ones.** A new name that contains the old one passes, even if it swallowed a year or a stray word. Marks won't help: the parser believes it understood. Two examples are in the [backlog](../docs/backlog.md).
@@ -122,5 +137,6 @@ Readers gain the most: one meaning, and an honest gap where there isn't one.
 
 ## Changelog
 
+- **2026-12-31**: Decision 5 is built (`make rollback-credit`) and rehearsed: to v1 in 173 s and forward to v2 in 148 s, `artwork_doc` included, with an identical fingerprint. Risk 3 is now what a rollback leaves behind.
 - **2026-12-31**: Accepted, with edits: the parser's owner reviews the marks, and no donor and no mark means the text names nobody; the check never blocks a rollback (not built); the title split is a known exception to decision 2. Risk 2 added: two rules ignore text.
 - **2026-12-31**: Proposed.

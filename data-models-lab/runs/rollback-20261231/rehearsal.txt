@@ -1,0 +1,7 @@
+start 2026-12-31T21:29:37Z, load 3.57 3.80 3.35
+back: make rollback-credit TO=v1: exit 0, 31 s
+back: make project-artwork_doc: exit 0, 142 s
+artworks changed on v1 (page or acquisitions): aic 5567,met 11969,met 482551,met 489009,
+forward: make reparse-credit: exit 0, 30 s
+forward: make project-artwork_doc: exit 0, 118 s
+PASS: the fingerprint after is identical to the one before

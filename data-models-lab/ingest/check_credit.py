@@ -105,17 +105,17 @@ def golden(parse, stored):
     return fails
 
 
-def every_record(candidate, rows, out):
+def every_record(candidate, rows, out, leaving=None):
     """Print the comparison with each earlier version -> (failed checks, names shorter than in v0)."""
     order = list(VERSIONS)
-    earlier = order[:order.index(candidate)]
-    parsed = {v: {} for v in [*earlier, candidate]}  # one parse per distinct line
+    against = order[:order.index(candidate)] + ([leaving] if leaving else [])
+    parsed = {v: {} for v in [*against, candidate]}  # one parse per distinct line
     for line in {r[2] for r in rows}:
         for v in parsed:
             parsed[v][line] = VERSIONS[v](line)[0]
     total = collections.Counter(r[0] for r in rows)
     fails, shorter_than_v0 = 0, []
-    for v in earlier:
+    for v in against:
         accepted = ACCEPTED if v == BASELINE else {}
         print(f"\n## Every record: {v} -> {candidate}")
         for src in sorted(total, reverse=True):
@@ -170,10 +170,8 @@ def out_path(candidate):
     return pathlib.Path(f"logs/check-credit-{candidate}-losses.csv")
 
 
-def check(candidate):
-    """Run both parts -> (failed checks, names shorter than in v0)."""
-    if candidate not in list(VERSIONS)[1:]:
-        sys.exit(f"check-credit: CANDIDATE must be one of {', '.join(list(VERSIONS)[1:])}, not '{candidate}'")
+def check(candidate, leaving=None):
+    """Run both parts -> (failed checks, names shorter than in v0). `leaving`: on a rollback, the version it leaves."""
     with psycopg.connect() as conn:
         conn.read_only = True
         rows = conn.execute("SELECT source_id, source_object_id, credit_line FROM core.artwork "
@@ -183,11 +181,14 @@ def check(candidate):
     with out_path(candidate).open("w", newline="") as f:
         out = csv.writer(f)
         out.writerow(["from", "to", "source", "object_id", "credit_line", "lost_party", "parties_now", "accepted_cause"])
-        failed, shorter = every_record(candidate, rows, out)
+        failed, shorter = every_record(candidate, rows, out, leaving)
     fails += failed
     print(f"\n{'FAIL' if fails else 'PASS'}: {candidate}, {fails} failed checks")
     return fails, shorter
 
 
 if __name__ == "__main__":
-    sys.exit(1 if check(sys.argv[1] if len(sys.argv) > 1 else "")[0] else 0)
+    candidate = sys.argv[1] if len(sys.argv) > 1 else ""
+    if candidate not in list(VERSIONS)[1:]:
+        sys.exit(f"check-credit: CANDIDATE must be one of {', '.join(list(VERSIONS)[1:])}, not '{candidate}'")
+    sys.exit(1 if check(candidate)[0] else 0)
