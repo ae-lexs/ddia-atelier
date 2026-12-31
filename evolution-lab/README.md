@@ -240,6 +240,7 @@ What each source says, and where it shows: [`docs/sources.md`](docs/sources.md).
 
 ## Changelog
 
+- **2026-12-31**: Chapter 5 lecture updated: “Way back” on the practice card.
 - **2026-12-31**: The practice card has the new slot, “Way back”, from `STEPS.md`, section 3.
 - **2026-12-31**: “Tried on” has the real result, 8 artworks in two museums, and the rule that counts them; the parser fix is done.
 - **2026-12-31**: Chapter 5 lecture, a PDF snapshot; the practice card labeled as the portable tool.

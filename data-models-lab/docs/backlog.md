@@ -43,6 +43,10 @@ v1 doesn't split at a comma before `Inc.`. When text follows `, Inc.` before the
 
 **Closed 2026-12-31** by `make rollback-credit TO=v1`, rehearsed there and back ([ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), decision 5 and section 5). It prints what the earlier version loses and applies it. `make reparse-credit` still refuses a version that fails the check.
 
+## After a rollback, a new ingest goes back to v2 without a warning
+
+`make rollback-credit` changes the stored rows, not `VERSION` in `ingest/credit_line.py`. The next `make ingest-met` or `make ingest-aic` parses with `VERSION` again, and says nothing ([ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), risk 3). It should warn when the stored `parser_version` and `VERSION` differ.
+
 ## The title rule is written twice, and leaves 447 titles unsplit
 
 The rule that splits `original|display` is in migration 004 and in `ingest/met_to_core.py` (`title_parts`), and nothing ties them together: a known exception to [ADR-003](../adr/ADR-003-one-meaning-for-external-data.md), decision 2. It splits at the first `|` only, so 447 Met display titles still hold another one, such as object 36029 (counted 2026-12-31, read-only). Nothing marks them.
@@ -66,6 +70,7 @@ The D7 rule splits on every `;`, so 12,919 segments carry half a bracketed note.
 
 ## Changelog
 
+- **2026-12-31**: Added: a new ingest after a rollback should warn that the versions differ.
 - **2026-12-31**: The way back to an earlier parser version closed: built and rehearsed.
 - **2026-12-31**: Added: the way back to an earlier parser version, the title rule and its 447 titles, and the text two credit-line rules ignore.
 - **2026-12-31**: The stray `of` in 189724's donor added for the v3, with the 62 other artworks like it.

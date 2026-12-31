@@ -140,7 +140,7 @@ From an empty checkout, run the first six commands in order.
 ## Lectures
 
 - [Chapter 3: five concepts, measured](docs/pdf/ch3-five-concepts.pdf). The PDF is a snapshot of an interactive page, in its default state.
-- [Chapter 3: making other people's data ours](docs/pdf/ch3-making-outside-data-ours.pdf). A snapshot too, from before ADR-003 was accepted.
+- [Chapter 3: making other people's data ours](docs/pdf/ch3-making-outside-data-ours.pdf). A snapshot too.
 
 ## If I came back
 
@@ -172,6 +172,7 @@ From an empty checkout, run the first six commands in order.
 
 ## Changelog
 
+- **2026-12-31**: Second chapter 3 lecture updated: going back to an earlier version.
 - **2026-12-31**: `make rollback-credit`, rehearsed to v1 and forward to v2 ([`runs/rollback-20261231/`](runs/rollback-20261231/)).
 - **2026-12-31**: ADR-003 accepted; ADR-001 and ADR-002 clarified; `make check-credit` prints parties gained; second chapter 3 lecture.
 - **2026-12-31**: ADR-003 proposed; the walkthrough gets an optional step for `make check-credit`; Status and open work updated.
